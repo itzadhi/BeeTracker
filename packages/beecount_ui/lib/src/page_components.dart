@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../beecount_ui.dart';
 
 /// Neutral page heading. Navigation and business actions belong to the host.
 class BeePageHeader extends StatelessWidget {
@@ -47,8 +48,30 @@ class BeePageHeader extends StatelessWidget {
                             BoxConstraints(minHeight: compact ? 40 : 48),
                         child: Row(children: [
                           if (leading != null) ...[
-                            leading!,
-                            const SizedBox(width: 8)
+                            if (leading is BackButton)
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: BeeCardTheme.of(context).soft,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: IconButton(
+                                  tooltip: MaterialLocalizations.of(context)
+                                      .backButtonTooltip,
+                                  padding: EdgeInsets.zero,
+                                  icon: Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 18,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(context).maybePop(),
+                                ),
+                              )
+                            else
+                              leading!,
+                            const SizedBox(width: 10)
                           ],
                           Expanded(
                               child: Column(

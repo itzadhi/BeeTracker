@@ -7,6 +7,7 @@ import '../../../../providers.dart';
 import '../../../../providers/avatar_providers.dart';
 import '../../../../providers/budget_providers.dart';
 import '../../../../providers/cloud_heartbeat_provider.dart';
+import '../../../../theme.dart';
 import '../../../account/account_edit_page.dart';
 import '../../../account/accounts_page.dart';
 import '../../../budget/budget_edit_page.dart';
@@ -95,8 +96,9 @@ class _HomeReferenceDashboardState
         : accounts.where((a) => a.id == _selectedAccountId).firstOrNull;
     final selectedLabel = selectedAccount?.name ?? 'All account';
 
+    final t = BeeTheme.tokensOf(context);
     return Container(
-      color: RefColors.bg,
+      color: t.bg,
       child: SafeArea(
         bottom: false,
         child: LayoutBuilder(
@@ -315,10 +317,10 @@ class _HomeReferenceDashboardState
                                   _CarouselDots(activeIndex: _carouselPage),
                                 ],
                                 const SizedBox(height: 18),
-                                const Text(
+                                Text(
                                   'Recent Transactions',
                                   style: TextStyle(
-                                    color: RefColors.textPrimary,
+                                    color: t.textPrimary,
                                     fontSize: 15.5,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -334,10 +336,9 @@ class _HomeReferenceDashboardState
                               padding: const EdgeInsets.all(24),
                               child: Column(
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Could not load transactions.',
-                                    style: TextStyle(
-                                        color: RefColors.textSecondary),
+                                    style: TextStyle(color: t.textSecondary),
                                   ),
                                   const SizedBox(height: 8),
                                   TextButton(
@@ -351,25 +352,25 @@ class _HomeReferenceDashboardState
                         else if (txSnap.connectionState ==
                                 ConnectionState.waiting &&
                             allRows.isEmpty)
-                          const SliverToBoxAdapter(
+                          SliverToBoxAdapter(
                             child: Padding(
-                              padding: EdgeInsets.all(32),
+                              padding: const EdgeInsets.all(32),
                               child: Center(
                                 child: CircularProgressIndicator(
-                                    color: RefColors.accentGreen),
+                                    color: t.accent),
                               ),
                             ),
                           )
                         else if (filteredRows.isEmpty)
-                          const SliverToBoxAdapter(
+                          SliverToBoxAdapter(
                             child: Padding(
-                              padding: EdgeInsets.symmetric(
+                              padding: const EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 28),
                               child: Center(
                                 child: Text(
                                   'No transactions yet. Tap Expense or Income to add one.',
                                   style: TextStyle(
-                                    color: RefColors.textSecondary,
+                                    color: t.textSecondary,
                                     fontSize: 13.5,
                                   ),
                                 ),
@@ -435,9 +436,10 @@ class _HomeReferenceDashboardState
   }
 
   void _openAccountFilter(List<db.Account> accounts) {
+    final t = BeeTheme.tokensOf(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: RefColors.card,
+      backgroundColor: t.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -447,10 +449,10 @@ class _HomeReferenceDashboardState
           children: [
             const SizedBox(height: 12),
             ListTile(
-              title: const Text('All account',
-                  style: TextStyle(color: RefColors.textPrimary)),
+              title: Text('All account',
+                  style: TextStyle(color: t.textPrimary)),
               trailing: _selectedAccountId == null
-                  ? const Icon(Icons.check, color: RefColors.accentGreen)
+                  ? Icon(Icons.check, color: t.accent)
                   : null,
               onTap: () {
                 setState(() => _selectedAccountId = null);
@@ -460,21 +462,21 @@ class _HomeReferenceDashboardState
             for (final a in accounts)
               ListTile(
                 title: Text(a.name,
-                    style: const TextStyle(color: RefColors.textPrimary)),
+                    style: TextStyle(color: t.textPrimary)),
                 trailing: _selectedAccountId == a.id
-                    ? const Icon(Icons.check, color: RefColors.accentGreen)
+                    ? Icon(Icons.check, color: t.accent)
                     : null,
                 onTap: () {
                   setState(() => _selectedAccountId = a.id);
                   Navigator.pop(ctx);
                 },
               ),
-            const Divider(color: Color(0xFF262626)),
+            Divider(color: t.border),
             ListTile(
-              leading: const Icon(Icons.account_balance_wallet_outlined,
-                  color: RefColors.accentGreen),
-              title: const Text('Manage Accounts',
-                  style: TextStyle(color: RefColors.textPrimary)),
+              leading: Icon(Icons.account_balance_wallet_outlined,
+                  color: t.accent),
+              title: Text('Manage Accounts',
+                  style: TextStyle(color: t.textPrimary)),
               onTap: () {
                 Navigator.pop(ctx);
                 _push(const AccountsPage());
@@ -487,9 +489,10 @@ class _HomeReferenceDashboardState
   }
 
   void _openQuickCreate() {
+    final t = BeeTheme.tokensOf(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: RefColors.card,
+      backgroundColor: t.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -500,9 +503,9 @@ class _HomeReferenceDashboardState
             const SizedBox(height: 10),
             ListTile(
               leading:
-                  const Icon(Icons.swap_horiz_rounded, color: Colors.white),
-              title: const Text('Transfer Between Accounts',
-                  style: TextStyle(color: Colors.white)),
+                  Icon(Icons.swap_horiz_rounded, color: t.textPrimary),
+              title: Text('Transfer Between Accounts',
+                  style: TextStyle(color: t.textPrimary)),
               onTap: () {
                 Navigator.pop(ctx);
                 _push(const TransactionEditorPage(initialKind: 'transfer'));
@@ -510,19 +513,19 @@ class _HomeReferenceDashboardState
             ),
             ListTile(
               leading:
-                  const Icon(Icons.pie_chart_outline_rounded, color: Colors.white),
-              title: const Text('Add / Edit Budget',
-                  style: TextStyle(color: Colors.white)),
+                  Icon(Icons.pie_chart_outline_rounded, color: t.textPrimary),
+              title: Text('Add / Edit Budget',
+                  style: TextStyle(color: t.textPrimary)),
               onTap: () {
                 Navigator.pop(ctx);
                 _push(const BudgetEditPage());
               },
             ),
             ListTile(
-              leading: const Icon(Icons.account_balance_outlined,
-                  color: Colors.white),
-              title: const Text('Add Account',
-                  style: TextStyle(color: Colors.white)),
+              leading: Icon(Icons.account_balance_outlined,
+                  color: t.textPrimary),
+              title: Text('Add Account',
+                  style: TextStyle(color: t.textPrimary)),
               onTap: () {
                 Navigator.pop(ctx);
                 _push(AccountEditPage(
@@ -536,6 +539,7 @@ class _HomeReferenceDashboardState
   }
 
   void _openNavMenu() {
+    final t = BeeTheme.tokensOf(context);
     final items = <({IconData icon, String title, Widget page})>[
       (
         icon: Icons.insights_rounded,
@@ -602,7 +606,7 @@ class _HomeReferenceDashboardState
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: RefColors.card,
+      backgroundColor: t.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -619,13 +623,13 @@ class _HomeReferenceDashboardState
             itemBuilder: (_, i) {
               final item = items[i];
               return ListTile(
-                leading: Icon(item.icon, color: Colors.white),
+                leading: Icon(item.icon, color: t.textPrimary),
                 title: Text(
                   item.title,
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  style: TextStyle(color: t.textPrimary, fontSize: 15),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded,
-                    color: RefColors.textSecondary),
+                trailing: Icon(Icons.chevron_right_rounded,
+                    color: t.textSecondary),
                 onTap: () {
                   Navigator.pop(ctx);
                   _push(item.page);
@@ -645,6 +649,7 @@ class _CarouselDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     return Row(
       children: [
         for (int i = 0; i < 3; i++)
@@ -655,8 +660,8 @@ class _CarouselDots extends StatelessWidget {
             height: 4,
             decoration: BoxDecoration(
               color: i == activeIndex
-                  ? Colors.white
-                  : RefColors.textSecondary.withValues(alpha: 0.4),
+                  ? t.textPrimary
+                  : t.textSecondary.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(2),
             ),
           ),

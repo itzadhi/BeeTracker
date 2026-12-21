@@ -43,11 +43,12 @@ class BeeCardTheme extends ThemeExtension<BeeCardTheme> {
               canvas: Color(0xff0b0b0b),
               surface: Color(0xff161616),
               soft: Color(0xff1c1c1c),
-              divider: Color(0xff262626))
+              divider: Color(0xff242424))
           : const BeeCardTheme(
-              canvas: Color(0xfff5f6f7),
+              canvas: Color(0xfff6f6f9),
               surface: Colors.white,
-              soft: Color(0xfff3f4f5));
+              soft: Color(0xffeeeef3),
+              divider: Color(0xffe4e4ec));
 
   final Color canvas;
   final Color surface;

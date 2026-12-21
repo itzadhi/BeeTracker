@@ -20,6 +20,7 @@ class BeeIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cards = BeeCardTheme.of(context);
     final color =
         danger ? theme.colorScheme.error : theme.colorScheme.onSurface;
     return Semantics(
@@ -35,14 +36,15 @@ class BeeIconButton extends StatelessWidget {
                 tooltip: label,
                 onPressed: loading ? null : onPressed,
                 style: IconButton.styleFrom(
-                    minimumSize: const Size(44, 44),
+                    minimumSize: const Size(40, 40),
+                    maximumSize: const Size(40, 40),
+                    padding: EdgeInsets.zero,
                     foregroundColor: color,
                     backgroundColor: selected
-                        ? theme.colorScheme.primary.withValues(alpha: .14)
-                        : Colors.transparent,
+                        ? theme.colorScheme.primary.withValues(alpha: .16)
+                        : cards.soft,
                     disabledForegroundColor: color.withValues(alpha: .35),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13))),
+                    shape: const CircleBorder()),
                 icon: loading
                     ? SizedBox(
                         width: 18,

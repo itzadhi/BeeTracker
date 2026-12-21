@@ -21,6 +21,7 @@ class BeeCompactTabs<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), colors = BeeCardTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return SizedBox(
       height: tapHeight,
       child: Stack(alignment: Alignment.center, children: [
@@ -28,7 +29,8 @@ class BeeCompactTabs<T> extends StatelessWidget {
           key: const ValueKey('compact-tab-track'),
           height: trackHeight,
           decoration: BoxDecoration(
-              color: colors.soft, borderRadius: BorderRadius.circular(11)),
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(999)),
         ),
         Row(children: [
           for (final item in items)
@@ -41,7 +43,7 @@ class BeeCompactTabs<T> extends StatelessWidget {
                   child: InkWell(
                     splashFactory: NoSplash.splashFactory,
                     highlightColor: Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(999),
                     onTap: item.enabled && onChanged != null
                         ? () => onChanged!(item.value)
                         : null,
@@ -52,10 +54,10 @@ class BeeCompactTabs<T> extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: item.value == value
-                              ? colors.surface
+                              ? colors.soft
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(9),
-                          boxShadow: item.value == value
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: !isDark && item.value == value
                               ? const [
                                   BoxShadow(
                                       color: Color(0x0b202a36),
@@ -70,6 +72,9 @@ class BeeCompactTabs<T> extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 fontSize: fontSize,
+                                fontWeight: item.value == value
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
                                 color: item.value == value
                                     ? theme.colorScheme.onSurface
                                     : theme.hintColor)),

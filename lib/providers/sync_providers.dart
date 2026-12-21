@@ -1312,6 +1312,13 @@ void _applyAppearanceFromServer(Ref ref, Map<String, dynamic> appearance) =>
     runApplyingFromServer(() => _applyAppearanceFields(ref, appearance));
 
 void _applyAppearanceFields(Ref ref, Map<String, dynamic> appearance) {
+  final themeModeRaw = appearance['theme_mode'] as String?;
+  if (themeModeRaw != null && themeModeRaw.isNotEmpty) {
+    final parsed = parseThemeMode(themeModeRaw);
+    if (ref.read(themeModeProvider) != parsed) {
+      ref.read(themeModeProvider.notifier).state = parsed;
+    }
+  }
   final headerStyle = appearance['header_decoration_style'] as String?;
   if (headerStyle != null && headerStyle.isNotEmpty) {
     final current = ref.read(headerDecorationStyleProvider);

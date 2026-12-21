@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:beecount_ui/beecount_ui.dart' show BeePageMaterial;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show Supabase, SupabaseClient, UserAttributes;
 import '../models/note_history.dart';
 import '../services/system/logger_service.dart';
 import '../styles/header_skins.dart';
@@ -12,43 +14,116 @@ import '../theme.dart';
 import '../providers.dart';
 import 'recording_category_sort_provider.dart';
 
-// 主题模式Provider（默认跟随系统）
+ThemeMode parseThemeMode(String? raw) {
+  switch (raw) {
+    case 'light':
+      return ThemeMode.light;
+    case 'dark':
+      return ThemeMode.dark;
+    case 'system':
+    default:
+      return ThemeMode.system;
+  }
+}
+
+String serializeThemeMode(ThemeMode mode) {
+  switch (mode) {
+    case ThemeMode.light:
+      return 'light';
+    case ThemeMode.dark:
+      return 'dark';
+    case ThemeMode.system:
+      return 'system';
+  }
+}
+
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 
-// 主题模式持久化初始化
 final themeModeInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getString('themeMode');
   if (saved != null) {
-    switch (saved) {
-      case 'light':
-        ref.read(themeModeProvider.notifier).state = ThemeMode.light;
-        break;
-      case 'dark':
-        ref.read(themeModeProvider.notifier).state = ThemeMode.dark;
-        break;
-      default:
-        ref.read(themeModeProvider.notifier).state = ThemeMode.system;
+    final parsed = parseThemeMode(saved);
+    if (ref.read(themeModeProvider) != parsed) {
+      ref.read(themeModeProvider.notifier).state = parsed;
     }
   }
+  await restoreThemeModeFromAccount(ref);
+
   ref.listen<ThemeMode>(themeModeProvider, (prev, next) async {
-    String value;
-    switch (next) {
-      case ThemeMode.light:
-        value = 'light';
-        break;
-      case ThemeMode.dark:
-        value = 'dark';
-        break;
-      default:
-        value = 'system';
-    }
+    final value = serializeThemeMode(next);
     await prefs.setString('themeMode', value);
+    if (isApplyingFromServer) return;
+    await _syncThemeModeToAccount(ref, value);
   });
 });
 
-// 可变主色（个性化换装使用）
-final primaryColorProvider = StateProvider<Color>((ref) => BeeTheme.honeyGold);
+SupabaseClient? _trySupabaseClient() {
+  try {
+    return Supabase.instance.client;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> _syncThemeModeToAccount(Ref ref, String value) async {
+  try {
+    final client = _trySupabaseClient();
+    final user = client?.auth.currentUser;
+    if (client != null && user != null) {
+      await client.auth.updateUser(
+        UserAttributes(data: {'theme_mode': value}),
+      );
+      try {
+        await client.from('profiles').upsert({
+          'id': user.id,
+          'theme_mode': value,
+        });
+      } catch (_) {
+        // Optional if migration hasn't been applied to remote DB yet
+      }
+    }
+  } catch (e) {
+    logger.warning('theme_providers', 'Supabase theme_mode sync failed: $e');
+  }
+  _pushAppearanceToCloud(ref);
+}
+
+Future<void> restoreThemeModeFromAccount(Ref ref) async {
+  try {
+    final client = _trySupabaseClient();
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return;
+
+    String? remoteMode;
+    try {
+      final row = await client
+          .from('profiles')
+          .select('theme_mode')
+          .eq('id', user.id)
+          .maybeSingle();
+      remoteMode = row?['theme_mode'] as String?;
+    } catch (_) {
+      // Fallback to auth user metadata
+    }
+    remoteMode ??= user.userMetadata?['theme_mode'] as String?;
+    if (remoteMode == null) return;
+
+    final parsed = parseThemeMode(remoteMode);
+    if (ref.read(themeModeProvider) != parsed) {
+      runApplyingFromServer(() {
+        ref.read(themeModeProvider.notifier).state = parsed;
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('themeMode', serializeThemeMode(parsed));
+    }
+  } catch (e) {
+    logger.warning('theme_providers', 'restore theme_mode failed: $e');
+  }
+}
+
+final primaryColorProvider =
+    StateProvider<Color>((ref) => BeeTheme.accentPurple);
 
 // 是否隐藏金额显示
 final hideAmountsProvider = StateProvider<bool>((ref) => false);
@@ -61,8 +136,10 @@ final hideAmountsProvider = StateProvider<bool>((ref) => false);
 final primaryColorInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getInt('primaryColor');
-  if (saved != null) {
+  if (saved != null && saved != 0xFFF8C91C) {
     ref.read(primaryColorProvider.notifier).state = Color(saved);
+  } else {
+    ref.read(primaryColorProvider.notifier).state = BeeTheme.accentPurple;
   }
   ref.listen<Color>(primaryColorProvider, (prev, next) async {
     // 同步捕获 —— 下面有 await,await 之后标志早被 finally 清掉了
@@ -550,7 +627,7 @@ final headerSkinInitProvider = FutureProvider<void>((ref) async {
 /// 选中绑定色皮肤时不覆盖它,换回普通皮肤时用它恢复,
 /// 用户就不会因为试了一款秋日皮肤而丢掉自己调的颜色。
 final userChosenPrimaryProvider =
-    StateProvider<Color>((ref) => BeeTheme.honeyGold);
+    StateProvider<Color>((ref) => BeeTheme.accentPurple);
 
 int _colorToInt(Color c) =>
     (c.a * 255).toInt() << 24 |
@@ -627,6 +704,7 @@ void _pushAppearanceToCloud(Ref ref) {
       final recordingSort =
           ref.read(recordingCategorySortProvider.notifier).configuredSort;
       final appearance = <String, dynamic>{
+        'theme_mode': serializeThemeMode(ref.read(themeModeProvider)),
         'header_decoration_style': ref.read(headerDecorationStyleProvider),
         'compact_amount': ref.read(compactAmountProvider),
         'skin_animation': ref.read(skinAnimationEnabledProvider),

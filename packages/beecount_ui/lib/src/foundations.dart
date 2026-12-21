@@ -102,11 +102,14 @@ class BeeButton extends StatelessWidget {
                 disabledForegroundColor:
                     loading ? fg : scheme.onSurface.withValues(alpha: .35),
                 textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontSize: compact ? 11 : 13, fontWeight: FontWeight.w500),
+                    fontSize: compact ? 11 : 13, fontWeight: FontWeight.w600),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15))),
+                    borderRadius: BorderRadius.circular(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? 999
+                            : 15))),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (loading)
                 SizedBox(

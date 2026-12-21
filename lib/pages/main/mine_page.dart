@@ -61,7 +61,11 @@ class MinePage extends ConsumerWidget {
         profileHeaderSkin: false,
         backgroundColor: BeeCardTheme.of(context).canvas,
         body: Column(children: [
-          BeePageHeader(title: l.mineTitle, actions: [
+          BeePageHeader(
+              title: l.mineTitle,
+              leading:
+                  Navigator.of(context).canPop() ? const BackButton() : null,
+              actions: [
             BeeIconButton(
                 label: l.commonSettings,
                 icon: const BeeLineIcon('Settings2'),

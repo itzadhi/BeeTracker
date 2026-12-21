@@ -5,16 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../data/db.dart' as db;
 import '../../../../providers/cloud_heartbeat_provider.dart';
-
-class RefColors {
-  static const bg = Color(0xFF0B0B0B);
-  static const card = Color(0xFF161616);
-  static const raised = Color(0xFF1C1C1C);
-  static const neck = Color(0xFF202020);
-  static const textPrimary = Colors.white;
-  static const textSecondary = Color(0xFF8A8A8A);
-  static const accentGreen = Color(0xFF3DDC3D);
-}
+import '../../../../theme.dart';
 
 String formatInr(double value, {bool compact = false}) {
   final absVal = value.abs();
@@ -40,6 +31,7 @@ class RefHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     final hasFile = avatarPath != null &&
         avatarPath!.isNotEmpty &&
         File(avatarPath!).existsSync();
@@ -53,7 +45,7 @@ class RefHeader extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: RefColors.raised,
+              color: t.raised,
               image: hasFile
                   ? DecorationImage(
                       image: FileImage(File(avatarPath!)),
@@ -66,8 +58,8 @@ class RefHeader extends StatelessWidget {
                 ? null
                 : Text(
                     initials,
-                    style: const TextStyle(
-                      color: RefColors.textPrimary,
+                    style: TextStyle(
+                      color: t.textPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
                     ),
@@ -77,9 +69,9 @@ class RefHeader extends StatelessWidget {
         const Spacer(),
         _CircleIconBtn(
           onTap: onBellTap,
-          child: const Icon(
+          child: Icon(
             Icons.notifications_none_rounded,
-            color: RefColors.textPrimary,
+            color: t.textPrimary,
             size: 20,
           ),
         ),
@@ -100,8 +92,9 @@ class _CircleIconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     return Material(
-      color: RefColors.raised,
+      color: t.raised,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -117,6 +110,7 @@ class _TwoLineMenuIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -124,7 +118,7 @@ class _TwoLineMenuIcon extends StatelessWidget {
           width: 16,
           height: 1.6,
           decoration: BoxDecoration(
-            color: RefColors.textPrimary,
+            color: t.textPrimary,
             borderRadius: BorderRadius.circular(1),
           ),
         ),
@@ -133,7 +127,7 @@ class _TwoLineMenuIcon extends StatelessWidget {
           width: 16,
           height: 1.6,
           decoration: BoxDecoration(
-            color: RefColors.textPrimary,
+            color: t.textPrimary,
             borderRadius: BorderRadius.circular(1),
           ),
         ),
@@ -168,12 +162,14 @@ class RefSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     final pctSign = balanceDeltaPct >= 0 ? '+' : '';
     return Container(
       constraints: const BoxConstraints(minHeight: 204),
       decoration: BoxDecoration(
-        color: RefColors.card,
+        color: t.card,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: t.border),
       ),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
       child: Column(
@@ -182,10 +178,10 @@ class RefSummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
+              Text(
                 'Total Balance',
                 style: TextStyle(
-                  color: RefColors.textSecondary,
+                  color: t.textSecondary,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w400,
                 ),
@@ -208,16 +204,16 @@ class RefSummaryCard extends StatelessWidget {
                               selectedAccountLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: RefColors.textSecondary,
+                              style: TextStyle(
+                                color: t.textSecondary,
                                 fontSize: 13,
                               ),
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Icon(
+                          Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: RefColors.textSecondary,
+                            color: t.textSecondary,
                             size: 16,
                           ),
                         ],
@@ -238,7 +234,7 @@ class RefSummaryCard extends StatelessWidget {
                         width: 150,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: RefColors.raised,
+                          color: t.raised,
                           borderRadius: BorderRadius.circular(8),
                         ),
                       )
@@ -246,8 +242,8 @@ class RefSummaryCard extends StatelessWidget {
                         '${totalBalance < 0 ? '- ' : ''}₹ ${formatInr(totalBalance)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: RefColors.textPrimary,
+                        style: TextStyle(
+                          color: t.textPrimary,
                           fontSize: 32,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.5,
@@ -260,13 +256,13 @@ class RefSummaryCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: RefColors.accentGreen.withValues(alpha: 0.14),
+                  color: t.positive.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '$pctSign${balanceDeltaPct.toStringAsFixed(1)}%',
-                  style: const TextStyle(
-                    color: RefColors.accentGreen,
+                  style: TextStyle(
+                    color: t.positive,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -278,7 +274,7 @@ class RefSummaryCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: RefColors.raised,
+              color: t.raised,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -324,6 +320,7 @@ class _MiniStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -331,8 +328,8 @@ class _MiniStat extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: RefColors.textSecondary,
+          style: TextStyle(
+            color: t.textSecondary,
             fontSize: 11.5,
           ),
         ),
@@ -344,8 +341,8 @@ class _MiniStat extends StatelessWidget {
                 amount,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: RefColors.textPrimary,
+                style: TextStyle(
+                  color: t.textPrimary,
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -354,8 +351,8 @@ class _MiniStat extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               '▾ ${deltaPct.abs().toStringAsFixed(1)}%',
-              style: const TextStyle(
-                color: RefColors.accentGreen,
+              style: TextStyle(
+                color: t.positive,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w500,
               ),
@@ -381,6 +378,7 @@ class RefActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     return SizedBox(
       height: 42,
       child: Row(
@@ -389,33 +387,32 @@ class RefActionRow extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // Subtle neck connecting the two pills like the reference
                 Container(
                   width: 36,
                   height: 22,
-                  color: RefColors.neck,
+                  color: t.neck,
                 ),
                 Row(
                   children: [
                     Expanded(
                       child: Material(
-                        color: Colors.white,
+                        color: t.pillPrimaryBg,
                         borderRadius: BorderRadius.circular(22),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(22),
                           onTap: onExpense,
-                          child: const SizedBox(
+                          child: SizedBox(
                             height: 42,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.north_east_rounded,
-                                    color: Colors.black, size: 17),
-                                SizedBox(width: 6),
+                                    color: t.pillPrimaryFg, size: 17),
+                                const SizedBox(width: 6),
                                 Text(
                                   'Expense',
                                   style: TextStyle(
-                                    color: Colors.black,
+                                    color: t.pillPrimaryFg,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -429,23 +426,23 @@ class RefActionRow extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Material(
-                        color: RefColors.raised,
+                        color: t.pillSecondaryBg,
                         borderRadius: BorderRadius.circular(22),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(22),
                           onTap: onIncome,
-                          child: const SizedBox(
+                          child: SizedBox(
                             height: 42,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.south_west_rounded,
-                                    color: RefColors.textPrimary, size: 17),
-                                SizedBox(width: 6),
+                                    color: t.pillSecondaryFg, size: 17),
+                                const SizedBox(width: 6),
                                 Text(
                                   'Income',
                                   style: TextStyle(
-                                    color: RefColors.textPrimary,
+                                    color: t.pillSecondaryFg,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -464,9 +461,9 @@ class RefActionRow extends StatelessWidget {
           const SizedBox(width: 10),
           _CircleIconBtn(
             onTap: onSearch,
-            child: const Icon(
+            child: Icon(
               Icons.search_rounded,
-              color: RefColors.textPrimary,
+              color: t.textPrimary,
               size: 20,
             ),
           ),
@@ -482,16 +479,16 @@ class DashedPlusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     return GestureDetector(
       onTap: onTap,
       child: CustomPaint(
-        painter: _DashedRectPainter(),
-        child: const SizedBox(
+        painter: _DashedRectPainter(color: t.border),
+        child: SizedBox(
           width: 48,
           height: 172,
           child: Center(
-            child: Icon(Icons.add_rounded,
-                color: RefColors.textPrimary, size: 22),
+            child: Icon(Icons.add_rounded, color: t.textPrimary, size: 22),
           ),
         ),
       ),
@@ -500,10 +497,13 @@ class DashedPlusCard extends StatelessWidget {
 }
 
 class _DashedRectPainter extends CustomPainter {
+  _DashedRectPainter({required this.color});
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF333333)
+      ..color = color
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke;
     final rrect = RRect.fromRectAndRadius(
@@ -524,7 +524,8 @@ class _DashedRectPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DashedRectPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class CloudSyncHeartbeatCard extends StatefulWidget {
@@ -562,11 +563,13 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
+    final scheme = Theme.of(context).colorScheme;
     final hb = widget.heartbeat;
     final dotColor = switch (hb.state) {
-      HeartbeatState.healthy => RefColors.accentGreen,
-      HeartbeatState.checking => const Color(0xFFF8C91C),
-      HeartbeatState.offline => const Color(0xFFFF5A5F),
+      HeartbeatState.healthy => t.positive,
+      HeartbeatState.checking => t.accent,
+      HeartbeatState.offline => scheme.error,
     };
     final statusDesc = switch (hb.state) {
       HeartbeatState.healthy =>
@@ -576,8 +579,11 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
     };
 
     return Material(
-      color: RefColors.card,
-      borderRadius: BorderRadius.circular(16),
+      color: t.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: t.border),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: widget.onTap,
@@ -590,13 +596,13 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Cloud Sync',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: RefColors.textPrimary,
+                        color: t.textPrimary,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -625,12 +631,12 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
                   Container(
                     width: 24,
                     height: 24,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF242424),
+                    decoration: BoxDecoration(
+                      color: t.raised,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.cloud_done_outlined,
-                        color: RefColors.textPrimary, size: 13),
+                    child: Icon(Icons.cloud_done_outlined,
+                        color: t.textPrimary, size: 13),
                   ),
                 ],
               ),
@@ -639,8 +645,8 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
                 statusDesc,
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: RefColors.textSecondary,
+                style: TextStyle(
+                  color: t.textSecondary,
                   fontSize: 11.5,
                   height: 1.35,
                 ),
@@ -651,8 +657,8 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
                   Expanded(
                     child: RichText(
                       text: TextSpan(
-                        style: const TextStyle(
-                          color: RefColors.textPrimary,
+                        style: TextStyle(
+                          color: t.textPrimary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
@@ -663,11 +669,10 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
                           TextSpan(
                             text: 'Sync',
                             style: TextStyle(
-                              color: RefColors.accentGreen,
+                              color: t.positive,
                               shadows: [
                                 Shadow(
-                                  color: RefColors.accentGreen
-                                      .withValues(alpha: 0.65),
+                                  color: t.positive.withValues(alpha: 0.65),
                                   blurRadius: 10,
                                 ),
                               ],
@@ -677,8 +682,8 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
                       ),
                     ),
                   ),
-                  const Icon(Icons.arrow_forward_rounded,
-                      color: RefColors.textPrimary, size: 18),
+                  Icon(Icons.arrow_forward_rounded,
+                      color: t.textPrimary, size: 18),
                 ],
               ),
             ],
@@ -707,12 +712,16 @@ class BudgetProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     final pctClamped = percent.clamp(0.0, 1.0);
     final pctText = '${(pctClamped * 100).round()}%';
 
     return Material(
-      color: RefColors.card,
-      borderRadius: BorderRadius.circular(16),
+      color: t.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: t.border),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -724,10 +733,10 @@ class BudgetProgressCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Text(
+                  Text(
                     'Budgets',
                     style: TextStyle(
-                      color: RefColors.textPrimary,
+                      color: t.textPrimary,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -735,8 +744,8 @@ class BudgetProgressCard extends StatelessWidget {
                   const Spacer(),
                   GestureDetector(
                     onTap: onMoreTap,
-                    child: const Icon(Icons.more_horiz_rounded,
-                        color: RefColors.textSecondary, size: 18),
+                    child: Icon(Icons.more_horiz_rounded,
+                        color: t.textSecondary, size: 18),
                   ),
                 ],
               ),
@@ -753,16 +762,16 @@ class BudgetProgressCard extends StatelessWidget {
                       child: CircularProgressIndicator(
                         value: pctClamped,
                         strokeWidth: 4.5,
-                        backgroundColor: const Color(0xFF282828),
+                        backgroundColor: t.raised,
                         valueColor:
-                            const AlwaysStoppedAnimation<Color>(Colors.white),
+                            AlwaysStoppedAnimation<Color>(t.accent),
                         strokeCap: StrokeCap.round,
                       ),
                     ),
                     Text(
                       pctText,
-                      style: const TextStyle(
-                        color: RefColors.textPrimary,
+                      style: TextStyle(
+                        color: t.textPrimary,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -775,8 +784,8 @@ class BudgetProgressCard extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: RefColors.textPrimary,
+                style: TextStyle(
+                  color: t.textPrimary,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                 ),
@@ -786,8 +795,8 @@ class BudgetProgressCard extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: RefColors.textSecondary,
+                style: TextStyle(
+                  color: t.textSecondary,
                   fontSize: 11,
                 ),
               ),
@@ -813,20 +822,24 @@ class RefTransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BeeTheme.tokensOf(context);
     final isIncome = tx.type == 'income';
     final isTransfer = tx.type == 'transfer';
     final title = (tx.note != null && tx.note!.trim().isNotEmpty)
         ? tx.note!.trim()
-        : (category?.name ?? (isIncome ? 'Income' : isTransfer ? 'Transfer' : 'Expense'));
+        : (category?.name ??
+            (isIncome ? 'Income' : isTransfer ? 'Transfer' : 'Expense'));
     final dateStr =
         DateFormat('d MMMM · hh:mm a').format(tx.happenedAt.toLocal());
     final sign = isIncome ? '+ ' : (isTransfer ? '' : '- ');
-    final amountColor =
-        isIncome ? RefColors.accentGreen : RefColors.textPrimary;
+    final amountColor = isIncome ? t.positive : t.textPrimary;
 
     return Material(
-      color: RefColors.card,
-      borderRadius: BorderRadius.circular(16),
+      color: t.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: t.border),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -838,8 +851,8 @@ class RefTransactionTile extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
-                  color: RefColors.raised,
+                decoration: BoxDecoration(
+                  color: t.raised,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -849,7 +862,7 @@ class RefTransactionTile extends StatelessWidget {
                       : isTransfer
                           ? Icons.swap_horiz_rounded
                           : Icons.receipt_long_rounded,
-                  color: isIncome ? RefColors.accentGreen : RefColors.textPrimary,
+                  color: isIncome ? t.positive : t.textPrimary,
                   size: 19,
                 ),
               ),
@@ -863,8 +876,8 @@ class RefTransactionTile extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: RefColors.textPrimary,
+                      style: TextStyle(
+                        color: t.textPrimary,
                         fontSize: 14.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -874,8 +887,8 @@ class RefTransactionTile extends StatelessWidget {
                       dateStr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: RefColors.textSecondary,
+                      style: TextStyle(
+                        color: t.textSecondary,
                         fontSize: 11.5,
                       ),
                     ),
