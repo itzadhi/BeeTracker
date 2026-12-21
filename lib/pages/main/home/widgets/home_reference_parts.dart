@@ -286,7 +286,9 @@ class RefSummaryCard extends StatelessWidget {
                 Expanded(
                   child: _MiniStat(
                     label: "Today's Expense",
-                    amount: '- ₹ ${formatInr(todayExpense)}',
+                    amount: todayExpense > 0
+                        ? '- ₹ ${formatInr(todayExpense)}'
+                        : '₹ 0',
                     deltaPct: todayDeltaPct,
                   ),
                 ),
@@ -294,7 +296,9 @@ class RefSummaryCard extends StatelessWidget {
                 Expanded(
                   child: _MiniStat(
                     label: 'Weekly Expense',
-                    amount: '- ₹ ${formatInr(weeklyExpense)}',
+                    amount: weeklyExpense > 0
+                        ? '- ₹ ${formatInr(weeklyExpense)}'
+                        : '₹ 0',
                     deltaPct: weeklyDeltaPct,
                   ),
                 ),
@@ -880,7 +884,7 @@ class RefTransactionTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '$sign₹ ${formatInr(tx.amount)}',
+                tx.amount > 0 ? '$sign₹ ${formatInr(tx.amount)}' : '₹ 0',
                 style: TextStyle(
                   color: amountColor,
                   fontSize: 14.5,

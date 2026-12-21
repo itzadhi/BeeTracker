@@ -222,7 +222,8 @@ class TransactionsSyncManager implements SyncService {
       logger.error('CloudSync', '堆栈', stack);
 
       // 如果是 404,返回空结果
-      if (e.toString().contains('404') || e.toString().contains('not found')) {
+      if (e.toString().contains('404') ||
+          e.toString().toLowerCase().contains('not found')) {
         return (inserted: 0, deletedDup: 0);
       }
 
@@ -942,7 +943,8 @@ class TransactionsSyncManager implements SyncService {
       logger.info('CloudSync', '删除完成: $ledgerId');
     } catch (e) {
       // 忽略 404 错误
-      if (e.toString().contains('404') || e.toString().contains('not found')) {
+      if (e.toString().contains('404') ||
+          e.toString().toLowerCase().contains('not found')) {
         logger.warning('CloudSync', '云端备份不存在（忽略）: $ledgerId');
         return;
       }
@@ -1268,7 +1270,8 @@ class TransactionsSyncManager implements SyncService {
       logger.info('CloudSync', '删除完成: $remotePath');
     } catch (e) {
       // 忽略 404 错误
-      if (e.toString().contains('404') || e.toString().contains('not found')) {
+      if (e.toString().contains('404') ||
+          e.toString().toLowerCase().contains('not found')) {
         logger.warning('CloudSync', '远程账本不存在（忽略）: $remotePath');
         return;
       }

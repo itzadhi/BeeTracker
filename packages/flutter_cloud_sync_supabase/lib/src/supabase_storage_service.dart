@@ -73,7 +73,7 @@ class SupabaseStorageService implements CloudStorageService {
       return utf8.decode(bytes);
     } on supabase.StorageException catch (e) {
       // Return null if file not found
-      if (e.statusCode == '404' || e.message.contains('not found')) {
+      if (_isNotFound(e)) {
         return null;
       }
       throw CloudStorageException('Download failed: ${e.message}', e);
@@ -138,6 +138,9 @@ class SupabaseStorageService implements CloudStorageService {
               ))
           .toList();
     } on supabase.StorageException catch (e) {
+      if (_isNotFound(e)) {
+        return [];
+      }
       throw CloudStorageException('List failed: ${e.message}', e);
     } catch (e) {
       if (e is CloudNotAuthenticatedException) rethrow;
@@ -166,7 +169,7 @@ class SupabaseStorageService implements CloudStorageService {
       return files.any((file) => file.name == fileName);
     } on supabase.StorageException catch (e) {
       // If path not found, file doesn't exist
-      if (e.statusCode == '404' || e.message.contains('not found')) {
+      if (_isNotFound(e)) {
         return false;
       }
       throw CloudStorageException('Exists check failed: ${e.message}', e);
@@ -214,7 +217,7 @@ class SupabaseStorageService implements CloudStorageService {
         },
       );
     } on supabase.StorageException catch (e) {
-      if (e.statusCode == '404' || e.message.contains('not found')) {
+      if (_isNotFound(e)) {
         return null;
       }
       throw CloudStorageException('Get metadata failed: ${e.message}', e);
@@ -224,6 +227,13 @@ class SupabaseStorageService implements CloudStorageService {
       }
       throw CloudStorageException('Get metadata failed: $e', e);
     }
+  }
+
+  static bool _isNotFound(supabase.StorageException e) {
+    final msg = e.message.toLowerCase();
+    return e.statusCode == '404' ||
+        msg.contains('not found') ||
+        msg.contains('does not exist');
   }
 
   /// Builds a user-specific path.

@@ -80,14 +80,14 @@ class BeeTheme {
         primaryContainer: honeyGoldDark,
         onPrimaryContainer: Colors.black,
         secondary: energyOrangeDark,
-        surface: Colors.black,
-        surfaceContainerHighest: const Color(0xFF0A0A0A),
+        surface: const Color(0xFF161616),
+        surfaceContainerHighest: const Color(0xFF1C1C1C),
         onSurface: Colors.white,
       ),
       primaryColor: honeyGoldDark,
-      scaffoldBackgroundColor: Colors.black,
+      scaffoldBackgroundColor: const Color(0xFF0B0B0B),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.black,
+        backgroundColor: Color(0xFF0B0B0B),
         foregroundColor: Colors.white,
         elevation: 0.0,
         centerTitle: true,
@@ -105,12 +105,12 @@ class BeeTheme {
         elevation: 0,
       ),
       cardTheme: CardThemeData(
-        color: Colors.black,
+        color: const Color(0xFF161616),
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(
+            color: Color(0xFF222222),
             width: 1,
           ),
         ),
