@@ -1,0 +1,17 @@
+{
+  "name": "beetracker-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BeeTracker API-only serverless runtime for Vercel",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@vercel/node": "^3.2.25",
+    "typescript": "^5.7.2"
+  }
+}
