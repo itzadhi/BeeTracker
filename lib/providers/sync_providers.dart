@@ -495,6 +495,13 @@ final authServiceProvider = FutureProvider<CloudAuthService>((ref) async {
   return runtime?.auth ?? NoopAuthService();
 });
 
+/// Emits the authenticated cloud user (or null when signed out).
+final currentAuthUserProvider = StreamProvider<CloudUser?>((ref) async* {
+  final auth = await ref.watch(authServiceProvider.future);
+  yield await auth.currentUser;
+  yield* auth.authStateChanges;
+});
+
 // 防重入锁：避免 Provider 重建导致多个自动同步并发执行
 bool _autoSyncInProgress = false;
 

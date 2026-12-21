@@ -24,7 +24,6 @@ import 'cloud/sync/sync_engine.dart';
 import 'providers/sync_providers.dart' as sp;
 import 'utils/voice_billing_helper.dart';
 import 'utils/image_billing_helper.dart';
-import 'pages/ai/ai_chat_page.dart';
 import 'services/platform/app_link_service.dart';
 import 'services/platform/quick_actions_service.dart';
 import 'services/billing/post_processor.dart';
@@ -550,7 +549,12 @@ class _BeeAppState extends ConsumerState<BeeApp>
         ImageBillingHelper.openCameraForBilling(context, ref);
         break;
       case AppLinkAction.aiChat:
-        nav.push(MaterialPageRoute(builder: (_) => const AIChatPage()));
+        nav.push(MaterialPageRoute(
+          builder: (_) => const TransactionEditorPage(
+            initialKind: 'expense',
+            quickAdd: true,
+          ),
+        ));
         break;
       case AppLinkAction.newTransaction:
         // 小组件「快速记账」点分类格携带 categoryId 时,预填该分类(见

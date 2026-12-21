@@ -225,8 +225,9 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
       if (!mounted) return;
 
       ref.invalidate(authServiceProvider);
+      ref.invalidate(currentAuthUserProvider);
       ref.read(syncStatusRefreshProvider.notifier).state++;
-      ref.read(bottomTabIndexProvider.notifier).state = 3;
+      ref.read(bottomTabIndexProvider.notifier).state = 0;
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
@@ -280,7 +281,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
         body: Column(children: [
       BeePageHeader(
         title: _isSignUp ? 'Sign Up' : l.authLogin,
-        leading: const BackButton(),
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
       ),
       Expanded(
           child: SingleChildScrollView(

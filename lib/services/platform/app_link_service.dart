@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/repositories/base_repository.dart';
 import '../../providers/database_providers.dart';
@@ -43,6 +44,9 @@ enum AppLinkAction {
   /// 打开指定页面（净资产/预算/最近交易明细），配合小组件点击深链使用：
   /// `beetracker://open?page=assets|budget|detail|statistics|transactions`
   open,
+
+  /// Supabase mobile auth verification/reset callback: `beetracker://auth-callback`
+  authCallback,
 
   /// 未知
   unknown,
@@ -299,6 +303,8 @@ class AppLinkService {
         return AppLinkAction.newTransaction;
       case 'open':
         return AppLinkAction.open;
+      case 'auth-callback':
+        return AppLinkAction.authCallback;
       case 'auto-billing':
         return AppLinkAction.autoBilling;
       case 'quick-billing':
@@ -353,6 +359,16 @@ class AppLinkService {
           params: AddTransactionParams(amount: 0, type: type, categoryId: categoryId),
         );
         return AppLinkResult.success(message: _l10n.appLinkOpenManualBilling);
+
+      case AppLinkAction.authCallback:
+        try {
+          await Supabase.instance.client.auth.getSessionFromUrl(uri);
+          onNavigate?.call(AppLinkAction.authCallback);
+          return AppLinkResult.success(message: 'Account verified');
+        } catch (e, st) {
+          logger.error('AppLink', 'Failed to complete auth callback', e, st);
+          return AppLinkResult.failure('Verification link expired or invalid');
+        }
 
       case AppLinkAction.open:
         final page = queryParams['page'] ?? '';

@@ -17,6 +17,7 @@ import 'utils/app_localizations_resolver.dart';
 import 'providers/cloud_mode_providers.dart';
 import 'utils/notification_factory.dart';
 import 'pages/auth/splash_page.dart';
+import 'pages/auth/login_page.dart';
 import 'pages/main/home/bindings/home_startup_gate.dart';
 import 'pages/auth/welcome_page.dart';
 import 'pages/auth/app_lock_screen.dart';
@@ -420,6 +421,13 @@ class MainApp extends ConsumerWidget {
 
   // 根据初始化状态和欢迎页面状态决定显示哪个页面
   Widget _getHomePage(AppInitState initState, WidgetRef ref) {
+    // Login must come first before onboarding or main app.
+    final authUser = ref.watch(currentAuthUserProvider);
+    if (authUser.isLoading) return const SplashPage();
+    if (authUser.valueOrNull == null) {
+      return const LoginPage();
+    }
+
     // Resolve first-launch routing before starting a data snapshot. Otherwise
     // an empty pre-onboarding cache could survive until setup creates a ledger.
     if (ref.watch(welcomeCheckProvider).isLoading) return const SplashPage();
@@ -543,10 +551,6 @@ class MainApp extends ConsumerWidget {
         ],
         supportedLocales: const [
           Locale('en'),
-          Locale('zh'),
-          Locale('zh', 'TW'),
-          Locale('ko'),
-          Locale('ru'),
         ],
         locale: selectedLanguage,
         builder: (context, child) {

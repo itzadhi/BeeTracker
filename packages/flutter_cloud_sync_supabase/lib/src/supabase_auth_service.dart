@@ -38,19 +38,29 @@ class SupabaseAuthService implements CloudAuthService {
     return CloudUser(id: u.id, email: u.email);
   }
 
+  static const String mobileAuthRedirectUrl =
+      'https://beetracker-api.vercel.app/api/auth/callback';
+
   @override
   Future<CloudUser> signUpWithEmail({
     required String email,
     required String password,
   }) async {
-    final res = await client.auth.signUp(email: email, password: password);
+    final res = await client.auth.signUp(
+      email: email,
+      password: password,
+      emailRedirectTo: mobileAuthRedirectUrl,
+    );
     final u = res.user!;
     return CloudUser(id: u.id, email: u.email);
   }
 
   @override
   Future<void> sendPasswordResetEmail({required String email}) async {
-    await client.auth.resetPasswordForEmail(email);
+    await client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: mobileAuthRedirectUrl,
+    );
   }
 
   @override
@@ -58,6 +68,7 @@ class SupabaseAuthService implements CloudAuthService {
     await client.auth.resend(
       type: s.OtpType.signup,
       email: email,
+      emailRedirectTo: mobileAuthRedirectUrl,
     );
   }
 
