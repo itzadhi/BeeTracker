@@ -9,9 +9,7 @@ import '../../../../providers.dart';
 import '../../../../cloud/cloud_version_policy.dart';
 import '../../../../cloud/sync_service.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../cloud/cloud_service_page.dart';
 import '../../../cloud/cloud_sync_page.dart';
-import '../../../cloud/beecount_cloud_sync_page.dart';
 
 /// Local-First auth snapshot for the Mine tab: returns the persisted session
 /// immediately without blocking on a network token refresh, validates in the
@@ -86,7 +84,6 @@ class MineCloudBinding extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context),
         cfg = ref.watch(activeCloudConfigProvider);
-    final version = ref.watch(beecountCloudServerVersionProvider).valueOrNull;
     final compat = ref.watch(cloudVersionCompatibilityProvider).valueOrNull;
     final auth = ref.watch(mineCloudUserProvider);
     final ledgerId = ref.watch(currentLedgerIdProvider);
@@ -121,20 +118,6 @@ class MineCloudBinding extends ConsumerWidget {
                         CloudVersionMatchStatus.upgradeAppRecommended
                 ? '${projection.label} · ${l.cloudVersionBadgeUpdateApp}'
                 : projection.label);
-    String cloudServiceLabel() {
-      final base = version?.isNotEmpty == true
-          ? 'BeeCount Cloud v$version'
-          : 'BeeCount Cloud';
-      if (compat == null || !compat.needsNotice) return base;
-      return switch (compat.status) {
-        CloudVersionMatchStatus.upgradeCloudRecommended =>
-          '$base · ${l.cloudVersionBadgeRecommend}',
-        CloudVersionMatchStatus.upgradeCloudRequired =>
-          '$base · ${l.cloudVersionBadgeOutdated}',
-        _ => base,
-      };
-    }
-
     void open(Widget page) =>
         Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
     return Column(mainAxisSize: MainAxisSize.min, children: [

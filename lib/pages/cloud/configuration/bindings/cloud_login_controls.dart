@@ -98,7 +98,8 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
       ref.invalidate(authServiceProvider);
       ref.invalidate(currentAuthUserProvider);
       ref.read(syncStatusRefreshProvider.notifier).state++;
-      await ref.refresh(themeModeInitProvider.future);
+      ref.invalidate(themeModeInitProvider);
+      await ref.read(themeModeInitProvider.future);
 
       if (!mounted) return;
       if (Navigator.of(context).canPop()) {

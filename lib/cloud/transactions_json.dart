@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:drift/drift.dart' as drift;
 import '../data/db.dart';
 import '../data/repositories/base_repository.dart';
 import '../services/data_import_service.dart';
@@ -210,10 +211,26 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     }
   }
 
-  // ledger meta
-  final ledger = await (db.select(db.ledgers)
+  // ledger meta (fallback to first/default ledger if ledgerId is stale)
+  var ledger = await (db.select(db.ledgers)
         ..where((l) => l.id.equals(ledgerId)))
       .getSingleOrNull();
+  if (ledger == null) {
+    final allLedgers = await db.select(db.ledgers).get();
+    if (allLedgers.isNotEmpty) {
+      ledger = allLedgers.first;
+    } else {
+      final newId = await db.into(db.ledgers).insert(
+            LedgersCompanion.insert(
+              name: 'Default Ledger',
+              currency: const drift.Value('INR'),
+            ),
+          );
+      ledger = await (db.select(db.ledgers)
+            ..where((l) => l.id.equals(newId)))
+          .getSingleOrNull();
+    }
+  }
 
   // 构建 categories 数组（包含图标、层级、父分类信息）
   final categoryItems = <Map<String, dynamic>>[];

@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
-import 'skins/premium_skin_canvas.dart';
 import 'skins/premium_skins.dart';
 import 'pages/auth/bindings/login_2fa_challenge_view.dart';
 import 'theme.dart';
