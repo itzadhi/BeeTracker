@@ -558,13 +558,9 @@ mixin _AccountsOverviewBindings on ConsumerState<AccountsPage> {
     final isStale = !hasMissing &&
         rd != null &&
         DateTime.now().difference(rd) > const Duration(days: 7);
-    final footer = InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ExchangeRatePage()),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        child: Text(
+    final footer = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Text(
           hasMissing
               ? l10n.convertedPartialWarning(
                   converted.missingCurrencies.join('/'))
@@ -577,7 +573,6 @@ mixin _AccountsOverviewBindings on ConsumerState<AccountsPage> {
                 : BeeTokens.textTertiary(context),
           ),
         ),
-      ),
     );
     showAccountConversionDetailSheet(
       context,
@@ -715,13 +710,7 @@ mixin _AccountsOverviewBindings on ConsumerState<AccountsPage> {
               onIncomeAccount: () => _showDefaultAccountPicker(sheet,
                   accounts: accounts, current: income, income: true),
               rateLabel: l.exchangeRatePageTitle,
-              onRates: used != null && used.length >= 2
-                  ? () {
-                      Navigator.pop(sheet);
-                      Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => const ExchangeRatePage()));
-                    }
-                  : null));
+              onRates: null));
     }));
   }
 

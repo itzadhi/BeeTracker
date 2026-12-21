@@ -1,26 +1,17 @@
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../providers/feature_highlight_providers.dart';
-import 'appearance/bindings/appearance_dialogs.dart';
-import 'appearance/skin_editor.dart';
-import '../../skins/premium_skins.dart';
 import '../shared/scaffold/widgets/page_scaffold.dart';
-import '../../styles/header_skins.dart' show headerSkinById;
-import '../../utils/currencies.dart';
-import '../shared/selectors/currency_picker_sheet.dart';
-import '../shared/widgets/feature_dot.dart';
-import '../currency/exchange_rate_page.dart';
 import 'app_lock_settings_page.dart';
+import 'appearance/bindings/appearance_dialogs.dart';
 import 'font_settings_page.dart';
-import 'header_skin_page.dart';
-import 'language_settings_page.dart';
 import 'personalize_page.dart';
 import 'widget_management_page.dart';
 
-/// Original preference providers and routes; only presentation is replaced.
 class AppearanceSettingsPage extends ConsumerStatefulWidget {
   const AppearanceSettingsPage({super.key});
   @override
@@ -31,6 +22,7 @@ class AppearanceSettingsPage extends ConsumerStatefulWidget {
 class _AppearanceSettingsPageState
     extends ConsumerState<AppearanceSettingsPage> {
   final scroll = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -47,39 +39,25 @@ class _AppearanceSettingsPageState
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context),
-        language = ref.watch(languageProvider),
-        mode = ref.watch(themeModeProvider),
-        skinId = ref.watch(headerSkinProvider);
-    final paid = ref.watch(premiumSkinsProvider);
-    final paidSkin = paid.selectedSkin;
-    final currentSkin = activeSkinId(skinId, paid);
+    final l = AppLocalizations.of(context);
+    final mode = ref.watch(themeModeProvider);
     final modeNames = [
       l.appearanceThemeModeSystem,
       l.appearanceThemeModeLight,
       l.appearanceThemeModeDark
     ];
-    final languageName = language == null
-        ? l.languageSystemDefault
-        : switch (language.languageCode) {
-            'zh' => l.languageChinese,
-            'en' => l.languageEnglish,
-            'ko' => '한국어',
-            'ru' => 'Русский',
-            _ => language.languageCode,
-          };
+
     void open(Widget page) => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => page));
+
     Widget entry(
-            String icon, String title, String subtitle, VoidCallback action,
-            {bool dot = false}) =>
+            String icon, String title, String subtitle, VoidCallback action) =>
         BeeMenuRow(
             title: title,
             subtitle: subtitle,
-            leading: dot
-                ? FeatureDot(anchor: 'header_skin', child: BeeLineIcon(icon))
-                : BeeLineIcon(icon),
+            leading: BeeLineIcon(icon),
             onTap: action);
+
     Widget group(List<Widget> rows) => BeeSurface(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(children: [
@@ -88,6 +66,7 @@ class _AppearanceSettingsPageState
             rows[i]
           ]
         ]));
+
     Future<void> choose<T>(
         String title,
         T selected,
@@ -131,35 +110,6 @@ class _AppearanceSettingsPageState
                       (v) => ref.read(themeModeProvider.notifier).state = v)),
               entry('Palette', l.personalizeTitle, l.personalizeSubtitle,
                   () => open(const PersonalizePage())),
-              if (ref.watch(headerSkinsEnabledProvider))
-                entry(
-                    'Image',
-                    l.headerSkinTitle,
-                    paidSkin != null
-                        ? premiumSkinName(context, paidSkin)
-                        : headerSkinById(currentSkin)?.nameOf(l) ??
-                            l.headerSkinNone,
-                    () => open(const HeaderSkinPage()),
-                    dot: true),
-              if (ref.watch(headerSkinsEnabledProvider))
-                entry(
-                    'SlidersHorizontal',
-                    skinAdjustmentTitle(context),
-                    l.appearanceCardMaterialSummary(
-                        ((paidSkin != null
-                                    ? paid.appearance.transparency
-                                    : 1 -
-                                        BeePageMaterial.normalizeOpacity(ref
-                                            .watch(skinCardOpacityProvider))) *
-                                100)
-                            .round(),
-                        (paidSkin != null
-                                ? paid.appearance.blur
-                                : BeePageMaterial.normalizeBlur(
-                                    ref.watch(skinCardBlurProvider)))
-                            .round()),
-                    () => showSkinEditor(context, currentSkin,
-                        editingActive: true)),
               entry('Maximize', l.mineDisplayScale, l.mineDisplayScaleSubtitle,
                   () => open(const FontSettingsPage())),
             ]),
@@ -256,22 +206,6 @@ class _AppearanceSettingsPageState
             ]),
             const SizedBox(height: 16),
             group([
-              entry(
-                  'Coins',
-                  l.baseCurrencyLabel,
-                  displayCurrency(
-                      ref.watch(baseCurrencyProvider).toUpperCase(), context),
-                  _pickCurrency),
-              entry(
-                  'ArrowLeftRight',
-                  l.exchangeRatePageTitle,
-                  l.exchangeRateEntrySubtitle,
-                  () => open(const ExchangeRatePage())),
-            ]),
-            const SizedBox(height: 16),
-            group([
-              entry('Languages', l.mineLanguageSettings, languageName,
-                  () => open(const LanguageSettingsPage())),
               entry('Grid2x2', l.widgetManagement, l.widgetManagementDesc,
                   () => open(const WidgetManagementPage())),
               entry('Lock', l.appLockTitle, l.appLockDesc,
@@ -279,14 +213,5 @@ class _AppearanceSettingsPageState
             ]),
           ])),
     ]));
-  }
-
-  Future<void> _pickCurrency() async {
-    final selected = await showCurrencyPickerSheet(context,
-        selected: ref.read(baseCurrencyProvider).toUpperCase(),
-        primaryColor: ref.read(primaryColorProvider));
-    if (selected != null && mounted) {
-      await applyBaseCurrencySelection(context, ref, selected);
-    }
   }
 }

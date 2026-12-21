@@ -6,8 +6,6 @@ import '../../providers/theme_providers.dart';
 import '../shared/scaffold/widgets/page_scaffold.dart';
 import 'appearance/bindings/theme_color_options.dart';
 import 'appearance/widgets/theme_color_dialog.dart';
-import '../../styles/header_skins.dart';
-import 'header_skin_page.dart';
 
 // Compatibility with original imports.
 final headerStyleProvider = StateProvider<String>((ref) => 'primary');
@@ -27,12 +25,7 @@ class _PersonalizePageState extends ConsumerState<PersonalizePage> {
   }
 
   void select(Color color, {bool remember = true}) {
-    if (headerSkinById(ref.read(effectiveHeaderSkinProvider))?.hasFixedPalette ??
-        false) {
-      return;
-    }
     ref.read(primaryColorProvider.notifier).state = color;
-    // Original presets remember user choice; custom confirms write primary only.
     if (remember) ref.read(userChosenPrimaryProvider.notifier).state = color;
   }
 
@@ -53,9 +46,8 @@ class _PersonalizePageState extends ConsumerState<PersonalizePage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context),
-        primary = ref.watch(primaryColorProvider),
-        skin = headerSkinById(ref.watch(effectiveHeaderSkinProvider));
-    final locked = skin?.hasFixedPalette ?? false;
+        primary = ref.watch(primaryColorProvider);
+    const locked = false;
     return V4PageScaffold(
         body: Column(children: [
       BeePageHeader(title: l.personalizeTitle, leading: const BackButton()),
@@ -64,27 +56,6 @@ class _PersonalizePageState extends ConsumerState<PersonalizePage> {
               controller: scroll,
               padding: const EdgeInsets.all(17),
               children: [
-            if (locked) ...[
-              BeeSurface(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                    BeeStatus(
-                        label: l.personalizeLockedBySkin(skin!.nameOf(l)),
-                        icon: const BeeLineIcon('Lock'),
-                        tone: BeeTone.warning),
-                    const SizedBox(height: 8),
-                    Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                            onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                    builder: (_) => const HeaderSkinPage())),
-                            child: Text(l.personalizeFixedSkinAction))),
-                  ])),
-              const SizedBox(height: 16),
-            ],
             BeeSurface(
                 child: BeeColorPalette<String>(
                     items: [

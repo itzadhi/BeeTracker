@@ -10,15 +10,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../providers.dart';
 import '../../../../services/github/github_community_models.dart';
-import '../../github_community_page.dart';
 import '../../help_center_page.dart';
 import '../../log_center_page.dart';
 import '../../privacy_policy_page.dart';
 import '../../../../services/marketing/product_promos.dart';
 import '../../../../utils/website_urls.dart';
 import '../../../shared/branding/bee_artwork.dart';
-import '../../../shared/widgets/community_honor_widgets.dart';
-import '../../../../dev/component_gallery/component_gallery_page.dart';
 import '../../support/bindings/feedback_link.dart';
 import '../../support/bindings/support_frame.dart';
 import '../../support/bindings/support_platform.dart';
@@ -180,14 +177,7 @@ class _SupportAboutControlsState extends ConsumerState<SupportAboutControls> {
         return l.githubAboutEntryExpired;
       }
       if (profile != null) {
-        final parts = <String>['@${profile.login}'];
-        if (profile.primaryTier != GitHubHonorTier.none) {
-          parts.add(communityTierTitle(l, profile.primaryTier));
-        }
-        if (showUpdateRow && rate != null) {
-          parts.add('${rate.remaining}/${rate.limit}');
-        }
-        return parts.join(' · ');
+        return '@${profile.login}';
       }
       return showUpdateRow
           ? l.githubAboutEntrySubtitleWithUpdate
@@ -214,81 +204,7 @@ class _SupportAboutControlsState extends ConsumerState<SupportAboutControls> {
                   builder: (_) => const ShareCardDialog(type: 'app')),
               socials: [
                 social(l.aboutWebsite, 'website', WebsiteUrls.home(locale)),
-                social('GitHub', 'github',
-                    'https://github.com/itzadhi/BeeTracker',
-                    asset: 'assets/icons/social/github.svg'),
-                if (!simplified)
-                  social(l.aboutTelegram, 'telegram', 'https://t.me/beecount',
-                      asset: 'assets/icons/social/telegram.svg'),
-                social(l.aboutXiaohongshu, 'xiaohongshu',
-                    'https://xhslink.com/m/8K1ekg7EFOq',
-                    asset: 'assets/icons/social/xiaohongshu.svg'),
-                social(l.aboutDouyin, 'douyin',
-                    'https://v.douyin.com/YG7tUweYYyQ/',
-                    asset: 'assets/icons/social/douyin.svg'),
               ]),
-          if (profile != null && profile.primaryTier != GitHubHonorTier.none)
-            InkWell(
-              key: const ValueKey('support-github-passport'),
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => _page(const GitHubCommunityPage()),
-              child: BeeSurface(
-                child: Row(
-                  children: [
-                    CommunityAvatarHalo(
-                      tier: profile.primaryTier,
-                      size: 40,
-                      enabled: community.prefs.showHaloAndBadge,
-                      avatar: CommunityGitHubAvatar(
-                        profile: profile,
-                        size: 40,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                '@${profile.login}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              CommunityHonorBadge(
-                                tier: profile.primaryTier,
-                                compact: true,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            communityGreetingSubtitle(l, profile),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: Theme.of(context).hintColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    BeeLineIcon(
-                      'ChevronRight',
-                      size: 16,
-                      color: Theme.of(context).hintColor,
-                    ),
-                  ],
-                ),
-              ),
-            ),
           BeeSupportActions(actions: [
             if (showUpdateRow)
               BeeSupportAction(
@@ -330,31 +246,9 @@ class _SupportAboutControlsState extends ConsumerState<SupportAboutControls> {
                                 status.isEmpty
                                     ? UpdateProgress.idle()
                                     : UpdateProgress.active(value, status),
-                            onConfigureGitHubToken: () =>
-                                _page(const GitHubCommunityPage()),
+                            onConfigureGitHubToken: null,
                           );
                         }),
-            BeeSupportAction(
-                key: const ValueKey('support-github-community'),
-                title: l.githubCommunityTitle,
-                subtitle: communitySubtitle(),
-                leading: const BeeLineIcon('LockKeyhole'),
-                trailing: profile != null &&
-                        profile.primaryTier != GitHubHonorTier.none
-                    ? CommunityHonorBadge(
-                        tier: profile.primaryTier,
-                        compact: true,
-                      )
-                    : null,
-                onTap: () => _page(const GitHubCommunityPage())),
-            BeeSupportAction(
-                key: const ValueKey('support-development'),
-                title: l.aboutSupportDevelopment,
-                subtitle: l.aboutSupportDevelopmentSubtitle,
-                leading: const BeeLineIcon('Heart'),
-                onTap: () => open(locale.languageCode == 'zh'
-                    ? 'https://github.com/itzadhi/BeeTracker/blob/main/docs/donate/README_ZH.md'
-                    : 'https://github.com/itzadhi/BeeTracker/blob/main/docs/donate/README_EN.md')),
             BeeSupportAction(
                 key: const ValueKey('support-feedback'),
                 title: l.mineFeedback,
@@ -368,15 +262,6 @@ class _SupportAboutControlsState extends ConsumerState<SupportAboutControls> {
                 leading: const BeeLineIcon('Bug'),
                 onTap: () => _page(const LogCenterPage())),
           ]),
-          if (kDebugMode)
-            BeeSupportActions(actions: [
-              BeeSupportAction(
-                  key: const ValueKey('support-gallery'),
-                  title: 'Component Gallery',
-                  subtitle: 'UI & business components · Debug only',
-                  leading: const BeeLineIcon('PanelsTopLeft'),
-                  onTap: () => _page(const ComponentGalleryPage()))
-            ]),
           BeeSectionLabel(l.aboutRelatedProducts),
           for (final product in products)
             BeePromotionCard(

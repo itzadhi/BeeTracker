@@ -20,7 +20,6 @@ import '../../utils/account_type_utils.dart';
 import '../../utils/credit_card_statement.dart';
 import '../../utils/currencies.dart';
 import '../../utils/net_worth_trend_utils.dart';
-import '../currency/exchange_rate_page.dart';
 import 'account_edit_page.dart';
 import 'account_detail_page.dart';
 import 'net_worth_trend_page.dart';
@@ -41,15 +40,6 @@ class _AccountsPageState extends ConsumerState<AccountsPage>
   /// 拖拽后临时保持本地排序，防止 stream rebuild 闪烁
   @override
   Map<String, List<db.Account>>? _reorderingGroups;
-
-  @override
-  void initState() {
-    super.initState();
-    // 进页静默刷新汇率:内部自带多币种总闸(D6)+ 24h 节流,单币种零请求。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      refreshExchangeRatesFromUi(ref);
-    });
-  }
 
   @override
   Map<String, List<db.Account>> _groupAccounts(List<db.Account> accounts) {

@@ -1,6 +1,5 @@
 import '../shared/scaffold/widgets/page_scaffold.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
-import '../../dev/component_gallery/component_gallery_page.dart';
 import 'home/widgets/home_reminders.dart';
 import 'home/widgets/home_overview.dart';
 import 'home/widgets/home_journal.dart';
@@ -202,10 +201,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         Navigator.push(
             context, MaterialPageRoute(builder: (_) => const LedgersPageNew()));
       case 'components':
-        if (kDebugMode) {
-          Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const ComponentGalleryPage()));
-        }
+        break;
       case 'theme':
         if (kDebugMode) {
           final current = ref.read(themeModeProvider);

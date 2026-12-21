@@ -7,7 +7,6 @@ import '../../../providers/github_community_provider.dart';
 import '../../../providers/theme_providers.dart';
 import '../../../skins/premium_skins.dart';
 import '../../../styles/header_skins.dart';
-import '../github_community_page.dart';
 import '../support/bindings/support_platform.dart';
 import 'bindings/skin_choices.dart';
 import 'skin_store_actions.dart';
@@ -262,21 +261,9 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
                             ? runtime.canPurchasePack(collection)
                                 ? () => _buy(runtime)
                                 : null
-                            : communityLocked
-                                ? (platform.isIOS
-                                    ? null
-                                    : () {
-                                        Navigator.of(context).pop();
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) =>
-                                                const GitHubCommunityPage(),
-                                          ),
-                                        );
-                                      })
-                                : _canEdit(runtime, current)
-                                    ? () => _save(runtime)
-                                    : null,
+                            : _canEdit(runtime, current)
+                                ? () => _save(runtime)
+                                : null,
                     child: Text(locked
                         ? skinPurchaseLabel(context, runtime, collection)
                         : communityLocked

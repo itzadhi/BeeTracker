@@ -1,37 +1,31 @@
-import '../shared/scaffold/widgets/page_scaffold.dart';
-import 'dart:io' show Platform;
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:beecount_ui/status_pill.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../l10n/app_localizations.dart';
-import 'mine/widgets/mine_profile.dart';
-import 'mine/bindings/mine_cloud.dart';
-import 'mine/bindings/mine_actions.dart';
-import '../../providers/github_star_provider.dart';
 import '../../providers/app_update_providers.dart';
-import '../../providers/voxpop_poll_providers.dart';
-import '../../services/export/share_poster_service.dart';
 import '../../utils/website_urls.dart';
-import '../shared/widgets/feature_dot.dart';
-import '../settings/help_center_page.dart';
-import '../settings/poll_webview_page.dart';
-import '../settings/data_management_page.dart';
-import '../settings/appearance_settings_page.dart';
-import '../settings/smart_billing_page.dart';
-import '../settings/automation_page.dart';
 import '../settings/about_page.dart';
-import '../report/annual_report_page.dart';
-import '../donation/donation_page.dart';
+import '../settings/appearance_settings_page.dart';
+import '../settings/automation_page.dart';
+import '../settings/data_management_page.dart';
+import '../settings/help_center_page.dart';
+import '../shared/scaffold/widgets/page_scaffold.dart';
+import '../shared/widgets/feature_dot.dart';
+import 'mine/bindings/mine_actions.dart';
+import 'mine/bindings/mine_cloud.dart';
+import 'mine/widgets/mine_profile.dart';
 
 class MinePage extends ConsumerWidget {
   const MinePage({super.key});
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     void open(Widget page) => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => page));
+
     Widget row(String title, String subtitle, String icon, VoidCallback onTap,
             {bool highlight = false, Widget? trailing}) =>
         BeeMenuRow(
@@ -43,6 +37,7 @@ class MinePage extends ConsumerWidget {
                 ? FeatureDot(
                     anchor: 'personalize', child: BeeLineIcon(icon, size: 19))
                 : BeeLineIcon(icon, size: 19));
+
     Widget group(String label, List<Widget> rows) =>
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
@@ -60,44 +55,10 @@ class MinePage extends ConsumerWidget {
                 ]
               ]))
         ]);
-    final stars = ref.watch(githubStarCountProvider).valueOrNull ??
-        githubStarFallbackCount;
-    final pollState = ref.watch(voxPopPollStateProvider);
-    final activePolls = pollState.activePolls();
-    final pendingPolls = pollState.pendingPolls();
-    Widget? pollEntryRow() {
-      if (activePolls.isEmpty) return null;
-      final subtitle = pendingPolls.length > 1
-          ? l.pollEntryPendingMulti(pendingPolls.length)
-          : pendingPolls.length == 1
-              ? pendingPolls.first.title
-              : l.pollEntryAllCompleted;
-      final trailing = pendingPolls.isNotEmpty
-          ? BeeStatusPill(
-              label: pendingPolls.length > 1
-                  ? l.pollBadgePendingCount(pendingPolls.length)
-                  : l.pollBadgeOngoing,
-              tone: BeeTone.warning,
-            )
-          : BeeStatusPill(
-              label: l.pollBadgeVoted,
-              tone: BeeTone.success,
-            );
-      return BeeMenuRow(
-        key: const ValueKey('mine-voxpop-polls'),
-        title: l.pollEntryTitle,
-        subtitle: subtitle,
-        leading: const BeeLineIcon('MessageSquare', size: 19),
-        trailing: trailing,
-        onTap: () => openVoxPopPollEntry(context, ref, activePolls),
-      );
-    }
 
-    final pollRow = pollEntryRow();
-    // APK 渠道发现新版本时的持久入口；提醒条被关闭后仍然可见。
     final appUpdate = ref.watch(appUpdateStateProvider).available;
     return V4PageScaffold(
-        profileHeaderSkin: true,
+        profileHeaderSkin: false,
         backgroundColor: BeeCardTheme.of(context).canvas,
         body: Column(children: [
           BeePageHeader(title: l.mineTitle, actions: [
@@ -108,9 +69,6 @@ class MinePage extends ConsumerWidget {
           ]),
           Expanded(
               child: ListView(
-                  // extendBody publishes the actual floating navigation height
-                  // in padding.bottom; its original viewPadding is already
-                  // consumed by the outer Scaffold (notably on iOS).
                   padding: EdgeInsets.fromLTRB(
                       17, 0, 17, MediaQuery.paddingOf(context).bottom + 16),
                   children: [
@@ -146,33 +104,6 @@ class MinePage extends ConsumerWidget {
                     }
                   })
                 ]),
-                group(l.v4MineSupportGroup, [
-                  row(
-                      l.mineSupportAuthor,
-                      l.mineSupportAuthorSubtitle(stars.toString()),
-                      'Star',
-                      () => showMineGitHubStarGuide(context)),
-                  row(
-                      l.annualReportTitle,
-                      l.annualReportEntrySubtitle,
-                      'ChartNoAxesCombined',
-                      () => open(const AnnualReportPage())),
-                  row(
-                      l.mineShareApp,
-                      l.mineShareWithFriends,
-                      'Share2',
-                      () => SharePosterService.showPosterCarouselPreview(
-                          context)),
-                  row(l.mineCopyPromoText, l.mineCopyPromoSubtitle, 'Copy',
-                      () async {
-                    await Clipboard.setData(
-                        ClipboardData(text: l.shareGuidanceCopyText));
-                    if (context.mounted) {
-                      showBeeToast(context, l.shareGuidanceCopied,
-                          tone: BeeTone.success);
-                    }
-                  }),
-                ])
               ]))
         ]));
   }

@@ -1,16 +1,14 @@
+import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cloud_sync/flutter_cloud_sync.dart' hide SyncStatus;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as s;
-import '../../../../providers.dart';
-import 'package:flutter_cloud_sync/flutter_cloud_sync.dart' hide SyncStatus;
-import '../../../../styles/tokens.dart';
-import '../../../../services/system/logger_service.dart';
+
 import '../../../../l10n/app_localizations.dart';
-import '../../../../utils/website_urls.dart';
-import '../../../settings/help_center_page.dart';
+import '../../../../providers.dart';
+import '../../../../services/system/logger_service.dart';
+import '../../../shared/branding/bee_artwork.dart';
 import '../../../shared/scaffold/widgets/page_scaffold.dart';
-import 'package:beecount_ui/beecount_ui.dart';
-import 'package:beecount_business_ui/cloud_configuration.dart';
 
 class CloudLoginControls extends ConsumerStatefulWidget {
   const CloudLoginControls({super.key});
@@ -20,191 +18,78 @@ class CloudLoginControls extends ConsumerStatefulWidget {
 }
 
 class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
-  final emailCtrl = TextEditingController();
-  final pwdCtrl = TextEditingController();
-  String? errorText;
-  bool busy = false;
+  final _emailCtrl = TextEditingController();
+  final _pwdCtrl = TextEditingController();
+  String? _errorText;
+  bool _busy = false;
   bool _showPwd = false;
-  bool _rememberAccount = false;
   bool _isSignUp = false;
 
   @override
-  void initState() {
-    super.initState();
-    // 延迟加载凭证，确保 provider 已初始化
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadSavedCredentials();
-    });
-  }
-
-  Future<void> _loadSavedCredentials() async {
-    try {
-      final cloudConfig = await ref.read(activeCloudConfigProvider.future);
-      String? savedEmail;
-      String? savedPassword;
-      if (cloudConfig.type == CloudBackendType.supabase) {
-        savedEmail = cloudConfig.supabaseEmail;
-        savedPassword = cloudConfig.supabasePassword;
-      } else if (cloudConfig.type == CloudBackendType.beecountCloud) {
-        // BeeCount Cloud：跟 Supabase 一样，勾选"记住账号"时同时存邮箱+密码，
-        // 作为 token 失效时的兜底登录途径（见 beecountCloudProviderInstance
-        // 里的 fallback signInWithEmail）。
-        savedEmail = cloudConfig.beecountCloudEmail;
-        savedPassword = cloudConfig.beecountCloudPassword;
-      } else {
-        return;
-      }
-
-      if (savedEmail != null && savedEmail.isNotEmpty && mounted) {
-        setState(() {
-          emailCtrl.text = savedEmail!;
-          if (savedPassword != null && savedPassword.isNotEmpty) {
-            pwdCtrl.text = savedPassword;
-            _rememberAccount = true;
-          }
-        });
-      }
-    } catch (e) {
-      logger.warning('auth', '加载保存的账号密码失败: $e');
-    }
-  }
-
-  Future<void> _saveCredentials(String email, String password) async {
-    try {
-      final cloudConfig = await ref.read(activeCloudConfigProvider.future);
-
-      // Security: never persist plaintext passwords in SharedPreferences.
-      // Session restoration uses Supabase's encrypted/token-based session.
-      if (cloudConfig.type == CloudBackendType.supabase) {
-        final updatedConfig = CloudServiceConfig(
-          type: cloudConfig.type,
-          name: cloudConfig.name,
-          supabaseUrl: cloudConfig.supabaseUrl,
-          supabaseAnonKey: cloudConfig.supabaseAnonKey,
-          supabaseBucket:
-              cloudConfig.supabaseBucket ?? 'beetracker-backups',
-          supabaseEmail: _rememberAccount ? email : null,
-          supabasePassword: null,
-        );
-        await ref
-            .read(activeCloudRuntimeProvider.notifier)
-            .saveOnly(updatedConfig);
-        return;
-      }
-
-      if (cloudConfig.type == CloudBackendType.beecountCloud) {
-        final updatedConfig = CloudServiceConfig(
-          type: cloudConfig.type,
-          name: cloudConfig.name,
-          beecountCloudBaseUrl: cloudConfig.beecountCloudBaseUrl,
-          beecountCloudApiPrefix: cloudConfig.beecountCloudApiPrefix,
-          beecountCloudEmail: _rememberAccount ? email : null,
-          beecountCloudPassword: null,
-        );
-        await ref
-            .read(activeCloudRuntimeProvider.notifier)
-            .saveOnly(updatedConfig);
-      }
-    } catch (e, st) {
-      logger.error('auth', '保存账号密码失败', e, st);
-    }
-  }
-
-  @override
   void dispose() {
-    emailCtrl.dispose();
-    pwdCtrl.dispose();
+    _emailCtrl.dispose();
+    _pwdCtrl.dispose();
     super.dispose();
   }
 
-  bool isValidEmail(String s) {
+  bool _isValidEmail(String s) {
     final t = s.trim();
-    final emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-    return emailRe.hasMatch(t);
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t);
   }
 
-  String? _supabaseCode(Object e) {
-    try {
-      if (e is s.AuthApiException) return e.code;
-      if (e is s.AuthException) return null;
-    } catch (_) {}
-    final txt = e.toString().toLowerCase();
-    final m = RegExp(r'code:\s*([a-z0-9_\-]+)').firstMatch(txt);
-    return m?.group(1);
-  }
-
-  String friendlyAuthError(Object e) {
-    final code = _supabaseCode(e);
+  String _friendlyAuthError(Object e) {
+    String? code;
+    if (e is s.AuthApiException) code = e.code;
     if (code != null) {
       switch (code) {
         case 'invalid_credentials':
-          return AppLocalizations.of(context).authErrorInvalidCredentials;
+          return 'Invalid email or password.';
         case 'email_address_not_confirmed':
         case 'email_not_confirmed':
-          return AppLocalizations.of(context).authErrorEmailNotConfirmed;
+          return 'Please verify your email address before signing in.';
         case 'over_email_send_rate_limit':
-          return AppLocalizations.of(context).authErrorRateLimit;
+          return 'Too many requests. Please wait a moment and try again.';
+        case 'user_already_exists':
+          return 'An account with this email already exists.';
       }
     }
     final msg = e.toString().toLowerCase();
-    if (msg.contains('email') &&
-        msg.contains('not') &&
-        msg.contains('confirmed')) {
-      return AppLocalizations.of(context).authErrorEmailNotConfirmed;
+    if (msg.contains('email') && msg.contains('not') && msg.contains('confirmed')) {
+      return 'Please verify your email address before signing in.';
     }
     if (msg.contains('invalid') &&
         (msg.contains('login') ||
             msg.contains('credential') ||
             msg.contains('password'))) {
-      return AppLocalizations.of(context).authErrorInvalidCredentials;
+      return 'Invalid email or password.';
     }
-    if (msg.contains('rate') && msg.contains('limit')) {
-      return AppLocalizations.of(context).authErrorRateLimit;
+    if (msg.contains('already registered') || msg.contains('already exists')) {
+      return 'An account with this email already exists.';
     }
     if (msg.contains('network') || msg.contains('timeout')) {
-      return AppLocalizations.of(context).authErrorNetworkIssue;
+      return 'Network error. Please check your connection.';
     }
-    return AppLocalizations.of(context).authErrorLoginFailed;
+    return 'Authentication failed. Please try again.';
   }
-
-  /// 按当前云后端选注册指引文档的 topic:Supabase / BeeCount Cloud 各跳自己的
-  /// 配置文档,其它(含加载中)兜底到云同步概览。
-
-  static String _hex(Color c) => [c.r, c.g, c.b]
-      .map((v) => ((v * 255).round() & 0xff).toRadixString(16).padLeft(2, '0'))
-      .join();
-
-  /// 打开「注册指引」:按当前云后端拼 embed 文档 URL,复用帮助中心内嵌 WebView
-  /// 打开(隐藏外链、跟随暗黑与主题色、域名白名单、离线兜底)。
-  void _openRegisterGuide() {
-    final type = ref.read(activeCloudConfigProvider).value?.type;
-    final url = WebsiteUrls.docsCloudSyncEmbed(
-      cloudLoginRegisterDocTopic(type),
-      Localizations.localeOf(context),
-      dark: BeeTokens.isDark(context),
-      primaryHex: _hex(ref.read(primaryColorProvider)),
-    );
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => HelpCenterPage(initialUrl: url)),
-    );
-  }
-
-  // 恢复流程改为登录后回到“我的”页由其触发，不再在登录页内执行
 
   Future<void> _submitAuth() async {
-    final email = emailCtrl.text.trim();
-    final pwd = pwdCtrl.text;
-    if (!isValidEmail(email)) {
-      setState(() => errorText = AppLocalizations.of(context).authInvalidEmail);
+    final email = _emailCtrl.text.trim();
+    final pwd = _pwdCtrl.text;
+    if (!_isValidEmail(email)) {
+      setState(() => _errorText = AppLocalizations.of(context).authInvalidEmail);
       return;
     }
     if (_isSignUp && pwd.length < 8) {
-      setState(() => errorText = 'Password must be at least 8 characters.');
+      setState(() => _errorText = 'Password must be at least 8 characters.');
+      return;
+    }
+    if (pwd.isEmpty) {
+      setState(() => _errorText = 'Please enter your password.');
       return;
     }
     setState(() {
-      busy = true;
-      errorText = null;
+      _busy = true;
+      _errorText = null;
     });
     try {
       final auth = await ref.read(authServiceProvider.future);
@@ -213,15 +98,12 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
         if (!mounted) return;
         showBeeToast(
           context,
-          'Account created! Check your email to verify if required.',
+          'Verification link sent to $email. Please check your inbox.',
           tone: BeeTone.success,
         );
       } else {
         await auth.signInWithEmail(email: email, password: pwd);
       }
-      if (!context.mounted) return;
-
-      await _saveCredentials(email, pwd);
       if (!mounted) return;
 
       ref.invalidate(authServiceProvider);
@@ -233,25 +115,23 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
       }
     } catch (e, st) {
       if (!mounted) return;
-      final msg = friendlyAuthError(e);
+      final msg = _friendlyAuthError(e);
       logger.error('auth', 'Auth failed for $email: $msg', e, st);
-      setState(() => errorText = msg);
+      setState(() => _errorText = msg);
     } finally {
-      if (mounted) {
-        setState(() => busy = false);
-      }
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _resetPassword() async {
-    final email = emailCtrl.text.trim();
-    if (!isValidEmail(email)) {
-      setState(() => errorText = AppLocalizations.of(context).authInvalidEmail);
+    final email = _emailCtrl.text.trim();
+    if (!_isValidEmail(email)) {
+      setState(() => _errorText = 'Enter your email above to reset your password.');
       return;
     }
     setState(() {
-      busy = true;
-      errorText = null;
+      _busy = true;
+      _errorText = null;
     });
     try {
       final auth = await ref.read(authServiceProvider.future);
@@ -259,107 +139,184 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
       if (!mounted) return;
       showBeeToast(
         context,
-        'Password reset email sent to $email',
+        'Password reset link sent to $email',
         tone: BeeTone.success,
       );
     } catch (e, st) {
       if (!mounted) return;
       logger.error('auth', 'Password reset failed', e, st);
-      setState(() => errorText = friendlyAuthError(e));
+      setState(() => _errorText = _friendlyAuthError(e));
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final config = ref.watch(activeCloudConfigProvider);
-    final isSupabase =
-        config.hasValue && config.value!.type == CloudBackendType.supabase;
+    final cs = Theme.of(context).colorScheme;
+    final canPop = Navigator.of(context).canPop();
+
     return V4PageScaffold(
-        body: Column(children: [
-      BeePageHeader(
-        title: _isSignUp ? 'Sign Up' : l.authLogin,
-        leading: Navigator.of(context).canPop() ? const BackButton() : null,
-      ),
-      Expanded(
+      body: SafeArea(
+        child: Center(
           child: SingleChildScrollView(
-              padding: const EdgeInsets.all(17),
-              child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: config.hasValue &&
-                            config.value!.type == CloudBackendType.webdav
-                        ? BeeCloudConfiguredNotice(
-                            title: l.webdavConfiguredTitle,
-                            message: l.webdavConfiguredMessage,
-                            backLabel: l.commonBack,
-                            onBack: () => Navigator.of(context).pop())
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (isSupabase) ...[
-                                SegmentedButton<bool>(
-                                  segments: const [
-                                    ButtonSegment<bool>(
-                                      value: false,
-                                      label: Text('Sign In'),
-                                    ),
-                                    ButtonSegment<bool>(
-                                      value: true,
-                                      label: Text('Sign Up'),
-                                    ),
-                                  ],
-                                  selected: {_isSignUp},
-                                  onSelectionChanged: busy
-                                      ? null
-                                      : (s) => setState(() {
-                                            _isSignUp = s.first;
-                                            errorText = null;
-                                          }),
-                                ),
-                                const SizedBox(height: 16),
-                              ],
-                              BeeCloudLoginForm(
-                                  emailController: emailCtrl,
-                                  passwordController: pwdCtrl,
-                                  emailLabel: l.authEmail,
-                                  passwordLabel: l.authPassword,
-                                  loginLabel:
-                                      _isSignUp ? 'Create Account' : l.authLogin,
-                                  rememberLabel: l.authRememberAccount,
-                                  rememberHint: l.authRememberAccountHint,
-                                  guideLabel: isSupabase
-                                      ? 'Forgot password?'
-                                      : '${l.authNoAccountYet}${l.authViewRegisterGuide}',
-                                  rememberAccount: _rememberAccount,
-                                  showPassword: _showPwd,
-                                  busy: busy,
-                                  error: errorText,
-                                  onRemember: (value) =>
-                                      setState(() => _rememberAccount = value),
-                                  onTogglePassword: () =>
-                                      setState(() => _showPwd = !_showPwd),
-                                  onLogin: _submitAuth,
-                                  onGuide: isSupabase
-                                      ? _resetPassword
-                                      : _openRegisterGuide),
-                            ],
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (canPop)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Center(child: BeeIcon(size: 64, color: cs.primary)),
+                  const SizedBox(height: 16),
+                  Text(
+                    'BeeTracker',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _isSignUp
+                        ? 'Create your account to sync expenses in INR'
+                        : 'Sign in to sync your expenses across devices',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: Theme.of(context).hintColor,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment<bool>(
+                        value: false,
+                        label: Text('Sign In'),
+                      ),
+                      ButtonSegment<bool>(
+                        value: true,
+                        label: Text('Sign Up'),
+                      ),
+                    ],
+                    selected: {_isSignUp},
+                    onSelectionChanged: _busy
+                        ? null
+                        : (s) => setState(() {
+                              _isSignUp = s.first;
+                              _errorText = null;
+                            }),
+                  ),
+                  const SizedBox(height: 24),
+                  TextField(
+                    controller: _emailCtrl,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: InputDecoration(
+                      labelText: l.authEmail,
+                      hintText: 'you@example.com',
+                      prefixIcon: const Icon(Icons.mail_outline_rounded),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _pwdCtrl,
+                    enabled: !_busy,
+                    obscureText: !_showPwd,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _busy ? null : _submitAuth(),
+                    autofillHints: _isSignUp
+                        ? const [AutofillHints.newPassword]
+                        : const [AutofillHints.password],
+                    decoration: InputDecoration(
+                      labelText: l.authPassword,
+                      hintText: _isSignUp ? 'Minimum 8 characters' : 'Enter password',
+                      prefixIcon: const Icon(Icons.lock_outline_rounded),
+                      suffixIcon: IconButton(
+                        icon: Icon(_showPwd
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined),
+                        onPressed: () => setState(() => _showPwd = !_showPwd),
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  if (!_isSignUp)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _busy ? null : _resetPassword,
+                        child: const Text('Forgot password?'),
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 12),
+                  if (_errorText != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: cs.error.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: cs.error.withValues(alpha: 0.4)),
+                      ),
+                      child: Text(
+                        _errorText!,
+                        style: TextStyle(color: cs.error, fontSize: 13),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  FilledButton(
+                    onPressed: _busy ? null : _submitAuth,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _busy
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: cs.onPrimary,
+                            ),
+                          )
+                        : Text(
+                            _isSignUp ? 'Create Account' : 'Sign In',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                  )))),
-    ]));
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
-String cloudLoginRegisterDocTopic(CloudBackendType? type) {
-  switch (type) {
-    case CloudBackendType.supabase:
-      return 'supabase';
-    case CloudBackendType.beecountCloud:
-      return 'beecount-cloud';
-    default:
-      return 'overview';
-  }
-}
+String cloudLoginRegisterDocTopic(CloudBackendType? type) => 'supabase';
