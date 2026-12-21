@@ -14,7 +14,6 @@ import '../../../../services/system/logger_service.dart';
 import '../../../../services/ui/avatar_service.dart';
 import '../../../../providers/avatar_providers.dart';
 import '../../../../providers/sync_providers.dart' as sp;
-import '../../../../services/github/github_community_models.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Profile edits retain the existing avatar, nickname and cloud update services.
@@ -304,14 +303,6 @@ class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
         ref.watch(currentBalanceProvider(ledgerId)).valueOrNull ?? 0.0;
     final hidden = ref.watch(hideAmountsProvider);
     final name = ref.watch(displayNameProvider);
-    final community = ref.watch(githubCommunityProvider);
-    final communityProfile = community.isBound ? community.profile : null;
-    final activeTier = communityProfile?.primaryTier ?? GitHubHonorTier.none;
-    final showHalo = community.prefs.showHaloAndBadge &&
-        activeTier != GitHubHonorTier.none;
-    final showGreeting = community.prefs.showCustomGreeting &&
-        communityProfile != null &&
-        activeTier != GitHubHonorTier.none;
     final l10n = AppLocalizations.of(context);
     final rawAvatar = showAvatarLoading
         ? const CircularProgressIndicator(strokeWidth: 2)

@@ -47,7 +47,6 @@ class _PersonalizePageState extends ConsumerState<PersonalizePage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context),
         primary = ref.watch(primaryColorProvider);
-    const locked = false;
     return V4PageScaffold(
         body: Column(children: [
       BeePageHeader(title: l.personalizeTitle, leading: const BackButton()),
@@ -67,24 +66,18 @@ class _PersonalizePageState extends ConsumerState<PersonalizePage> {
                 ],
                     value: BeeHsvColorPicker.hex(primary),
                     showLabels: true,
-                    onChanged: locked
-                        ? null
-                        : (hex) => select(themeColorOptions(l)
-                            .firstWhere((option) =>
-                                BeeHsvColorPicker.hex(option.color) == hex)
-                            .color))),
+                    onChanged: (hex) => select(themeColorOptions(l)
+                        .firstWhere((option) =>
+                            BeeHsvColorPicker.hex(option.color) == hex)
+                        .color))),
             const SizedBox(height: 16),
-            Semantics(
-                enabled: !locked,
-                child: Opacity(
-                    opacity: locked ? .42 : 1,
-                    child: BeeSurface(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: BeeMenuRow(
-                            title: l.personalizeCustomColor,
-                            subtitle: BeeHsvColorPicker.hex(primary),
-                            leading: const BeeLineIcon('Palette'),
-                            onTap: locked ? null : custom)))),
+            BeeSurface(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: BeeMenuRow(
+                    title: l.personalizeCustomColor,
+                    subtitle: BeeHsvColorPicker.hex(primary),
+                    leading: const BeeLineIcon('Palette'),
+                    onTap: custom)),
           ])),
     ]));
   }

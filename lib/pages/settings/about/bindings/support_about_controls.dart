@@ -3,13 +3,11 @@ import 'package:beecount_business_ui/support.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart'
     show BeePromotionCard, BeePromotionData;
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../providers.dart';
-import '../../../../services/github/github_community_models.dart';
 import '../../help_center_page.dart';
 import '../../log_center_page.dart';
 import '../../privacy_policy_page.dart';
@@ -141,8 +139,6 @@ class _SupportAboutControlsState extends ConsumerState<SupportAboutControls> {
         locale = Localizations.localeOf(context),
         platform = ref.watch(supportPlatformProvider),
         primary = ref.watch(displaySkinPrimaryColorProvider);
-    final simplified =
-        locale.languageCode == 'zh' && locale.countryCode != 'TW';
     Future<bool> open(String url) => platform.open(Uri.parse(url));
     BeeSupportAction social(String name, String id, String url,
             {String? asset, String icon = 'Globe'}) =>
@@ -166,23 +162,10 @@ class _SupportAboutControlsState extends ConsumerState<SupportAboutControls> {
         community = ref.watch(githubCommunityProvider);
     final profile = community.isBound ? community.profile : null;
     final showUpdateRow = !platform.isIOS && !platform.isGooglePlay;
-    final rate = profile?.rateLimit;
     final products = [
       (beeAssetsPromo(context), buildPromoTexts(context, l.aboutBeeAssets)),
       (beeDnsPromo(context), buildPromoTexts(context, l.aboutBeeDNS))
     ];
-    String communitySubtitle() {
-      if (community.loading) return l.githubTokenVerifying;
-      if (community.tokenInvalid && community.hasToken) {
-        return l.githubAboutEntryExpired;
-      }
-      if (profile != null) {
-        return '@${profile.login}';
-      }
-      return showUpdateRow
-          ? l.githubAboutEntrySubtitleWithUpdate
-          : l.githubAboutEntrySubtitleCommunityOnly;
-    }
 
     return SupportFrame(
         title: l.aboutPageTitle,

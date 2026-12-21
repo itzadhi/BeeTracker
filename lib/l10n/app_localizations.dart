@@ -2549,7 +2549,7 @@ abstract class AppLocalizations {
   /// No description provided for @languageChinese.
   ///
   /// In en, this message translates to:
-  /// **'中文'**
+  /// **'Chinese'**
   String get languageChinese;
 
   /// No description provided for @languageEnglish.

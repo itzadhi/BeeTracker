@@ -686,7 +686,6 @@ mixin _AccountsOverviewBindings on ConsumerState<AccountsPage> {
       final expense =
           localRef.watch(defaultExpenseAccountIdProvider).valueOrNull;
       final income = localRef.watch(defaultIncomeAccountIdProvider).valueOrNull;
-      final used = localRef.watch(usedCurrenciesProvider).valueOrNull;
       String accountName(int? id) =>
           accounts.where((a) => a.id == id).firstOrNull?.name ??
           l.accountDefaultNone;
