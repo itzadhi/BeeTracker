@@ -141,18 +141,8 @@ class MineCloudBinding extends ConsumerWidget {
       BeeMenuRow(
           title: l.mineCloudService,
           leading: const BeeLineIcon('Cloud', size: 19),
-          subtitle: cfg.when(
-              loading: () => l.mineCloudServiceLoading,
-              error: (e, _) => '${l.commonError}: $e',
-              data: (value) => switch (value.type) {
-                    CloudBackendType.local => l.mineCloudServiceOffline,
-                    CloudBackendType.webdav => l.mineCloudServiceWebDAV,
-                    CloudBackendType.icloud => 'iCloud',
-                    CloudBackendType.supabase => l.mineCloudServiceCustom,
-                    CloudBackendType.s3 => 'S3',
-                    CloudBackendType.beecountCloud => cloudServiceLabel()
-                  }),
-          onTap: () => open(const CloudServicePage())),
+          subtitle: 'BeeTracker Cloud (Default)',
+          onTap: () => open(const CloudSyncPage())),
       const Divider(height: 1, indent: 12, endIndent: 12),
       Opacity(
           opacity: local ? .45 : 1,
@@ -161,12 +151,7 @@ class MineCloudBinding extends ConsumerWidget {
               title: l.mineSyncTitle,
               label: label,
               detail: error?.toString(),
-              onTap: local
-                  ? null
-                  : () => open(
-                      cfg.valueOrNull?.type == CloudBackendType.beecountCloud
-                          ? const BeeCountCloudSyncPage()
-                          : const CloudSyncPage())))
+              onTap: local ? null : () => open(const CloudSyncPage())))
     ]);
   }
 }
