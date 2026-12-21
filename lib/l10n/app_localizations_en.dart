@@ -1402,7 +1402,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageTitle => 'Language Settings';
 
   @override
-  String get languageChinese => '中文';
+  String get languageChinese => 'Chinese';
 
   @override
   String get languageEnglish => 'English';

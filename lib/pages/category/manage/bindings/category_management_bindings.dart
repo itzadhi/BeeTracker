@@ -191,7 +191,7 @@ class _CategoryGridViewState extends ConsumerState<_CategoryGridView> {
       // its subscription here needlessly rebuilds the reorderable subtree.
     }).catchError((Object error, StackTrace stack) {
       failed = true;
-      logger.error('CategoryManage', '保存分类排序失败', error, stack);
+      logger.error('CategoryManage', 'Failed to save category sort order', error, stack);
       if (mounted) {
         showBeeToast(context, AppLocalizations.of(context).commonFailed,
             tone: BeeTone.error);
@@ -339,7 +339,7 @@ class _SubcategoryDialogState extends ConsumerState<_SubcategoryDialog> {
         });
       }
     } catch (error) {
-      logger.error('CategoryManage', '加载二级分类失败: $error');
+      logger.error('CategoryManage', 'Failed to load subcategories: $error');
       if (mounted) {
         setState(() => _loadFailed = true);
       }

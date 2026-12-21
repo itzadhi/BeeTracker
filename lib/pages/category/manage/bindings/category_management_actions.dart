@@ -158,7 +158,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
       showBeeToast(context, l10n.categoryGenerateDefaultSuccess(createdCount),
           tone: BeeTone.success);
     } catch (e) {
-      logger.error('CategoryManage', '生成默认分类失败: $e');
+      logger.error('CategoryManage', 'Failed to generate default categories: $e');
       if (!mounted) return;
       showBeeToast(context, l10n.categoryGenerateDefaultFailed,
           tone: BeeTone.error);
@@ -254,7 +254,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
         ));
       }
     } catch (e) {
-      logger.error('CategoryManage', '分享分类失败: $e');
+      logger.error('CategoryManage', 'Failed to share categories: $e');
       if (!mounted) return;
       showBeeToast(context, l10n.categoryShareFailed, tone: BeeTone.error);
     }
@@ -355,7 +355,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
       ref.invalidate(categoriesProvider);
       ref.invalidate(categoriesWithCountProvider);
     } catch (e) {
-      logger.error('CategoryManage', '导入分类失败: $e');
+      logger.error('CategoryManage', 'Failed to import categories: $e');
       if (!mounted) return;
       showBeeToast(context, l10n.categoryImportFailed, tone: BeeTone.error);
     }
@@ -452,7 +452,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
       ref.invalidate(categoriesProvider);
       ref.invalidate(categoriesWithCountProvider);
     } catch (e) {
-      logger.error('CategoryManage', '清空未使用分类失败: $e');
+      logger.error('CategoryManage', 'Failed to clear unused categories: $e');
       if (!mounted) return;
       showBeeToast(context, l10n.categoryClearUnusedFailed,
           tone: BeeTone.error);

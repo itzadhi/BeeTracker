@@ -26,7 +26,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
 
     _initialized = true;
 
-    print('[Android] 通知服务初始化完成');
+    print('[Android] Notification service initialized');
   }
 
   @override
@@ -38,15 +38,15 @@ class AndroidNotificationUtil implements util.NotificationUtil {
 
     // 请求基础通知权限
     final granted = await androidPlugin.requestNotificationsPermission();
-    print('[Android] 基础通知权限: ${granted ?? false}');
+    print('[Android] Base notification permission: ${granted ?? false}');
 
     // 请求精确闹钟权限 (Android 12+)
     try {
       await androidPlugin.requestExactAlarmsPermission();
       final canScheduleExact = await androidPlugin.canScheduleExactNotifications();
-      print('[Android] 精确闹钟权限: ${canScheduleExact ?? false}');
+      print('[Android] Exact alarm permission: ${canScheduleExact ?? false}');
     } catch (e) {
-      print('[Android] 请求精确闹钟权限失败: $e');
+      print('[Android] Failed to request exact alarm permission: $e');
     }
 
     return granted ?? false;
@@ -79,7 +79,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
         enableLights: true,
       ));
     } catch (e) {
-      print('[Android] ⚠️  通知渠道创建失败: $e');
+      print('[Android] Failed to create notification channel: $e');
     }
   }
 
@@ -137,19 +137,19 @@ class AndroidNotificationUtil implements util.NotificationUtil {
         matchDateTimeComponents: DateTimeComponents.time, // 每天重复
       );
 
-      print('[Android] ✅ 每日提醒设置成功: $hour:$minute');
-      print('[Android] ✅ 下次提醒时间: $scheduledDate');
-      print('[Android] ✅ 使用调度模式: exactAllowWhileIdle');
-      print('[Android] ✅ 每日重复: ${DateTimeComponents.time}');
+      print('[Android] Daily reminder scheduled: $hour:$minute');
+      print('[Android] Next reminder time: $scheduledDate');
+      print('[Android] Schedule mode: exactAllowWhileIdle');
+      print('[Android] Daily repeat: ${DateTimeComponents.time}');
 
       // 设置7天备用提醒（防止系统清理定时任务）
-      print('[Android] 🔄 开始设置7天备用提醒...');
+      print('[Android] Scheduling 7-day backup reminders...');
       await _scheduleBackupReminders(id, title, body, hour, minute);
 
       // 设置 AlarmManager 备用
       await _scheduleAlarmManagerBackup(id, title, body, scheduledDate);
     } catch (e) {
-      print('[Android] Flutter 通知设置失败: $e');
+      print('[Android] Flutter notification scheduling failed: $e');
       // 降级到 AlarmManager
       await _scheduleAlarmManagerBackup(id, title, body, scheduledDate);
     }
@@ -201,43 +201,43 @@ class AndroidNotificationUtil implements util.NotificationUtil {
           UILocalNotificationDateInterpretation.absoluteTime,
     );
 
-    print('[Android] 单次提醒设置成功: $scheduledDate');
+    print('[Android] One-time reminder scheduled: $scheduledDate');
   }
 
   @override
   Future<void> cancelNotification(int id) async {
     if (!_initialized) await initialize();
 
-    print('[Android] 🗑️  开始取消所有提醒...');
+    print('[Android] Cancelling all reminders...');
 
     // 取消主要提醒
     await _plugin.cancel(id);
-    print('[Android] 🗑️  取消主要提醒 (ID: $id)');
+    print('[Android] Cancelled primary reminder (ID: $id)');
 
     // 取消所有7天备用提醒
-    print('[Android] 🗑️  取消备用提醒 (ID: ${id + 1} - ${id + 7})');
+    print('[Android] Cancelled backup reminders (ID: ${id + 1} - ${id + 7})');
     for (int i = 1; i <= 7; i++) {
       await _plugin.cancel(id + i);
     }
 
     // 同时取消 AlarmManager 备用
     try {
-      print('[Android] 🗑️  取消AlarmManager备用提醒 (ID: ${id + 100})');
+      print('[Android] Cancelled AlarmManager backup reminder (ID: ${id + 100})');
       await _channel.invokeMethod('cancelNotification', {
         'notificationId': id + 100,
       });
     } catch (e) {
-      print('[Android] 取消 AlarmManager 备用失败: $e');
+      print('[Android] Failed to cancel AlarmManager backup: $e');
     }
 
-    print('[Android] ✅ 所有提醒已取消 (包括备用提醒)');
+    print('[Android] All reminders cancelled (including backups)');
   }
 
   @override
   Future<void> cancelAllNotifications() async {
     if (!_initialized) await initialize();
     await _plugin.cancelAll();
-    print('[Android] 所有通知已取消');
+    print('[Android] All notifications cancelled');
   }
 
   @override
@@ -270,7 +270,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
     final notificationDetails = NotificationDetails(android: androidDetails);
 
     await _plugin.show(id, title, body, notificationDetails);
-    print('[Android] 即时通知已显示: $title');
+    print('[Android] Instant notification displayed: $title');
   }
 
   @override
@@ -307,7 +307,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
         final tzBackupDate = tz.TZDateTime.from(backupDate, tz.local);
         final backupId = id + i;
 
-        print('[Android] 📅 设置备用提醒 $i/7 (ID: $backupId): $backupDate');
+        print('[Android] Scheduled backup reminder $i/7 (ID: $backupId): $backupDate');
 
         final l10n = resolveAppLocalizations(null);
         await _ensureChannel(
@@ -343,9 +343,9 @@ class AndroidNotificationUtil implements util.NotificationUtil {
               UILocalNotificationDateInterpretation.absoluteTime,
         );
       }
-      print('[Android] ✅ 所有备用提醒设置完成 (共7天)');
+      print('[Android] All 7-day backup reminders scheduled');
     } catch (e) {
-      print('[Android] ⚠️  设置备用提醒失败: $e');
+      print('[Android] Failed to schedule backup reminders: $e');
     }
   }
 
@@ -361,12 +361,12 @@ class AndroidNotificationUtil implements util.NotificationUtil {
         'title': title,
         'body': body,
         'scheduledTimeMillis': scheduledDate.millisecondsSinceEpoch,
-        'notificationId': id + 100, // 使用不同ID避免冲突
+        'notificationId': id + 100, // Use a distinct ID to avoid conflicts
       });
 
-      print('[Android] AlarmManager 备用设置成功');
+      print('[Android] AlarmManager backup scheduled');
     } catch (e) {
-      print('[Android] AlarmManager 备用设置失败: $e');
+      print('[Android] AlarmManager backup scheduling failed: $e');
     }
   }
 
@@ -376,7 +376,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
       final result = await _channel.invokeMethod('isIgnoringBatteryOptimizations');
       return result ?? false;
     } catch (e) {
-      print('[Android] 检查电池优化状态失败: $e');
+      print('[Android] Failed to check battery optimization status: $e');
       return false;
     }
   }
@@ -387,7 +387,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
       final result = await _channel.invokeMethod('requestIgnoreBatteryOptimizations');
       return result ?? false;
     } catch (e) {
-      print('[Android] 请求忽略电池优化失败: $e');
+      print('[Android] Failed to request ignoring battery optimizations: $e');
       return false;
     }
   }
@@ -397,7 +397,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
     try {
       await _channel.invokeMethod('openAppSettings');
     } catch (e) {
-      print('[Android] 打开应用设置失败: $e');
+      print('[Android] Failed to open app settings: $e');
     }
   }
 
@@ -406,7 +406,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
     try {
       await _channel.invokeMethod('openNotificationChannelSettings');
     } catch (e) {
-      print('[Android] 打开通知渠道设置失败: $e');
+      print('[Android] Failed to open notification channel settings: $e');
     }
   }
 
@@ -416,7 +416,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
       final result = await _channel.invokeMethod('getBatteryOptimizationInfo');
       return Map<String, dynamic>.from(result ?? {});
     } catch (e) {
-      print('[Android] 获取电池优化信息失败: $e');
+      print('[Android] Failed to get battery optimization info: $e');
       return {
         'isIgnoring': false,
         'canRequest': false,
@@ -433,7 +433,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
       final result = await _channel.invokeMethod('getNotificationChannelInfo');
       return Map<String, dynamic>.from(result ?? {});
     } catch (e) {
-      print('[Android] 获取通知渠道信息失败: $e');
+      print('[Android] Failed to get notification channel info: $e');
       return {
         'isEnabled': false,
         'importance': 'unknown',

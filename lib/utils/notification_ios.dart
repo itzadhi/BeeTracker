@@ -2,7 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'notification_util.dart' as util;
 
-/// iOS 特定的通知实现
+/// iOS-specific notification implementation
 class IOSNotificationUtil implements util.NotificationUtil {
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
@@ -23,12 +23,12 @@ class IOSNotificationUtil implements util.NotificationUtil {
 
     await _plugin.initialize(initSettings);
 
-    // 初始化后立即请求权限
+    // Request permission immediately after initialization
     await requestPermissions();
 
     _initialized = true;
 
-    print('[iOS] 通知服务初始化完成');
+    print('[iOS] Notification service initialized');
   }
 
   @override
@@ -44,7 +44,7 @@ class IOSNotificationUtil implements util.NotificationUtil {
       sound: true,
     );
 
-    print('[iOS] 通知权限请求结果: ${granted ?? false}');
+    print('[iOS] Notification permission result: ${granted ?? false}');
     return granted ?? false;
   }
 
@@ -80,12 +80,12 @@ class IOSNotificationUtil implements util.NotificationUtil {
         notificationDetails,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time, // 每天重复
+        matchDateTimeComponents: DateTimeComponents.time, // Repeat daily
       );
 
-      print('[iOS] 每日提醒设置成功: $hour:$minute (下次: $scheduledDate)');
+      print('[iOS] Daily reminder scheduled: $hour:$minute (next: $scheduledDate)');
     } catch (e) {
-      print('[iOS] 设置每日提醒失败: $e');
+      print('[iOS] Failed to schedule daily reminder: $e');
       rethrow;
     }
   }
@@ -120,21 +120,21 @@ class IOSNotificationUtil implements util.NotificationUtil {
           UILocalNotificationDateInterpretation.absoluteTime,
     );
 
-    print('[iOS] 单次提醒设置成功: $scheduledDate');
+    print('[iOS] One-time reminder scheduled: $scheduledDate');
   }
 
   @override
   Future<void> cancelNotification(int id) async {
     if (!_initialized) await initialize();
     await _plugin.cancel(id);
-    print('[iOS] 通知已取消: $id');
+    print('[iOS] Notification cancelled: $id');
   }
 
   @override
   Future<void> cancelAllNotifications() async {
     if (!_initialized) await initialize();
     await _plugin.cancelAll();
-    print('[iOS] 所有通知已取消');
+    print('[iOS] All notifications cancelled');
   }
 
   @override
@@ -154,7 +154,7 @@ class IOSNotificationUtil implements util.NotificationUtil {
     const notificationDetails = NotificationDetails(iOS: iosDetails);
 
     await _plugin.show(id, title, body, notificationDetails);
-    print('[iOS] 即时通知已显示: $title');
+    print('[iOS] Instant notification displayed: $title');
   }
 
   @override
@@ -170,8 +170,7 @@ class IOSNotificationUtil implements util.NotificationUtil {
 
     if (iosPlugin == null) return false;
 
-    // iOS 需要实际请求一次才能知道状态
-    // 或者可以检查之前是否授权过
-    return true; // iOS 没有直接检查的 API，需要通过实际调用判断
+    // iOS requires an actual permission request or prior authorization check
+    return true;
   }
 }

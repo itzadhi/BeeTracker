@@ -76,7 +76,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
       setState(() => _completed = true);
       ref.read(shouldShowWelcomeProvider.notifier).state = false;
     } catch (error, stack) {
-      logger.error('welcome', '初始化失败', error, stack);
+      logger.error('welcome', 'Initialization failed', error, stack);
       if (context.mounted) {
         showBeeToast(context, l.commonError, tone: BeeTone.error);
       }
@@ -109,7 +109,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
         }
       });
     } catch (error, stack) {
-      logger.error('welcome', '选择备份失败', error, stack);
+      logger.error('welcome', 'Failed to select backup', error, stack);
       if (context.mounted) {
         showBeeToast(context,
             AppLocalizations.of(context).welcomeImportFailed(error.toString()),
@@ -135,7 +135,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
       final file = File(filePath);
       final yamlContent = await file.readAsString();
 
-      logger.info('welcome', '开始导入配置文件');
+      logger.info('welcome', 'Starting config file import');
 
       // 不再调 ensureSeed:删了"配置无账本时自动创建默认账本"后 db 变量没用了。
       final repo = ref.read(repositoryProvider);
@@ -146,12 +146,12 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
         repository: repo,
       );
 
-      logger.info('welcome', '配置文件导入成功');
+      logger.info('welcome', 'Config file imported successfully');
 
       // 不再自动创建默认账本 — 即使配置不含账本也尊重用户意图(可能就是想从
       // 空状态开始)。没账本时进入应用,LedgersPage 空态会引导新建。
       final ledgers = await repo.getAllLedgers();
-      logger.info('welcome', '配置包含 ${ledgers.length} 个账本');
+      logger.info('welcome', 'Config contains ${ledgers.length} ledgers');
 
       // 标记欢迎页面已完成
       final prefs = await SharedPreferences.getInstance();
@@ -176,7 +176,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
         });
       }
     } catch (e, st) {
-      logger.error('welcome', '导入配置文件失败', e, st);
+      logger.error('welcome', 'Failed to import config file', e, st);
       if (context.mounted) {
         showBeeToast(context, l10n.welcomeImportFailed(e.toString()),
             tone: BeeTone.error);
@@ -234,7 +234,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
             tone: BeeTone.error);
       }
     } catch (e, st) {
-      logger.error('welcome', '导入附件失败', e, st);
+      logger.error('welcome', 'Failed to import attachments', e, st);
       if (context.mounted) {
         showBeeToast(context, l10n.welcomeImportAttachmentFailed(e.toString()),
             tone: BeeTone.error);

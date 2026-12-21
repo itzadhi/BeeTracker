@@ -72,7 +72,7 @@ mixin _CategoryEditActions on ConsumerState<CategoryEditPage> {
         setState(() => _duplicate = result);
       }
     } catch (e, s) {
-      logger.error('CategoryEditPage', '分类重名检查失败', e, s);
+      logger.error('CategoryEditPage', 'Duplicate category check failed', e, s);
     }
   }
 
@@ -174,7 +174,7 @@ mixin _CategoryEditActions on ConsumerState<CategoryEditPage> {
         _resolvePreview();
       });
     } catch (e, s) {
-      logger.error('CategoryEditPage', '选择自定义分类图标失败', e, s);
+      logger.error('CategoryEditPage', 'Failed to pick custom category icon', e, s);
       if (mounted) await _message(l.categoryCustomIconError, '$e');
     } finally {
       if (mounted) setState(() => _picking = false);
@@ -255,7 +255,7 @@ mixin _CategoryEditActions on ConsumerState<CategoryEditPage> {
           tone: BeeTone.success);
       Navigator.pop(context, true);
     } catch (e, s) {
-      logger.error('CategoryEditPage', '保存分类失败', e, s);
+      logger.error('CategoryEditPage', 'Failed to save category', e, s);
       if (mounted) await _message(l.categorySaveError, '$e');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -301,7 +301,7 @@ mixin _CategoryEditActions on ConsumerState<CategoryEditPage> {
           tone: BeeTone.success);
       Navigator.pop(context, true);
     } catch (e, s) {
-      logger.error('CategoryEditPage', '删除分类失败', e, s);
+      logger.error('CategoryEditPage', 'Failed to delete category', e, s);
       if (mounted) await _message(l.categoryDeleteError, '$e');
     } finally {
       if (mounted) setState(() => _busy = false);
