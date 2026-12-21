@@ -16,7 +16,6 @@ import 'pages/main/mine_page.dart';
 import 'pages/transaction/transaction_editor_page.dart';
 import 'providers.dart';
 import 'l10n/app_localizations.dart';
-import 'pages/shared/navigation/ledger_tab_bar.dart';
 import 'pages/shared/navigation/quick_add_actions.dart';
 import 'cloud/sync_service.dart';
 import 'cloud/transactions_sync_manager.dart';

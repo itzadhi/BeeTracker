@@ -10,7 +10,6 @@ import '../../../styles/header_skins.dart';
 import '../support/bindings/support_platform.dart';
 import 'bindings/skin_choices.dart';
 import 'skin_store_actions.dart';
-import 'skin_trial_page.dart';
 
 String activeSkinId(String freeId, PremiumSkins runtime) =>
     runtime.selectedSkin?.id ?? headerSkinById(freeId)?.id ?? kHeaderSkinNone;
@@ -295,25 +294,6 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
                               style: base.textTheme.labelMedium),
                         Text(details, style: base.textTheme.bodySmall),
                       ]),
-                      if (skin != null)
-                        TextButton.icon(
-                          key: const ValueKey('skin-preview-expand'),
-                          onPressed: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                              fullscreenDialog: true,
-                              builder: (_) => SkinTrialPage(
-                                skin: skin,
-                                appearance: _draft,
-                                initialTone: _tone ?? base.brightness,
-                                onToneChanged: (tone) {
-                                  if (mounted) setState(() => _tone = tone);
-                                },
-                              ),
-                            ),
-                          ),
-                          icon: const Icon(Icons.fullscreen, size: 20),
-                          label: Text(l.skinPreviewExpand),
-                        ),
                     ]),
                 const SizedBox(height: 8),
                 SizedBox(
