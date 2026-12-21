@@ -2357,8 +2357,9 @@ class LocalRepository extends BaseRepository {
   @override
   Future<void> updateAccountValuation(int accountId, double newValue) async {
     final tracker = changeTracker;
-    if (tracker == null)
+    if (tracker == null) {
       return _accountRepo.updateAccountValuation(accountId, newValue);
+    }
     await db.transaction(() async {
       final account = await _accountRepo.getAccount(accountId);
       if (account == null) return;
@@ -2924,7 +2925,9 @@ class LocalRepository extends BaseRepository {
       await edit(tx, ledgerSyncId);
       final after = await readTransactionSyncTags(db, tx, ledgerSyncId);
       if (listEquals(before.names, after.names) &&
-          listEquals(before.ids, after.ids)) return;
+          listEquals(before.ids, after.ids)) {
+        return;
+      }
       await tracker.recordLedgerChange(
         entityType: 'transaction',
         entityId: tx.id,

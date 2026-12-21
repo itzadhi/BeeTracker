@@ -252,7 +252,7 @@ class UpdateDialogs {
       ),
     );
 
-    if (result == true) {
+    if (result == true && context.mounted) {
       await launchGitHubReleases(context);
     }
   }
@@ -396,24 +396,24 @@ class _MirrorSelectDialogState extends State<_MirrorSelectDialog> {
               ),
             const SizedBox(height: 8),
             Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: GitHubMirrorService.mirrors.length,
-                itemBuilder: (context, index) {
-                  final mirror = GitHubMirrorService.mirrors[index];
-                  final testResult = _testResults[mirror.id];
-                  final isSelected = _selectedMirrorId == mirror.id;
+              child: RadioGroup<String>(
+                groupValue: _selectedMirrorId,
+                onChanged: (value) {
+                  if (_isTesting) return;
+                  setState(() {
+                    _selectedMirrorId = value;
+                  });
+                },
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: GitHubMirrorService.mirrors.length,
+                  itemBuilder: (context, index) {
+                    final mirror = GitHubMirrorService.mirrors[index];
+                    final testResult = _testResults[mirror.id];
+                    final isSelected = _selectedMirrorId == mirror.id;
 
-                  return RadioListTile<String>(
-                    value: mirror.id,
-                    groupValue: _selectedMirrorId,
-                    onChanged: _isTesting
-                        ? null
-                        : (value) {
-                            setState(() {
-                              _selectedMirrorId = value;
-                            });
-                          },
+                    return RadioListTile<String>(
+                      value: mirror.id,
                     title: Text(
                       isZh ? mirror.name : mirror.nameEn,
                       style: TextStyle(
@@ -454,6 +454,7 @@ class _MirrorSelectDialogState extends State<_MirrorSelectDialog> {
                     contentPadding: EdgeInsets.zero,
                   );
                 },
+              ),
               ),
             ),
           ],

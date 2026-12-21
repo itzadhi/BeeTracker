@@ -248,7 +248,9 @@ extension SyncEngineAttachmentsExt on SyncEngine {
       await db.transaction(() async {
         for (final name in removedFiles) {
           if (name.isEmpty || p.basename(name) != name ||
-              name.contains('\\') || name == '.' || name == '..') continue;
+              name.contains('\\') || name == '.' || name == '..') {
+            continue;
+          }
           final reference = await (db.select(db.transactionAttachments)
                 ..where((row) => row.fileName.equals(name))
                 ..limit(1))

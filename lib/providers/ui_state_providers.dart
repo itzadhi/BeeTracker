@@ -357,7 +357,7 @@ final welcomeCheckProvider = FutureProvider<bool>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final welcomeShown = prefs.getBool('welcome_shown') ?? false;
   if (!welcomeShown) {
-    print('👋 首次启动，需要展示欢迎页面');
+    logger.info('Splash', 'First launch, showing welcome screen');
     ref.read(shouldShowWelcomeProvider.notifier).state = true;
     return true;
   }

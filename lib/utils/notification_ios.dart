@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'notification_util.dart' as util;
 
@@ -27,7 +28,7 @@ class IOSNotificationUtil implements util.NotificationUtil {
 
     _initialized = true;
 
-    print('[iOS] Notification service initialized');
+    debugPrint('[iOS] Notification service initialized');
   }
 
   @override
@@ -43,7 +44,7 @@ class IOSNotificationUtil implements util.NotificationUtil {
       sound: true,
     );
 
-    print('[iOS] Notification permission result: ${granted ?? false}');
+    debugPrint('[iOS] Notification permission result: ${granted ?? false}');
     return granted ?? false;
   }
 
@@ -82,9 +83,9 @@ class IOSNotificationUtil implements util.NotificationUtil {
         matchDateTimeComponents: DateTimeComponents.time, // Repeat daily
       );
 
-      print('[iOS] Daily reminder scheduled: $hour:$minute (next: $scheduledDate)');
+      debugPrint('[iOS] Daily reminder scheduled: $hour:$minute (next: $scheduledDate)');
     } catch (e) {
-      print('[iOS] Failed to schedule daily reminder: $e');
+      debugPrint('[iOS] Failed to schedule daily reminder: $e');
       rethrow;
     }
   }
@@ -119,21 +120,21 @@ class IOSNotificationUtil implements util.NotificationUtil {
           UILocalNotificationDateInterpretation.absoluteTime,
     );
 
-    print('[iOS] One-time reminder scheduled: $scheduledDate');
+    debugPrint('[iOS] One-time reminder scheduled: $scheduledDate');
   }
 
   @override
   Future<void> cancelNotification(int id) async {
     if (!_initialized) await initialize();
     await _plugin.cancel(id);
-    print('[iOS] Notification cancelled: $id');
+    debugPrint('[iOS] Notification cancelled: $id');
   }
 
   @override
   Future<void> cancelAllNotifications() async {
     if (!_initialized) await initialize();
     await _plugin.cancelAll();
-    print('[iOS] All notifications cancelled');
+    debugPrint('[iOS] All notifications cancelled');
   }
 
   @override
@@ -153,7 +154,7 @@ class IOSNotificationUtil implements util.NotificationUtil {
     const notificationDetails = NotificationDetails(iOS: iosDetails);
 
     await _plugin.show(id, title, body, notificationDetails);
-    print('[iOS] Instant notification displayed: $title');
+    debugPrint('[iOS] Instant notification displayed: $title');
   }
 
   @override

@@ -75,8 +75,9 @@ extension _SyncEngineOutbox on SyncEngine {
 
   bool _isNewer(
       BeeCountCloudSyncChange next, BeeCountCloudSyncChange previous) {
-    if (next.changeId != previous.changeId)
+    if (next.changeId != previous.changeId) {
       return next.changeId > previous.changeId;
+    }
     // Aggregate-only acknowledgements have no new change_id. For that
     // protocol the accepted operation time orders successive local results.
     final time = _remoteTime(next.updatedAt);

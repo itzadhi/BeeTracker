@@ -529,9 +529,10 @@ extension SyncEngineRealtime on SyncEngine {
                           c.writeMicros.isNotNull()))))
           ..limit(1))
         .getSingleOrNull();
-    if (pending != null)
+    if (pending != null) {
       throw StateError(
           'Hydration target has unpushed local changes or changed during download');
+    }
   }
 
   /// A restored personal ledger can precede its user-global dictionaries on an
@@ -630,8 +631,9 @@ extension SyncEngineRealtime on SyncEngine {
       await checkPending(ledger);
       final content = await provider.storage.download(path: ledgerExternalId);
       if (content == null) {
-        if (recoveryTarget == null)
+        if (recoveryTarget == null) {
           throw StateError('Hydration target has no formal snapshot');
+        }
         completer.complete(0);
         return 0;
       }
@@ -802,8 +804,9 @@ extension SyncEngineRealtime on SyncEngine {
           'toAccount'
         ]) {
           final name = item['${relation}Name'];
-          if (item['${relation}Id'] != null || name is! String || name.isEmpty)
+          if (item['${relation}Id'] != null || name is! String || name.isEmpty) {
             continue;
+          }
           final id = relation == 'category'
               ? legacyId('categories', name, item['categoryKind'] as String?)
               : legacyId('accounts', name);
@@ -875,8 +878,9 @@ extension SyncEngineRealtime on SyncEngine {
       final applied = await _applyWithAttachmentCleanup((removedFiles) async {
         // HTTP 等待期间可能退出/删除/重新登记目标;写前确认仍是同一本。
         final current = await currentTarget();
-        if (current.id != ledger.id || current.myRole != ledger.myRole)
+        if (current.id != ledger.id || current.myRole != ledger.myRole) {
           throw StateError('Hydration target ledger changed during download');
+        }
         await checkPending(current);
         if (recoveryTarget != null) {
           if (current.syncId == null) {
@@ -886,10 +890,12 @@ extension SyncEngineRealtime on SyncEngine {
           final name = decoded['ledgerName'];
           final currency = decoded['currency'];
           final monthStartDay = decoded['monthStartDay'];
-          if (name != null && (name is! String || name.trim().isEmpty))
+          if (name != null && (name is! String || name.trim().isEmpty)) {
             invalid('ledgerName');
-          if (currency != null && (currency is! String || currency.isEmpty))
+          }
+          if (currency != null && (currency is! String || currency.isEmpty)) {
             invalid('currency');
+          }
           if (monthStartDay != null &&
               (monthStartDay is! int || monthStartDay < 1 || monthStartDay > 28)) {
             invalid('monthStartDay');

@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -35,15 +36,15 @@ class NotificationFactory {
       // Try Asia/Kolkata as default regional fallback
       try {
         tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
-        print('[Timezone] Set to: Asia/Kolkata');
+        debugPrint('[Timezone] Set to: Asia/Kolkata');
       } catch (e) {
         // Fall back to system timezone
-        print('[Timezone] Using system timezone: ${tz.local.name}');
+        debugPrint('[Timezone] Using system timezone: ${tz.local.name}');
       }
 
-      print('[Timezone] Timezone initialization complete');
+      debugPrint('[Timezone] Timezone initialization complete');
     } catch (e) {
-      print('[Timezone] Timezone initialization failed: $e');
+      debugPrint('[Timezone] Timezone initialization failed: $e');
     }
   }
 

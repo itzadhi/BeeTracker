@@ -56,13 +56,13 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
 
   // 初始化日志系统（确保原生日志桥接就绪）
   logger.info('App', '应用启动，日志系统已初始化');
-  print('📱 LoggerService 已初始化');
+  debugPrint('📱 LoggerService 已初始化');
 
   // 初始化时区（必须在通知服务之前，修复iOS通知问题）
   try {
     NotificationFactory.initializeTimeZone();
   } catch (e) {
-    print('⚠️  时区初始化失败（可能在不支持的平台上运行）: $e');
+    debugPrint('⚠️  时区初始化失败（可能在不支持的平台上运行）: $e');
   }
 
   // 配置iOS App Group（widget和主app共享数据必需）
@@ -71,7 +71,7 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
       await HomeWidget.setAppGroupId('group.com.beetracker.app');
     }
   } catch (e) {
-    print('⚠️  HomeWidget 插件初始化失败（可能在不支持的平台上运行）: $e');
+    debugPrint('⚠️  HomeWidget 插件初始化失败（可能在不支持的平台上运行）: $e');
   }
 
   // 初始化通知服务
@@ -79,7 +79,7 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
     final notificationUtil = NotificationFactory.getInstance();
     await notificationUtil.initialize();
   } catch (e) {
-    print('⚠️  通知服务初始化失败（可能在不支持的平台上运行）: $e');
+    debugPrint('⚠️  通知服务初始化失败（可能在不支持的平台上运行）: $e');
   }
 
   // 恢复用户的记账提醒设置（关键修复：应用重启后自动恢复提醒）
@@ -89,7 +89,7 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
   try {
     ReminderMonitorService().startMonitoring();
   } catch (e) {
-    print('⚠️  提醒监控服务启动失败（可能在不支持的平台上运行）: $e');
+    debugPrint('⚠️  提醒监控服务启动失败（可能在不支持的平台上运行）: $e');
   }
 
   // Ensure BeeTracker defaults to full Supabase cloud backed by Vercel API
@@ -175,8 +175,8 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
   // 执行,失败不致命。
   unawaited(_runOrphanFileGcOnce(container));
 
-  runApp(ProviderScope(
-    parent: container,
+  runApp(UncontrolledProviderScope(
+    container: container,
     child: const MainApp(),
   ));
 }
@@ -193,16 +193,16 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
 /// - 如果开启了，重新设置通知任务
 Future<void> _restoreUserReminder() async {
   try {
-    print('🔄 检查并恢复记账提醒...');
+    debugPrint('🔄 检查并恢复记账提醒...');
     final prefs = await SharedPreferences.getInstance();
     final isEnabled = prefs.getBool('reminder_enabled') ?? false;
 
     if (isEnabled) {
       final hour = prefs.getInt('reminder_hour') ?? 21;
       final minute = prefs.getInt('reminder_minute') ?? 0;
-      print(
+      debugPrint(
           '✅ 发现用户已启用记账提醒: ${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}');
-      print('🔔 正在重新设置提醒任务...');
+      debugPrint('🔔 正在重新设置提醒任务...');
 
       try {
         final notificationUtil = NotificationFactory.getInstance();
@@ -220,15 +220,15 @@ Future<void> _restoreUserReminder() async {
           hour: hour,
           minute: minute,
         );
-        print('✅ 记账提醒已成功恢复');
+        debugPrint('✅ 记账提醒已成功恢复');
       } catch (e) {
-        print('❌ 记账提醒设置失败（可能在不支持的平台上运行）: $e');
+        debugPrint('❌ 记账提醒设置失败（可能在不支持的平台上运行）: $e');
       }
     } else {
-      print('ℹ️  用户未启用记账提醒，跳过恢复');
+      debugPrint('ℹ️  用户未启用记账提醒，跳过恢复');
     }
   } catch (e) {
-    print('❌ 恢复记账提醒失败: $e');
+    debugPrint('❌ 恢复记账提醒失败: $e');
     // 不抛出异常，避免影响应用启动
   }
 }
@@ -246,20 +246,20 @@ Future<void> _restoreScreenshotMonitor(ProviderContainer container) async {
   if (!Platform.isAndroid) return;
 
   try {
-    print('📸 检查并恢复截图自动识别...');
+    debugPrint('📸 检查并恢复截图自动识别...');
     final screenshotMonitor = ScreenshotMonitorService(container);
     final isEnabled = await screenshotMonitor.isEnabled();
 
     if (isEnabled) {
-      print('✅ 发现用户已启用截图自动识别');
-      print('🔄 正在重新启动监听服务...');
+      debugPrint('✅ 发现用户已启用截图自动识别');
+      debugPrint('🔄 正在重新启动监听服务...');
       await screenshotMonitor.enable();
-      print('✅ 截图监听服务已成功恢复');
+      debugPrint('✅ 截图监听服务已成功恢复');
     } else {
-      print('ℹ️  用户未启用截图自动识别，跳过恢复');
+      debugPrint('ℹ️  用户未启用截图自动识别，跳过恢复');
     }
   } catch (e) {
-    print('❌ 恢复截图监听失败: $e');
+    debugPrint('❌ 恢复截图监听失败: $e');
     // 不抛出异常，避免影响应用启动
   }
 }
@@ -271,7 +271,7 @@ Future<void> _restoreScreenshotMonitor(ProviderContainer container) async {
 /// [container] Provider容器
 Future<void> _initializeAppMode(ProviderContainer container) async {
   try {
-    print('⏳ 初始化应用模式...');
+    debugPrint('⏳ 初始化应用模式...');
 
     // 从 SharedPreferences 直接读取模式
     final prefs = await SharedPreferences.getInstance();
@@ -282,9 +282,9 @@ Future<void> _initializeAppMode(ProviderContainer container) async {
     // switchMode 不会重复写入 SharedPreferences，因为值已经存在
     await container.read(appModeProvider.notifier).switchMode(mode);
 
-    print('✅ 应用模式已初始化: ${mode.label}');
+    debugPrint('✅ 应用模式已初始化: ${mode.label}');
   } catch (e, stackTrace) {
-    print('⚠️  应用模式初始化失败: $e');
+    debugPrint('⚠️  应用模式初始化失败: $e');
     logger.error('Main', '应用模式初始化失败', e, stackTrace);
   }
 }

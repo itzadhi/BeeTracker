@@ -240,13 +240,17 @@ extension _AssetsCardActions on _AccountsOverviewBindings {
                                             child: const Icon(Icons.drag_handle,
                                                 size: 18))));
                               },
-                              onReorder: (oldIndex, newIndex) {
+                              onReorderItem: (oldIndex, newIndex) {
                                 // Include hidden rows in the same original ordering domain;
                                 // otherwise visible indices could reorder a hidden neighbour.
                                 _onReorder(
-                                    type, groups[type]!, oldIndex, newIndex);
+                                    type,
+                                    groups[type]!,
+                                    oldIndex,
+                                    oldIndex < newIndex
+                                        ? newIndex + 1
+                                        : newIndex);
                                 update(() {
-                                  if (oldIndex < newIndex) newIndex--;
                                   final item = groups[type]!.removeAt(oldIndex);
                                   groups[type]!.insert(newIndex, item);
                                 });

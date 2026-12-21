@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -26,7 +27,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
 
     _initialized = true;
 
-    print('[Android] Notification service initialized');
+    debugPrint('[Android] Notification service initialized');
   }
 
   @override
@@ -38,15 +39,15 @@ class AndroidNotificationUtil implements util.NotificationUtil {
 
     // 请求基础通知权限
     final granted = await androidPlugin.requestNotificationsPermission();
-    print('[Android] Base notification permission: ${granted ?? false}');
+    debugPrint('[Android] Base notification permission: ${granted ?? false}');
 
     // 请求精确闹钟权限 (Android 12+)
     try {
       await androidPlugin.requestExactAlarmsPermission();
       final canScheduleExact = await androidPlugin.canScheduleExactNotifications();
-      print('[Android] Exact alarm permission: ${canScheduleExact ?? false}');
+      debugPrint('[Android] Exact alarm permission: ${canScheduleExact ?? false}');
     } catch (e) {
-      print('[Android] Failed to request exact alarm permission: $e');
+      debugPrint('[Android] Failed to request exact alarm permission: $e');
     }
 
     return granted ?? false;
@@ -79,7 +80,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
         enableLights: true,
       ));
     } catch (e) {
-      print('[Android] Failed to create notification channel: $e');
+      debugPrint('[Android] Failed to create notification channel: $e');
     }
   }
 
@@ -137,19 +138,19 @@ class AndroidNotificationUtil implements util.NotificationUtil {
         matchDateTimeComponents: DateTimeComponents.time, // 每天重复
       );
 
-      print('[Android] Daily reminder scheduled: $hour:$minute');
-      print('[Android] Next reminder time: $scheduledDate');
-      print('[Android] Schedule mode: exactAllowWhileIdle');
-      print('[Android] Daily repeat: ${DateTimeComponents.time}');
+      debugPrint('[Android] Daily reminder scheduled: $hour:$minute');
+      debugPrint('[Android] Next reminder time: $scheduledDate');
+      debugPrint('[Android] Schedule mode: exactAllowWhileIdle');
+      debugPrint('[Android] Daily repeat: ${DateTimeComponents.time}');
 
       // 设置7天备用提醒（防止系统清理定时任务）
-      print('[Android] Scheduling 7-day backup reminders...');
+      debugPrint('[Android] Scheduling 7-day backup reminders...');
       await _scheduleBackupReminders(id, title, body, hour, minute);
 
       // 设置 AlarmManager 备用
       await _scheduleAlarmManagerBackup(id, title, body, scheduledDate);
     } catch (e) {
-      print('[Android] Flutter notification scheduling failed: $e');
+      debugPrint('[Android] Flutter notification scheduling failed: $e');
       // 降级到 AlarmManager
       await _scheduleAlarmManagerBackup(id, title, body, scheduledDate);
     }
@@ -201,43 +202,43 @@ class AndroidNotificationUtil implements util.NotificationUtil {
           UILocalNotificationDateInterpretation.absoluteTime,
     );
 
-    print('[Android] One-time reminder scheduled: $scheduledDate');
+    debugPrint('[Android] One-time reminder scheduled: $scheduledDate');
   }
 
   @override
   Future<void> cancelNotification(int id) async {
     if (!_initialized) await initialize();
 
-    print('[Android] Cancelling all reminders...');
+    debugPrint('[Android] Cancelling all reminders...');
 
     // 取消主要提醒
     await _plugin.cancel(id);
-    print('[Android] Cancelled primary reminder (ID: $id)');
+    debugPrint('[Android] Cancelled primary reminder (ID: $id)');
 
     // 取消所有7天备用提醒
-    print('[Android] Cancelled backup reminders (ID: ${id + 1} - ${id + 7})');
+    debugPrint('[Android] Cancelled backup reminders (ID: ${id + 1} - ${id + 7})');
     for (int i = 1; i <= 7; i++) {
       await _plugin.cancel(id + i);
     }
 
     // 同时取消 AlarmManager 备用
     try {
-      print('[Android] Cancelled AlarmManager backup reminder (ID: ${id + 100})');
+      debugPrint('[Android] Cancelled AlarmManager backup reminder (ID: ${id + 100})');
       await _channel.invokeMethod('cancelNotification', {
         'notificationId': id + 100,
       });
     } catch (e) {
-      print('[Android] Failed to cancel AlarmManager backup: $e');
+      debugPrint('[Android] Failed to cancel AlarmManager backup: $e');
     }
 
-    print('[Android] All reminders cancelled (including backups)');
+    debugPrint('[Android] All reminders cancelled (including backups)');
   }
 
   @override
   Future<void> cancelAllNotifications() async {
     if (!_initialized) await initialize();
     await _plugin.cancelAll();
-    print('[Android] All notifications cancelled');
+    debugPrint('[Android] All notifications cancelled');
   }
 
   @override
@@ -270,7 +271,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
     final notificationDetails = NotificationDetails(android: androidDetails);
 
     await _plugin.show(id, title, body, notificationDetails);
-    print('[Android] Instant notification displayed: $title');
+    debugPrint('[Android] Instant notification displayed: $title');
   }
 
   @override
@@ -307,7 +308,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
         final tzBackupDate = tz.TZDateTime.from(backupDate, tz.local);
         final backupId = id + i;
 
-        print('[Android] Scheduled backup reminder $i/7 (ID: $backupId): $backupDate');
+        debugPrint('[Android] Scheduled backup reminder $i/7 (ID: $backupId): $backupDate');
 
         final l10n = resolveAppLocalizations(null);
         await _ensureChannel(
@@ -343,9 +344,9 @@ class AndroidNotificationUtil implements util.NotificationUtil {
               UILocalNotificationDateInterpretation.absoluteTime,
         );
       }
-      print('[Android] All 7-day backup reminders scheduled');
+      debugPrint('[Android] All 7-day backup reminders scheduled');
     } catch (e) {
-      print('[Android] Failed to schedule backup reminders: $e');
+      debugPrint('[Android] Failed to schedule backup reminders: $e');
     }
   }
 
@@ -364,9 +365,9 @@ class AndroidNotificationUtil implements util.NotificationUtil {
         'notificationId': id + 100, // Use a distinct ID to avoid conflicts
       });
 
-      print('[Android] AlarmManager backup scheduled');
+      debugPrint('[Android] AlarmManager backup scheduled');
     } catch (e) {
-      print('[Android] AlarmManager backup scheduling failed: $e');
+      debugPrint('[Android] AlarmManager backup scheduling failed: $e');
     }
   }
 
@@ -376,7 +377,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
       final result = await _channel.invokeMethod('isIgnoringBatteryOptimizations');
       return result ?? false;
     } catch (e) {
-      print('[Android] Failed to check battery optimization status: $e');
+      debugPrint('[Android] Failed to check battery optimization status: $e');
       return false;
     }
   }
@@ -387,7 +388,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
       final result = await _channel.invokeMethod('requestIgnoreBatteryOptimizations');
       return result ?? false;
     } catch (e) {
-      print('[Android] Failed to request ignoring battery optimizations: $e');
+      debugPrint('[Android] Failed to request ignoring battery optimizations: $e');
       return false;
     }
   }
@@ -397,7 +398,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
     try {
       await _channel.invokeMethod('openAppSettings');
     } catch (e) {
-      print('[Android] Failed to open app settings: $e');
+      debugPrint('[Android] Failed to open app settings: $e');
     }
   }
 
@@ -406,7 +407,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
     try {
       await _channel.invokeMethod('openNotificationChannelSettings');
     } catch (e) {
-      print('[Android] Failed to open notification channel settings: $e');
+      debugPrint('[Android] Failed to open notification channel settings: $e');
     }
   }
 
@@ -416,7 +417,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
       final result = await _channel.invokeMethod('getBatteryOptimizationInfo');
       return Map<String, dynamic>.from(result ?? {});
     } catch (e) {
-      print('[Android] Failed to get battery optimization info: $e');
+      debugPrint('[Android] Failed to get battery optimization info: $e');
       return {
         'isIgnoring': false,
         'canRequest': false,
@@ -433,7 +434,7 @@ class AndroidNotificationUtil implements util.NotificationUtil {
       final result = await _channel.invokeMethod('getNotificationChannelInfo');
       return Map<String, dynamic>.from(result ?? {});
     } catch (e) {
-      print('[Android] Failed to get notification channel info: $e');
+      debugPrint('[Android] Failed to get notification channel info: $e');
       return {
         'isEnabled': false,
         'importance': 'unknown',

@@ -51,7 +51,7 @@ class _SkinAnimationScopeState extends ConsumerState<SkinAnimationScope>
     final active =
         (_lifecycle == null || _lifecycle == AppLifecycleState.resumed) &&
             (ModalRoute.isCurrentOf(context) ?? true) &&
-            TickerMode.of(context);
+            TickerMode.valuesOf(context).enabled;
     return TickerMode(
         enabled: active,
         child: MediaQuery(

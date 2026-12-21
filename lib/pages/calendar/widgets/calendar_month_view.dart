@@ -81,7 +81,7 @@ class CalendarMonthView extends StatelessWidget {
               lastDay: lastDay,
               focusedDay: focusedMonth,
               headerVisible: false,
-              pageAnimationEnabled: TickerMode.of(context) &&
+              pageAnimationEnabled: TickerMode.valuesOf(context).enabled &&
                   !MediaQuery.disableAnimationsOf(context),
               startingDayOfWeek: StartingDayOfWeek.monday,
               calendarFormat: CalendarFormat.month,

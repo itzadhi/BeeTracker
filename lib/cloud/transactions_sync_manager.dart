@@ -713,11 +713,11 @@ class TransactionsSyncManager implements SyncService {
     // 检查缓存
     final cached = _statusCache[ledgerId];
     if (cached != null) {
-      print('🟡 [getStatus] 缓存命中: ledgerId=$ledgerId, diff=${cached.diff}');
+      logger.info('CloudSync', '[getStatus] cache hit: ledgerId=$ledgerId, diff=${cached.diff}');
       return cached;
     }
 
-    print('🟡 [getStatus] 缓存未命中，开始计算: ledgerId=$ledgerId');
+    logger.info('CloudSync', '[getStatus] cache miss, computing: ledgerId=$ledgerId');
 
     try {
       // 计算本地指纹

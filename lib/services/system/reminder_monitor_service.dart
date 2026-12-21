@@ -20,18 +20,18 @@ class ReminderMonitorService with WidgetsBindingObserver {
   /// 开始监控
   void startMonitoring() {
     WidgetsBinding.instance.addObserver(this);
-    print('✅ 记账提醒监控服务已启动');
+    debugPrint('✅ 记账提醒监控服务已启动');
   }
 
   /// 停止监控
   void stopMonitoring() {
     WidgetsBinding.instance.removeObserver(this);
-    print('🛑 记账提醒监控服务已停止');
+    debugPrint('🛑 记账提醒监控服务已停止');
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    print('📱 应用生命周期变化: $state');
+    debugPrint('📱 应用生命周期变化: $state');
 
     if (state == AppLifecycleState.resumed) {
       // 应用从后台恢复到前台
@@ -45,18 +45,18 @@ class ReminderMonitorService with WidgetsBindingObserver {
       // 避免频繁检查
       if (_lastCheckTime != null &&
           DateTime.now().difference(_lastCheckTime!) < _checkInterval) {
-        print('ℹ️  距离上次检查时间过短，跳过本次检查');
+        debugPrint('ℹ️  距离上次检查时间过短，跳过本次检查');
         return;
       }
 
-      print('🔍 开始检查记账提醒状态...');
+      debugPrint('🔍 开始检查记账提醒状态...');
       _lastCheckTime = DateTime.now();
 
       final prefs = await SharedPreferences.getInstance();
       final isEnabled = prefs.getBool('reminder_enabled') ?? false;
 
       if (!isEnabled) {
-        print('ℹ️  用户未启用记账提醒');
+        debugPrint('ℹ️  用户未启用记账提醒');
         return;
       }
 
@@ -66,7 +66,7 @@ class ReminderMonitorService with WidgetsBindingObserver {
       final hasMainReminder = pending.any((n) => n.id == 1001);
 
       if (!hasMainReminder) {
-        print('⚠️  警告：检测到记账提醒丢失，正在重新设置...');
+        debugPrint('⚠️  警告：检测到记账提醒丢失，正在重新设置...');
 
         final hour = prefs.getInt('reminder_hour') ?? 21;
         final minute = prefs.getInt('reminder_minute') ?? 0;
@@ -82,12 +82,12 @@ class ReminderMonitorService with WidgetsBindingObserver {
           minute: minute,
         );
 
-        print('✅ 记账提醒已重新设置');
+        debugPrint('✅ 记账提醒已重新设置');
       } else {
-        print('✅ 记账提醒状态正常 (待处理通知数: ${pending.length})');
+        debugPrint('✅ 记账提醒状态正常 (待处理通知数: ${pending.length})');
       }
     } catch (e) {
-      print('❌ 检查提醒状态失败: $e');
+      debugPrint('❌ 检查提醒状态失败: $e');
     }
   }
 }

@@ -72,14 +72,15 @@ class UpdateService {
     String downloadUrl, {
     Function(double progress, String status)? onProgress,
   }) async {
+    final l = AppLocalizations.of(context);
     try {
       // 检查权限
-      onProgress?.call(0.0, AppLocalizations.of(context).updateCheckingPermissions);
+      onProgress?.call(0.0, l.updateCheckingPermissions);
       final hasPermission = await UpdatePermissions.checkAndRequestPermissions();
       if (!hasPermission) {
         return UpdateResult(
           hasUpdate: false,
-          message: AppLocalizations.of(context).updatePermissionDenied,
+          message: l.updatePermissionDenied,
         );
       }
 
@@ -90,7 +91,7 @@ class UpdateService {
       }
 
       // 从URL中提取版本信息用于文件命名和缓存检查
-      onProgress?.call(0.0, AppLocalizations.of(context).updateCheckingCache);
+      onProgress?.call(0.0, l.updateCheckingCache);
       final uri = Uri.parse(downloadUrl);
       final originalFileName = uri.pathSegments.last;
       String? version;
@@ -145,7 +146,7 @@ class UpdateService {
               return UpdateResult(
                 hasUpdate: true,
                 success: true,
-                message: AppLocalizations.of(context).updateInstallingCachedApk,
+                message: l.updateInstallingCachedApk,
                 filePath: cachedApkPath,
               );
             } else {
@@ -157,11 +158,11 @@ class UpdateService {
       }
 
       // 开始下载
-      onProgress?.call(0.0, AppLocalizations.of(context).updatePreparingDownload);
+      onProgress?.call(0.0, l.updatePreparingDownload);
       if (!context.mounted) {
         return UpdateResult(
           hasUpdate: false,
-          message: AppLocalizations.of(context).updateUserCancelledDownload,
+          message: l.updateUserCancelledDownload,
         );
       }
 
@@ -208,7 +209,7 @@ class UpdateService {
               logger.info('UpdateService', 'UPDATE_CRASH: 🚀 用户确认安装，开始启动安装程序');
               logger.info('UpdateService', 'UPDATE_CRASH: 当前构建模式: ${const bool.fromEnvironment('dart.vm.product') ? "生产模式" : "开发模式"}');
               logger.info('UpdateService', 'UPDATE_CRASH: 当前flavor: ${const String.fromEnvironment('flavor', defaultValue: 'unknown')}');
-              onProgress?.call(0.95, AppLocalizations.of(context).updateStartingInstaller);
+              onProgress?.call(0.95, l.updateStartingInstaller);
 
               // 确保在启动安装器之前，界面状态是正确的
               await Future.delayed(const Duration(milliseconds: 300));
@@ -237,71 +238,72 @@ class UpdateService {
               }
 
               if (installed) {
-                onProgress?.call(1.0, AppLocalizations.of(context).updateInstallerStarted);
+                onProgress?.call(1.0, l.updateInstallerStarted);
                 return UpdateResult(
                   hasUpdate: true,
                   success: true,
-                  message: AppLocalizations.of(context).updateInstallStarted,
+                  message: l.updateInstallStarted,
                   filePath: downloadResult.filePath,
                 );
               } else {
-                onProgress?.call(1.0, AppLocalizations.of(context).updateInstallationFailed);
+                onProgress?.call(1.0, l.updateInstallationFailed);
                 return UpdateResult(
                   hasUpdate: true,
                   success: false,
-                  message: AppLocalizations.of(context).updateInstallFailed,
+                  message: l.updateInstallFailed,
                   filePath: downloadResult.filePath,
                 );
               }
             } else {
               // 用户选择稍后安装或弹窗被取消
               logger.info('UpdateService', '用户选择稍后安装或操作被取消');
-              onProgress?.call(1.0, AppLocalizations.of(context).updateDownloadCompleted);
+              onProgress?.call(1.0, l.updateDownloadCompleted);
               return UpdateResult(
                 hasUpdate: true,
                 success: true,
-                message: AppLocalizations.of(context).updateDownloadCompletedManual,
+                message: l.updateDownloadCompletedManual,
                 filePath: downloadResult.filePath,
               );
             }
           } catch (e) {
             logger.error('UpdateService', '显示安装确认弹窗过程中发生异常', e);
-            onProgress?.call(1.0, AppLocalizations.of(context).updateDownloadCompleted);
+            onProgress?.call(1.0, l.updateDownloadCompleted);
             return UpdateResult(
               hasUpdate: true,
               success: true,
-              message: AppLocalizations.of(context).updateDownloadCompletedDialog,
+              message: l.updateDownloadCompletedDialog,
               filePath: downloadResult.filePath,
             );
           }
         } else {
           // context未挂载，无法显示对话框
           logger.warning('UpdateService', 'Context未挂载，无法显示安装确认弹窗');
-          onProgress?.call(1.0, AppLocalizations.of(context).updateDownloadCompleted);
+          onProgress?.call(1.0, l.updateDownloadCompleted);
           return UpdateResult(
             hasUpdate: true,
             success: true,
-            message: AppLocalizations.of(context).updateDownloadCompletedContext,
+            message: l.updateDownloadCompletedContext,
             filePath: downloadResult.filePath,
           );
         }
       } else {
-        onProgress?.call(1.0, AppLocalizations.of(context).updateDownloadFailedGeneric);
+        onProgress?.call(1.0, l.updateDownloadFailedGeneric);
+        final localized =
+            context.mounted ? _localizeUpdateMessage(context, downloadResult.message) : '';
         return UpdateResult(
           hasUpdate: false,
           success: false,
-          message: _localizeUpdateMessage(context, downloadResult.message).isNotEmpty ?
-              _localizeUpdateMessage(context, downloadResult.message) :
-              AppLocalizations.of(context).updateDownloadFailedGeneric,
+          message:
+              localized.isNotEmpty ? localized : l.updateDownloadFailedGeneric,
         );
       }
     } catch (e) {
       logger.error('UpdateService', '下载更新失败', e);
-      onProgress?.call(1.0, AppLocalizations.of(context).updateDownloadFailedGeneric);
+      onProgress?.call(1.0, l.updateDownloadFailedGeneric);
       return UpdateResult(
         hasUpdate: false,
         success: false,
-        message: AppLocalizations.of(context).updateCheckingUpdateError('$e'),
+        message: l.updateCheckingUpdateError('$e'),
       );
     }
   }

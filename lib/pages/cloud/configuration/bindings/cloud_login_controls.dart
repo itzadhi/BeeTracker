@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as s;
 
 import '../../../../providers.dart';
-import '../../../../providers/theme_providers.dart';
 import '../../../../services/system/logger_service.dart';
 import '../../../../theme.dart';
 import '../../../auth/signup_onboarding_page.dart';

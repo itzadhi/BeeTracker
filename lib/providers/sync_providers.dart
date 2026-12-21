@@ -1057,9 +1057,8 @@ Future<void> reconcileProfileToServer({
     if (profile.themePrimaryColor == null ||
         profile.themePrimaryColor!.isEmpty) {
       try {
-        // ignore: deprecated_member_use
         final hex =
-            '#${currentThemeColor.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+            '#${currentThemeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
         await cloud.updateMyProfileThemeColor(hex: hex);
         logger.info('CloudSync', 'reconcile: pushed theme_primary_color=$hex');
       } catch (e, st) {

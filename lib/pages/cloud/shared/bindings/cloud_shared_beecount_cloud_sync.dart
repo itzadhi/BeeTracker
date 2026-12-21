@@ -224,7 +224,9 @@ class _CloudSharedSyncControlsState
     });
     ref.listen(cloudSharedUserProvider, (previous, next) {
       if (previous?.hasValue == true && next.hasValue &&
-          previous?.valueOrNull?.id != next.valueOrNull?.id) resetReport();
+          previous?.valueOrNull?.id != next.valueOrNull?.id) {
+        resetReport();
+      }
     });
     return V4PageScaffold(
         body: Column(children: [
