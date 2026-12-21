@@ -42,17 +42,6 @@ class BeeApp extends ConsumerStatefulWidget {
 
 class _BeeAppState extends ConsumerState<BeeApp>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  final _pages = const [
-    HomePage(),
-    AnalyticsPage(),
-    AccountsPage(asTab: true),
-    MinePage(),
-  ];
-
-  // 双击检测：记录最后一次点击的时间和索引
-  DateTime? _lastTapTime;
-  int? _lastTappedIndex;
-
   // 双击返回退出：记录最后一次返回键按下时间
   DateTime? _lastBackPressTime;
 
@@ -796,13 +785,7 @@ class _BeeAppState extends ConsumerState<BeeApp>
 
   @override
   Widget build(BuildContext context) {
-    final idx = ref.watch(bottomTabIndexProvider);
     final l10n = AppLocalizations.of(context);
-    final primaryColor = ref.watch(displaySkinPrimaryColorProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-    // 头部皮肤可附带悬浮 tab 装饰层(如一周年皮肤),随皮肤选择联动。
-    final headerSkin = headerSkinById(ref.watch(displayHeaderSkinProvider));
 
     return PopScope(
       canPop: false,

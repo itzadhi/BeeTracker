@@ -592,8 +592,8 @@ class _HomeReferenceDashboardState
         page: const DataManagementPage()
       ),
       (
-        icon: Icons.palette_outlined,
-        title: 'Appearance & Security',
+        icon: Icons.settings_outlined,
+        title: 'Settings',
         page: const AppearanceSettingsPage()
       ),
       (
