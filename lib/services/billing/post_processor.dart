@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../cloud/offline_sync_queue.dart';
 import '../../providers.dart';
 import '../../cloud/sync/sync_engine.dart';
 import '../attachment_service.dart';
@@ -126,18 +127,30 @@ class PostProcessor {
       return;
     }
 
-    // 其他 provider：检查 auto_sync 开关
+    // Default to background cloud sync with offline queue & retry
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool('auto_sync') ?? false) {
+    if (prefs.getBool('auto_sync') ?? true) {
       final refresh = ref.read(syncStatusRefreshProvider.notifier);
+      final errNotifier = ref.read(syncErrorProvider.notifier);
+      final countNotifier = ref.read(pendingSyncCountProvider.notifier);
+      OfflineSyncQueue.ensureConnectivityListener(
+        onOnline: () => OfflineSyncQueue.flush(
+          uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
+          onCountChanged: (c) => countNotifier.state = c,
+          onErrorChanged: (e) => errNotifier.state = e,
+        ),
+      );
       Future(() async {
-        try {
-          await sync.uploadCurrentLedger(ledgerId: ledgerId);
-          refresh.state++;
-          logger.info('PostProcessor', '后台同步完成', 'ledgerId=$ledgerId');
-        } catch (e) {
-          logger.error('PostProcessor', '后台同步失败', e);
-        }
+        await OfflineSyncQueue.enqueue(
+          ledgerId,
+          onCountChanged: (c) => countNotifier.state = c,
+        );
+        await OfflineSyncQueue.flush(
+          uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
+          onCountChanged: (c) => countNotifier.state = c,
+          onErrorChanged: (e) => errNotifier.state = e,
+        );
+        refresh.state++;
       });
     }
   }
@@ -158,18 +171,23 @@ class PostProcessor {
       return;
     }
 
-    // 其他 provider：检查 auto_sync 开关
+    // Default to background cloud sync with offline queue & retry
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool('auto_sync') ?? false) {
+    if (prefs.getBool('auto_sync') ?? true) {
       final refresh = c.read(syncStatusRefreshProvider.notifier);
+      final errNotifier = c.read(syncErrorProvider.notifier);
+      final countNotifier = c.read(pendingSyncCountProvider.notifier);
       Future(() async {
-        try {
-          await sync.uploadCurrentLedger(ledgerId: ledgerId);
-          refresh.state++;
-          logger.info('PostProcessor', '后台同步完成', 'ledgerId=$ledgerId');
-        } catch (e) {
-          logger.error('PostProcessor', '后台同步失败', e);
-        }
+        await OfflineSyncQueue.enqueue(
+          ledgerId,
+          onCountChanged: (count) => countNotifier.state = count,
+        );
+        await OfflineSyncQueue.flush(
+          uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
+          onCountChanged: (count) => countNotifier.state = count,
+          onErrorChanged: (e) => errNotifier.state = e,
+        );
+        refresh.state++;
       });
     }
   }
@@ -190,18 +208,30 @@ class PostProcessor {
       return;
     }
 
-    // 其他 provider：检查 auto_sync 开关
+    // Default to background cloud sync with offline queue & retry
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool('auto_sync') ?? false) {
+    if (prefs.getBool('auto_sync') ?? true) {
       final refresh = ref.read(syncStatusRefreshProvider.notifier);
+      final errNotifier = ref.read(syncErrorProvider.notifier);
+      final countNotifier = ref.read(pendingSyncCountProvider.notifier);
+      OfflineSyncQueue.ensureConnectivityListener(
+        onOnline: () => OfflineSyncQueue.flush(
+          uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
+          onCountChanged: (c) => countNotifier.state = c,
+          onErrorChanged: (e) => errNotifier.state = e,
+        ),
+      );
       Future(() async {
-        try {
-          await sync.uploadCurrentLedger(ledgerId: ledgerId);
-          refresh.state++;
-          logger.info('PostProcessor', '后台同步完成', 'ledgerId=$ledgerId');
-        } catch (e) {
-          logger.error('PostProcessor', '后台同步失败', e);
-        }
+        await OfflineSyncQueue.enqueue(
+          ledgerId,
+          onCountChanged: (c) => countNotifier.state = c,
+        );
+        await OfflineSyncQueue.flush(
+          uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
+          onCountChanged: (c) => countNotifier.state = c,
+          onErrorChanged: (e) => errNotifier.state = e,
+        );
+        refresh.state++;
       });
     }
   }

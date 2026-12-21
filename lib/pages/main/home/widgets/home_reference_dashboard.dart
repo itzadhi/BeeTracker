@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../cloud/offline_sync_queue.dart';
 import '../../../../data/db.dart' as db;
 import '../../../../providers.dart';
 import '../../../../providers/avatar_providers.dart';
@@ -39,6 +40,9 @@ class _HomeReferenceDashboardState
   int? _selectedAccountId;
   final _carouselCtrl = ScrollController();
   int _carouselPage = 0;
+  int _txPageLimit = 25;
+  Object? _balanceCacheKey;
+  Future<double>? _balanceFuture;
 
   @override
   void initState() {
@@ -155,8 +159,19 @@ class _HomeReferenceDashboardState
                     ? ((todayExp - dailyAvg) / dailyAvg) * 100
                     : 0.0;
 
+                final balKey = (
+                  ledgerId,
+                  _selectedAccountId,
+                  accounts.length,
+                  filteredRows.length,
+                );
+                if (_balanceCacheKey != balKey || _balanceFuture == null) {
+                  _balanceCacheKey = balKey;
+                  _balanceFuture = _computeBalance(repo, ledgerId, accounts);
+                }
+
                 return FutureBuilder<double>(
-                  future: _computeBalance(repo, ledgerId, accounts),
+                  future: _balanceFuture,
                   builder: (context, balSnap) {
                     final totalBalance = balSnap.data ?? 0.0;
                     final balDelta = totalBalance != 0 && weekExp > 0
@@ -185,6 +200,61 @@ class _HomeReferenceDashboardState
                                   onMenuTap: _openNavMenu,
                                 ),
                                 const SizedBox(height: 16),
+                                if (ref.watch(syncErrorProvider) != null) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error
+                                          .withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.cloud_off_rounded,
+                                          size: 18,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            ref.watch(syncErrorProvider)!,
+                                            style: TextStyle(
+                                              color: t.textPrimary,
+                                              fontSize: 12.5,
+                                            ),
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed: () {
+                                            final sync = ref
+                                                .read(syncServiceProvider);
+                                            OfflineSyncQueue.flush(
+                                              uploadFn: (id) =>
+                                                  sync.uploadCurrentLedger(
+                                                      ledgerId: id),
+                                              onCountChanged: (c) => ref
+                                                  .read(pendingSyncCountProvider
+                                                      .notifier)
+                                                  .state = c,
+                                              onErrorChanged: (e) => ref
+                                                  .read(syncErrorProvider
+                                                      .notifier)
+                                                  .state = e,
+                                            );
+                                          },
+                                          child: const Text('Retry'),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
                                 if (isWide)
                                   Row(
                                     crossAxisAlignment:
@@ -382,12 +452,24 @@ class _HomeReferenceDashboardState
                             padding: EdgeInsets.fromLTRB(16, 0, 16,
                                 MediaQuery.paddingOf(context).bottom + 24),
                             sliver: SliverList.separated(
-                              itemCount: filteredRows.length > 30
-                                  ? 30
+                              itemCount: filteredRows.length > _txPageLimit
+                                  ? _txPageLimit + 1
                                   : filteredRows.length,
                               separatorBuilder: (_, __) =>
                                   const SizedBox(height: 10),
                               itemBuilder: (context, i) {
+                                if (i == _txPageLimit &&
+                                    filteredRows.length > _txPageLimit) {
+                                  return Center(
+                                    child: TextButton(
+                                      onPressed: () => setState(
+                                          () => _txPageLimit += 25),
+                                      child: Text(
+                                        'Load more (${filteredRows.length - _txPageLimit} remaining)',
+                                      ),
+                                    ),
+                                  );
+                                }
                                 final row = filteredRows[i];
                                 return RefTransactionTile(
                                   tx: row.t,
