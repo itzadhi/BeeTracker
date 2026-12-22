@@ -10,7 +10,7 @@ import 'package:beetracker/services/data/seed_service.dart';
 import 'package:beetracker/theme.dart';
 import 'package:beetracker/widget/widget_preview.dart';
 import 'package:beetracker/widget/widget_spec.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

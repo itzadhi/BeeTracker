@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../beecount_ui.dart';
 
 /// A small optical track inside a full 40px tap target. Never scrolls sideways.

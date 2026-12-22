@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../cloud/configuration/bindings/cloud_login_controls.dart';
 
 class AuthPage extends StatelessWidget {

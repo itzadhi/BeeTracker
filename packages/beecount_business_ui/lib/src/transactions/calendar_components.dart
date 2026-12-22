@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The host supplies localized dates and prepared amounts; this layer has no
 /// repository, currency conversion, locale or calendar engine dependency.

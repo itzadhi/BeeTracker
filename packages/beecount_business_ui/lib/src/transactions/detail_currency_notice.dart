@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// No amounts, rate lookups or write actions enter this component. The host
 /// provides localized query currency, missing-record and quote-date labels.

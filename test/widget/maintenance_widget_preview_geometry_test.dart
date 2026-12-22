@@ -10,7 +10,7 @@ import 'package:beetracker/widget/views/widget_view_style.dart';
 import 'package:beetracker/widget/widget_spec.dart';
 import 'package:beecount_business_ui/maintenance.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

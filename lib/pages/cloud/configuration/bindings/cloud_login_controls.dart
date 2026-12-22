@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cloud_sync_supabase/flutter_cloud_sync_supabase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

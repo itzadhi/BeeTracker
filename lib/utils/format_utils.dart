@@ -3,7 +3,7 @@
 /// 包含各种数据格式化的工具函数
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'currencies.dart';
 import '../l10n/app_localizations.dart';
 

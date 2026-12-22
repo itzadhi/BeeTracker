@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../beecount_ui.dart' show BeeSegment;
 
 /// Explicit compact choices with a small underline and full-height tap targets.

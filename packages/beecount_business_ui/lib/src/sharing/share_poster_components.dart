@@ -1,5 +1,5 @@
 import 'package:beecount_ui/paper.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Fixed export bounds with a layout that can scale for long content.
 /// Source values and localized strings remain owned by the App.

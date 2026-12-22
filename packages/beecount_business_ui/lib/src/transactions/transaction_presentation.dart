@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BeeTagData {
   const BeeTagData(this.id, this.label, this.color);

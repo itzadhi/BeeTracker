@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 
 /// ImageProvider supports file, memory, network or the host's cached image layer.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'backup/bindings/cloud_backup_controls.dart';
 
 class CloudSyncPage extends StatelessWidget {

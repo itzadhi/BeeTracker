@@ -1,7 +1,7 @@
 import 'package:beetracker/pages/main/home/widgets/home_reference_parts.dart';
 import 'package:beetracker/providers/theme_providers.dart';
 import 'package:beetracker/theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

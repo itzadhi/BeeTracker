@@ -1,5 +1,5 @@
 import 'package:agentcore/agentcore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Optional host palette. Unspecified colors follow the current Theme;
 /// tinted surfaces are derived from primary, never Material's default tint.

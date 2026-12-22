@@ -4,7 +4,7 @@ import 'package:beetracker/dev/component_gallery/business_page.dart';
 import 'package:beetracker/dev/component_gallery/refresh_business_samples.dart';
 import 'package:beecount_business_ui/card_refinements.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget app(Widget child, {bool compact = false}) => MaterialApp(

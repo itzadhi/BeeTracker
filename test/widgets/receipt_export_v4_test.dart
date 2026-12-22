@@ -5,7 +5,7 @@ import 'package:beetracker/pages/transaction/detail/bindings/transaction_receipt
 import 'package:beetracker/pages/shared/sharing/bindings/transaction_receipt.dart';
 import 'package:beecount_business_ui/annual_report.dart';
 import 'package:beecount_ui/multi_select.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

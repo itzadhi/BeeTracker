@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One decorative stroke. It owns neither startup work nor a completion callback.
 /// Reduced motion keeps the complete background visible, without running a ticker.

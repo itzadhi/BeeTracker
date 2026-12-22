@@ -1,6 +1,6 @@
 import 'package:beecount_ui/card_frame.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A report chapter. The host supplies already calculated and localized content.
 class BeeAnnualReportSection extends StatelessWidget {

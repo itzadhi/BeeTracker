@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'dart:math' as math;
 import '../../../../data/db.dart';
 import '../category_icon_adapter.dart';

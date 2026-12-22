@@ -1,6 +1,6 @@
 import 'package:beetracker/theme.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const label = '复制为新交易';

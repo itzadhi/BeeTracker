@@ -1,6 +1,6 @@
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:beecount_ui/multi_select.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 @immutable
 class BeeReceiptField {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Small inline label. The host owns semantic colors, content and navigation.
 /// Visual size stays compact; optional hit padding does not enlarge the pill.

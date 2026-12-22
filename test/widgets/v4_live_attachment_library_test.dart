@@ -5,7 +5,7 @@ import 'package:beetracker/dev/component_gallery/bindings/attachment_library_pre
 import 'package:beetracker/dev/component_gallery/bindings/file_workflow_preview.dart';
 import 'package:beetracker/services/attachment_export_import_service.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

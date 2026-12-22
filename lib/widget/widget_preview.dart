@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/db.dart' show Account, Category, Transaction;
 import '../data/repositories/budget_repository.dart';

@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../app_profile/brand_mark.dart';
 
 /// Presentation of an actual recording operation. Hosts own stages and timing;

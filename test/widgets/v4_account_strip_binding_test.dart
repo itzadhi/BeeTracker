@@ -5,7 +5,7 @@ import 'package:beetracker/providers.dart';
 import 'package:beetracker/pages/shared/selectors/account_selector.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

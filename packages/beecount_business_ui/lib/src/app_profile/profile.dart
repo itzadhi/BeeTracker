@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 
 /// Lightweight identity row. The host provides either transparent art or one

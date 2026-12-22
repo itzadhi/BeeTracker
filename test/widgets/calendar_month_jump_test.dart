@@ -8,8 +8,8 @@
 ///     table_calendar_base.dart:77 的 assert
 ///   - 跳月语义与滑动切月(_onPageChanged)一致:清空选中日 → 下方当日交易列表收起
 import 'package:drift/native.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';

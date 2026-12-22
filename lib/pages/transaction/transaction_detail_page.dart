@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'detail/bindings/transaction_detail_controls.dart';
 
 /// Reopening resolves the latest local record from stable transaction/ledger IDs.

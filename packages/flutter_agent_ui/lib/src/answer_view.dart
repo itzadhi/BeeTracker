@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Full-width editorial answer layout, with no avatar or bubble gutter.
 /// Hosts own Markdown, bill cards and actions; the package owns composition.

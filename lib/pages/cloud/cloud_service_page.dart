@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'configuration/bindings/cloud_configuration_controls.dart';
 
 class CloudServicePage extends StatelessWidget {

@@ -1,7 +1,7 @@
 // 加入共享账本页 — 输入 6 位邀请码 → preview → accept。
 // Phase 1 不做 QR 扫码 / 短链 deeplink;两者都推到 Phase 3。MVP 只支持手动
 // 输入邀请码。accept 成功后 sync engine 走 onInviteAccepted 拉 shared-resources。
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -1,7 +1,7 @@
 library;
 
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'src/page_material.dart';
 import 'src/surface_scope.dart';
 export 'src/line_icon.dart';

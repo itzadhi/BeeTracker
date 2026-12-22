@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Internal row action: reveal a 78px delete button, then ask the host to confirm.
 class TransactionSwipeAction extends StatefulWidget {

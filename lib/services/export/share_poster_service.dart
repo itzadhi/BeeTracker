@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import '../../utils/app_localizations_resolver.dart';
 import 'package:flutter/services.dart';

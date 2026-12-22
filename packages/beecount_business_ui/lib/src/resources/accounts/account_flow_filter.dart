@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Controlled account-transaction filter. Queries and apply/cancel remain App-owned.
 class BeeAccountFlowFilter extends StatelessWidget {

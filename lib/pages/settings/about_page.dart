@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'about/bindings/support_about_controls.dart';
 
 class AboutPage extends StatelessWidget {

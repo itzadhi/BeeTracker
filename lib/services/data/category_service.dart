@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 分类服务类，统一管理默认分类和图标映射
 class CategoryService {

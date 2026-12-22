@@ -3,7 +3,7 @@ import 'package:beetracker/widget/views/widget_view_style.dart';
 import 'package:beetracker/widget/widget_data_service.dart'
     show QuickAddCategoryItem;
 import 'package:beetracker/widget/widget_spec.dart' show HWSize;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget card(HWSize size, List<QuickAddCategoryItem> categories,

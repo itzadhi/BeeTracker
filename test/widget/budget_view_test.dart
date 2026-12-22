@@ -3,7 +3,7 @@
 /// 溢出——分类用量卡是等分 Row,超长分类名靠 ellipsis 兜底,这里验证确实生效)。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:beetracker/data/repositories/budget_repository.dart'

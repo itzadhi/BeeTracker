@@ -5,7 +5,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:beecount_ui/beecount_ui.dart' show BeeCardTheme;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../services/data/category_service.dart' show CategoryService;
 import '../../theme.dart' show BeeTheme;

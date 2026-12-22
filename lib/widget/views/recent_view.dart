@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/currencies.dart' show getCurrencySymbol;
 import '../../utils/format_money.dart' show formatMoneyCompact;

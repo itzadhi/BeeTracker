@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../beecount_ui.dart';
 
 /// Card design dialog: 20 outer / 18 inner spacing, compact 16px header,

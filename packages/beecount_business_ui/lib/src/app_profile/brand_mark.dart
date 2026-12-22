@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app supplies its original brand artwork; no image or theme preferences are loaded here.
 class BeeBrandMark extends StatelessWidget {

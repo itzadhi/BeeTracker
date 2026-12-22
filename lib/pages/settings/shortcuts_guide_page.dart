@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'shortcuts/bindings/support_shortcuts_controls.dart';
 
 class ShortcutsGuidePage extends StatelessWidget {

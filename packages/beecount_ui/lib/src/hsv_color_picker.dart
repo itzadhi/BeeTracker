@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Controlled HSV channels. The caller owns the draft, labels and confirmation.
 /// Preview hex describes the actual RGB bytes, independent of the theme accent.

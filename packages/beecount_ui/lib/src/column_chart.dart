@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../beecount_ui.dart';
 
 /// Prepared labels, values and average; the host owns their financial meaning.

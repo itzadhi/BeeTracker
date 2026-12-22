@@ -5,7 +5,7 @@ import 'package:beecount_business_ui/beecount_business_ui.dart';
 import '../../../../utils/currencies.dart';
 import '../../../shared/selectors/ledger_picker_sheet.dart';
 import 'dart:io' show File;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'mine_avatar.dart';
 import '../../../../providers.dart';

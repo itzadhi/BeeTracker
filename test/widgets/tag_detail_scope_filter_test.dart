@@ -2,7 +2,7 @@
 // 默认「全部」保持旧行为;切「月」只看当前周期;切「年」只看当前年周期。
 // 统计卡片与交易列表共用同一范围。
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:beetracker/agent/permission/agent_authorization_gate.dart';
 import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/pages/ai/bindings/agent_tool_authorization_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

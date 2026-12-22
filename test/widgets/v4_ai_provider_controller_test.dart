@@ -5,7 +5,7 @@ import 'package:beetracker/ai/providers/ai_provider_config.dart';
 import 'package:beetracker/ai/providers/ai_provider_manager.dart';
 import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/pages/ai/providers/controllers/ai_provider_editor_controller.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

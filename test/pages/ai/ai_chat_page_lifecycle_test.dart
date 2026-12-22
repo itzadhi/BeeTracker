@@ -28,7 +28,7 @@ import 'package:beetracker/pages/ai/chat/widgets/agent_markdown_text.dart';
 import 'package:beetracker/pages/ai/chat/widgets/bill_card_widget.dart';
 import 'package:drift/drift.dart' hide Column, isNull;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_agent_ui/flutter_agent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -14,7 +14,7 @@ import 'package:beetracker/services/update/update_checker.dart';
 import 'package:beetracker/utils/app_version.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:dio/dio.dart' as dio;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

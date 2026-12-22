@@ -3,7 +3,7 @@
 /// 展示账本基本信息，同步状态通过 syncStatusProvider 单独获取
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/ledger_display_item.dart';

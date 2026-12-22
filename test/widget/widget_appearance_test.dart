@@ -10,7 +10,7 @@ import 'package:beetracker/widget/widget_render_content.dart';
 import 'package:beetracker/widget/widget_spec.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -3,7 +3,7 @@ import 'package:beetracker/pages/settings/appearance/bindings/skin_material_shee
 import 'package:beetracker/providers/theme_providers.dart';
 import 'package:beetracker/services/export/config_export_service.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

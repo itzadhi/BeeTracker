@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 export 'analytics_cards.dart';
 
 /// Prepared labels only. The host owns periods, currency, privacy and queries.

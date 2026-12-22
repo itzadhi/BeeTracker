@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'support/bindings/support_document_controls.dart';
 
 /// Existing review fallback; mine_page still selects browser versus embedded.

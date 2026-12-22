@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// UI缩放服务 - 类似Web中的rem概念
 /// 解决不同屏幕密度设备的显示差异问题

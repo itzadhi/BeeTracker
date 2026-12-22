@@ -4,7 +4,7 @@
 /// 包一层不可滚动的 SingleChildScrollView 兜底,这里验证兜底确实生效)。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:beetracker/data/db.dart' show Account, Category, Transaction;

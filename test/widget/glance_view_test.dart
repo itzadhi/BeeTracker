@@ -1,6 +1,6 @@
 import 'package:beetracker/widget/views/glance_view.dart';
 import 'package:beetracker/widget/views/widget_view_style.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const largeExpense = 'HK\$9,999,999.99';

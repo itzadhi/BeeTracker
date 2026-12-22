@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One parent reference inside a resource's summary, rather than a duplicate
 /// standalone title. Full name remains available to accessibility and tooltip.

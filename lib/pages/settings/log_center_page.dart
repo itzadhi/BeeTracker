@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'logs/bindings/maintenance_logs.dart';
 
 class LogCenterPage extends StatelessWidget {

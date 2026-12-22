@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Internal shared financial metric; not part of a public package barrel.
 class SummaryMetric extends StatelessWidget {

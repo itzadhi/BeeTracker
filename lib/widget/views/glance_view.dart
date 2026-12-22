@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../widget_spec.dart' show HWSize;
 import 'widget_view_style.dart';

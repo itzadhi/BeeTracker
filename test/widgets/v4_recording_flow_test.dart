@@ -18,7 +18,7 @@ import 'package:beetracker/pages/transaction/recording/bindings/amount_editor_sh
 import 'package:beetracker/pages/shared/selectors/account_selector.dart';
 import 'package:beetracker/pages/transaction/recording/bindings/note_picker_dialog.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

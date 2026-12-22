@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Read-only explanation. The host supplies platform-specific copy.
 class BeeAutoBillingInfoCard extends StatelessWidget {

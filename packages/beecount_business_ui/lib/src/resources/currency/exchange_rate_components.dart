@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Values, names, timestamps and rate precedence are supplied by the App.
 class BeeExchangeRateRow extends StatelessWidget {

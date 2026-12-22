@@ -1,6 +1,6 @@
 import 'package:flutter_agent_ui/flutter_agent_ui.dart';
 import 'package:agentcore/agentcore.dart' show AgentNativeModelPhase;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/pages/ai/chat/bindings/agent_execution_timeline.dart';

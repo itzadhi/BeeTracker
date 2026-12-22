@@ -9,7 +9,7 @@ import 'package:beetracker/services/polls/voxpop_poll_service.dart';
 import 'package:beetracker/utils/app_channel.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:dio/dio.dart' as dio;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

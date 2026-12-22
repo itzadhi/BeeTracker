@@ -2,7 +2,7 @@ import 'package:beecount_business_ui/beecount_business_ui.dart'
     show BeeTagData, BeeTagPicker;
 import 'package:beecount_business_ui/recurring_editor.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Same draft-until-confirm contract as the old wheel, with a wrapping heading.

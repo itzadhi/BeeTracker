@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Content-only card used by shared cloud flows; no provider or network access.
 class BeeCloudSharedCard extends StatelessWidget {

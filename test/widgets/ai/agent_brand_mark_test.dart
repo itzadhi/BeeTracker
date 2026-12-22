@@ -1,6 +1,6 @@
 import 'package:beetracker/pages/ai/chat/widgets/agent_brand_mark.dart';
 import 'package:beetracker/pages/shared/branding/bee_artwork.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

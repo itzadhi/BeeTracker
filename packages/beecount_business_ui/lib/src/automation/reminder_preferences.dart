@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The App supplies real reminder preferences and performs OS scheduling.
 /// Time stays selectable while reminders are off, matching the original flow.

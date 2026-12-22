@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../beecount_ui.dart' show BeeCardTheme, BeeSurface;
 
 /// A surface with the subtle outline shared by dense v4 summary cards.

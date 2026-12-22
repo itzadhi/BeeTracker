@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'shared/bindings/cloud_shared_invite.dart';
 
 class InvitePage extends StatelessWidget {

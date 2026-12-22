@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Fixed regions share a single layout contract. Only [category] scrolls; focus,
 /// keyboard state and draft submission are supplied by the host.

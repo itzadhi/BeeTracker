@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Recording navigation has no draft or repository ownership.
 class RecordingHeader extends StatelessWidget {

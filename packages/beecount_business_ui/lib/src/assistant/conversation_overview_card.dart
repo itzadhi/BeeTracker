@@ -1,6 +1,6 @@
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows the active ledger period. The app formats the money and computes a
 /// cumulative daily series in the ledger's base currency.

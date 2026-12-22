@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../shared/money.dart';
 
 /// Asset-only controlled layout; original summaries keep their default layout.

@@ -3,7 +3,7 @@ import 'package:beecount_business_ui/support.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart'
     show BeePromotionCard, BeePromotionData;
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../l10n/app_localizations.dart';

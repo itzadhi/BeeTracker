@@ -3,7 +3,7 @@
 // 所有用 `ProductPromoCard` / `ProductPromoCompact` / `ProductPromoLauncher`
 // 的页面都从这里取数据,避免 logoAsset / appStoreId / 邮箱地址 / 域名等关键
 // 字段在多处复制。新增产品 / 改 App ID / 调整域名,只改这一处。
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart'
     show BeePromotionVisual;
 

@@ -5,7 +5,7 @@ import 'package:beetracker/models/assistant_prompt_suggestions.dart';
 import 'package:beetracker/styles/tokens.dart';
 import 'package:beetracker/theme.dart';
 import 'package:beetracker/pages/ai/chat/bindings/agent_follow_up_questions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

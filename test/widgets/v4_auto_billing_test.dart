@@ -6,7 +6,7 @@ import 'package:beetracker/pages/automation/android/bindings/auto_billing_action
 import 'package:beetracker/pages/automation/ios/bindings/ios_auto_billing_actions.dart';
 import 'package:beecount_business_ui/auto_billing.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

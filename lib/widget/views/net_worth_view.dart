@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/account_type_utils.dart' show getIconForAccountType;
 import '../../utils/currencies.dart' show getCurrencySymbol;

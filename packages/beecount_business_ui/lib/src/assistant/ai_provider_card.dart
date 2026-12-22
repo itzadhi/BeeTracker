@@ -1,5 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BeeAIProviderCapability {
   const BeeAIProviderCapability(this.label, this.icon, {required this.enabled});
