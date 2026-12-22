@@ -32,12 +32,7 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
         selected = ref.watch(languageProvider);
     final notifier = ref.read(languageProvider.notifier);
     const options = [
-      (locale: null, detail: 'System default'),
-      (locale: Locale('zh'), detail: 'Chinese · Simplified'),
-      (locale: Locale('zh', 'TW'), detail: 'Chinese · Traditional'),
-      (locale: Locale('en'), detail: 'English'),
-      (locale: Locale('ko'), detail: 'Korean'),
-      (locale: Locale('ru'), detail: 'Russian'),
+      (locale: Locale('en'), detail: 'English (Default)'),
     ];
     return V4PageScaffold(
         body: Column(children: [
