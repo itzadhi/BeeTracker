@@ -108,17 +108,28 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('signup-continue-step-btn')));
     await tester.pumpAndSettle();
 
-    // Step 2: Password
+    // Step 2: Password (strength meter is advisory; only <6 chars is blocked)
     expect(find.text('Create a password'), findsOneWidget);
     expect(find.text('2/3'), findsOneWidget);
     await tester.enterText(
-        find.byKey(const ValueKey('signup-password-field')), 'password123');
+        find.byKey(const ValueKey('signup-password-field')), '123');
     await tester.pump();
     expect(find.text('Weak'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('signup-continue-step-btn')));
     await tester.pump();
     expect(find.text('2/3'), findsOneWidget);
 
+    await tester.enterText(
+        find.byKey(const ValueKey('signup-password-field')), 'password123');
+    await tester.pump();
+    expect(find.text('Weak'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('signup-continue-step-btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('3/3'), findsOneWidget);
+
+    // Go back and verify Strong meter also renders
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
     await tester.enterText(
         find.byKey(const ValueKey('signup-password-field')), 'BeeTr4ck3r!2026');
     await tester.pump();

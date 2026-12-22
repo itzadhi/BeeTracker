@@ -230,14 +230,11 @@ class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage>
   }
 
   bool _validatePassword() {
-    final strength = PasswordStrengthEvaluator.evaluate(
-      _pwdCtrl.text,
-      email: _emailCtrl.text,
-      name: _nameCtrl.text,
-    );
     String? err;
-    if (!strength.isAcceptable) {
-      err = 'Use at least 8 characters and avoid common passwords.';
+    if (_pwdCtrl.text.isEmpty) {
+      err = 'Please enter a password.';
+    } else if (_pwdCtrl.text.length < 6) {
+      err = 'Use at least 6 characters.';
     }
     setState(() => _fieldError = err);
     return err == null;
