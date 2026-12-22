@@ -362,9 +362,25 @@ class AppLinkService {
 
       case AppLinkAction.authCallback:
         try {
-          await Supabase.instance.client.auth.getSessionFromUrl(uri);
+          final auth = Supabase.instance.client.auth;
+          final errorDesc = uri.queryParameters['error_description'] ??
+              uri.queryParameters['error'];
+          if (errorDesc != null && errorDesc.isNotEmpty) {
+            logger.warning('AppLink', 'Auth callback error param: $errorDesc');
+            return AppLinkResult.failure(errorDesc);
+          }
+
+          if (auth.currentSession == null) {
+            try {
+              await auth.getSessionFromUrl(uri);
+            } catch (e) {
+              // supabase_flutter's internal AppLinks listener may have already
+              // exchanged the single-use PKCE code concurrently.
+              if (auth.currentSession == null) rethrow;
+            }
+          }
           onNavigate?.call(AppLinkAction.authCallback);
-          return AppLinkResult.success(message: 'Account verified');
+          return AppLinkResult.success(message: 'Signed in');
         } catch (e, st) {
           logger.error('AppLink', 'Failed to complete auth callback', e, st);
           return AppLinkResult.failure('Verification link expired or invalid');

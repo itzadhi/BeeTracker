@@ -19,9 +19,11 @@ import 'providers/cloud_mode_providers.dart';
 import 'utils/notification_factory.dart';
 import 'pages/auth/splash_page.dart';
 import 'pages/auth/login_page.dart';
+import 'pages/auth/signup_onboarding_page.dart';
 import 'pages/main/home/bindings/home_startup_gate.dart';
 import 'pages/auth/welcome_page.dart';
 import 'pages/auth/app_lock_screen.dart';
+import 'providers/auth_flow_provider.dart';
 import 'providers/security_providers.dart';
 import 'services/system/reminder_monitor_service.dart';
 import 'providers/credit_card_reminder_providers.dart';
@@ -401,6 +403,10 @@ void _setupUrlListener(ProviderContainer container) {
     // 监听URL(冷启动初始链接 + 应用在后台时的后续链接都走这里)
     appLinks.uriLinkStream.listen((uri) {
       logger.info('AppLink', '收到URL: $uri');
+      if (AppLinkService.parseAction(uri) == AppLinkAction.authCallback) {
+        dispatch(uri);
+        return;
+      }
       if (isAppReady()) {
         dispatch(uri);
       } else {
@@ -410,6 +416,20 @@ void _setupUrlListener(ProviderContainer container) {
     }, onError: (err) {
       logger.error('AppLink', 'URL监听错误', err);
     });
+
+    // Handle cold-start OAuth/verification deep links if the OS recreated the app
+    // while the external browser was open.
+    unawaited(() async {
+      try {
+        final initial = await appLinks.getInitialLink();
+        if (initial != null &&
+            AppLinkService.parseAction(initial) == AppLinkAction.authCallback) {
+          await dispatch(initial);
+        }
+      } catch (e) {
+        logger.warning('AppLink', 'Initial auth link check skipped: $e');
+      }
+    }());
 
     // 注意：不使用 getInitialLink/getLatestLink，因为它们会缓存旧链接
     // 只依赖 uriLinkStream，它会在应用通过 URL 启动时立即触发
@@ -442,6 +462,19 @@ class MainApp extends ConsumerWidget {
       return const LoginPage();
     }
 
+    final profileAsync = ref.watch(authProfileBootstrapProvider);
+    if (profileAsync.isLoading) return const SplashPage();
+    final profile = profileAsync.valueOrNull;
+    if (profile != null && profile.needsOnboarding) {
+      return SignupOnboardingPage(
+        key: ValueKey('onboarding_${profile.userId}_${profile.needsName ? 1 : 3}'),
+        resumeForSignedInUser: true,
+        initialStep: profile.needsName ? 1 : 3,
+        initialName: profile.displayName,
+        initialNeedsAvatar: profile.needsAvatar,
+      );
+    }
+
     // Resolve first-launch routing before starting a data snapshot. Otherwise
     // an empty pre-onboarding cache could survive until setup creates a ledger.
     if (ref.watch(welcomeCheckProvider).isLoading) return const SplashPage();
@@ -467,6 +500,18 @@ class MainApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Single source of truth: whenever auth transitions between signed-out and
+    // signed-in, return to the root route so pushed auth screens never block Home.
+    ref.listen<AsyncValue<dynamic>>(currentAuthUserProvider, (prev, next) {
+      final wasAuthed = prev?.valueOrNull != null;
+      final isAuthed = next.valueOrNull != null;
+      if (wasAuthed != isAuthed && !next.isLoading) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          globalNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+        });
+      }
+    });
+
     // 首先检查是否需要显示欢迎页面
     ref.watch(welcomeCheckProvider);
 

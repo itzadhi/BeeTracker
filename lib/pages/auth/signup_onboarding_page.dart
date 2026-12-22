@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as s;
 
 import '../../providers.dart';
+import '../../providers/auth_flow_provider.dart';
 import '../../providers/avatar_providers.dart';
 import '../../services/system/logger_service.dart';
 import '../../services/ui/avatar_service.dart';
@@ -19,14 +20,26 @@ import '../../utils/password_strength.dart';
 import 'auth_ui_parts.dart';
 
 class SignupOnboardingPage extends ConsumerStatefulWidget {
-  const SignupOnboardingPage({super.key});
+  const SignupOnboardingPage({
+    super.key,
+    this.resumeForSignedInUser = false,
+    this.initialStep = 0,
+    this.initialName = '',
+    this.initialNeedsAvatar = true,
+  });
+
+  final bool resumeForSignedInUser;
+  final int initialStep;
+  final String initialName;
+  final bool initialNeedsAvatar;
 
   @override
   ConsumerState<SignupOnboardingPage> createState() =>
       _SignupOnboardingPageState();
 }
 
-class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage> {
+class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage>
+    with WidgetsBindingObserver {
   final _emailCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
   final _pwdCtrl = TextEditingController();
@@ -68,6 +81,15 @@ class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _step = widget.initialStep;
+    if (widget.resumeForSignedInUser) {
+      _isGoogleOnboarding = true;
+      _needsAvatarStep = widget.initialNeedsAvatar;
+      if (widget.initialName.isNotEmpty) {
+        _nameCtrl.text = widget.initialName;
+      }
+    }
     _emailFocus.addListener(() {
       if (!_emailFocus.hasFocus && mounted && _step == 0) {
         _validateEmail();
@@ -83,7 +105,27 @@ class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage> {
         _validatePassword();
       }
     });
-    _listenGoogleReturn();
+    if (!widget.resumeForSignedInUser) {
+      _listenGoogleReturn();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _busy && !_isGoogleOnboarding) {
+      // If user returned from external OAuth browser without completing sign-in,
+      // clear _busy after a short grace window for deep-link delivery.
+      Future<void>.delayed(const Duration(milliseconds: 1500), () {
+        if (!mounted || !_busy) return;
+        s.Session? session;
+        try {
+          session = s.Supabase.instance.client.auth.currentSession;
+        } catch (_) {}
+        if (session == null) {
+          setState(() => _busy = false);
+        }
+      });
+    }
   }
 
   void _listenGoogleReturn() {
@@ -150,6 +192,7 @@ class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _authSub?.cancel();
     _emailCtrl.dispose();
     _nameCtrl.dispose();
@@ -381,7 +424,7 @@ class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage> {
       await prefs.setString('displayName', name);
       ref.read(displayNameProvider.notifier).state = name;
 
-      if (!_isGoogleOnboarding) {
+      if (!_isGoogleOnboarding && !widget.resumeForSignedInUser) {
         final auth = await ref.read(authServiceProvider.future);
         await auth.signUpWithEmail(email: email, password: password);
         TextInput.finishAutofillContext();
@@ -389,18 +432,16 @@ class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage> {
 
       s.User? activeUser;
       try {
-        final client = s.Supabase.instance.client;
-        activeUser = client.auth.currentUser;
-        if (activeUser != null) {
-          await client.auth.updateUser(
-            s.UserAttributes(data: {'display_name': name}),
-          );
-          await client.from('profiles').upsert({
-            'id': activeUser.id,
-            'display_name': name,
-          });
-        }
+        activeUser = s.Supabase.instance.client.auth.currentUser;
       } catch (_) {}
+
+      if (activeUser != null) {
+        await markOnboardingProfileComplete(
+          ref,
+          userId: activeUser.id,
+          displayName: name,
+        );
+      }
 
       if (!mounted) return;
       _finishToHome(activeUser?.id, name, email: email);
@@ -414,8 +455,15 @@ class _SignupOnboardingPageState extends ConsumerState<SignupOnboardingPage> {
   }
 
   void _finishToHome(String? uid, String name, {String? email}) {
-    ref.invalidate(authServiceProvider);
-    ref.invalidate(currentAuthUserProvider);
+    if (uid != null && uid.isNotEmpty) {
+      unawaited(markOnboardingProfileComplete(
+        ref,
+        userId: uid,
+        displayName: name,
+      ));
+    } else {
+      ref.invalidate(authProfileBootstrapProvider);
+    }
     ref.read(syncStatusRefreshProvider.notifier).state++;
 
     bool hasSession = false;

@@ -18,7 +18,8 @@ class CloudLoginControls extends ConsumerStatefulWidget {
   ConsumerState<CloudLoginControls> createState() => _CloudLoginControlsState();
 }
 
-class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
+class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
+    with WidgetsBindingObserver {
   final _emailCtrl = TextEditingController();
   final _pwdCtrl = TextEditingController();
   final _emailFocus = FocusNode();
@@ -28,11 +29,13 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
   String? _pwdError;
   String? _formError;
   bool _busy = false;
+  bool _awaitingOAuthReturn = false;
   bool _showPwd = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _emailFocus.addListener(() {
       if (!_emailFocus.hasFocus && mounted) {
         _validateEmail(setErrorState: true);
@@ -46,7 +49,27 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _awaitingOAuthReturn) {
+      Future<void>.delayed(const Duration(milliseconds: 1800), () {
+        if (!mounted || !_awaitingOAuthReturn) return;
+        s.Session? session;
+        try {
+          session = s.Supabase.instance.client.auth.currentSession;
+        } catch (_) {}
+        if (session == null) {
+          setState(() {
+            _awaitingOAuthReturn = false;
+            _busy = false;
+          });
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _emailCtrl.dispose();
     _pwdCtrl.dispose();
     _emailFocus.dispose();
@@ -145,8 +168,6 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
       TextInput.finishAutofillContext();
       if (!mounted) return;
 
-      ref.invalidate(authServiceProvider);
-      ref.invalidate(currentAuthUserProvider);
       ref.read(syncStatusRefreshProvider.notifier).state++;
       ref.invalidate(themeModeInitProvider);
       await ref.read(themeModeInitProvider.future);
@@ -169,29 +190,37 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls> {
     if (_busy) return;
     setState(() {
       _busy = true;
+      _awaitingOAuthReturn = true;
       _formError = null;
     });
     try {
       final auth = await ref.read(authServiceProvider.future);
+      bool launched = true;
       if (auth is SupabaseAuthService) {
-        final launched = await auth.signInWithGoogle();
-        if (!launched && mounted) {
-          setState(() => _formError =
-              'Could not open Google sign-in. Check browser availability.');
-        }
+        launched = await auth.signInWithGoogle();
       } else {
-        await s.Supabase.instance.client.auth.signInWithOAuth(
+        launched = await s.Supabase.instance.client.auth.signInWithOAuth(
           s.OAuthProvider.google,
           redirectTo: SupabaseAuthService.mobileOAuthDeepLink,
           authScreenLaunchMode: s.LaunchMode.externalApplication,
         );
       }
+      if (!launched && mounted) {
+        setState(() {
+          _awaitingOAuthReturn = false;
+          _busy = false;
+          _formError =
+              'Could not open Google sign-in. Check browser availability.';
+        });
+      }
     } catch (e, st) {
       if (!mounted) return;
       logger.error('auth', 'Google sign-in failed', e, st);
-      setState(() => _formError = _friendlyAuthError(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      setState(() {
+        _awaitingOAuthReturn = false;
+        _busy = false;
+        _formError = _friendlyAuthError(e);
+      });
     }
   }
 
