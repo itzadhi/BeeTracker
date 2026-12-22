@@ -1,8 +1,10 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+export const config = {
+  runtime: 'edge',
+};
 
-export default function handler(req: VercelRequest, res: VercelResponse) {
+export default function handler(req: Request): Response {
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
+    return Response.json({ error: 'Method not allowed' }, { status: 405 });
   }
 
   const supabaseUrl = process.env.SUPABASE_URL ?? '';
@@ -10,14 +12,22 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   const storageBucket = process.env.SUPABASE_STORAGE_BUCKET ?? 'beetracker-backups';
 
   if (!supabaseUrl || !supabaseAnonKey) {
-    return res.status(500).json({ error: 'API environment not configured' });
+    return Response.json({ error: 'API environment not configured' }, { status: 500 });
   }
 
-  return res.status(200).json({
-    supabaseUrl,
-    supabaseAnonKey,
-    storageBucket,
-    defaultCurrency: 'INR',
-    apiVersion: '1.0.0',
-  });
+  return Response.json(
+    {
+      supabaseUrl,
+      supabaseAnonKey,
+      storageBucket,
+      defaultCurrency: 'INR',
+      apiVersion: '1.0.0',
+    },
+    {
+      status: 200,
+      headers: {
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400',
+      },
+    },
+  );
 }

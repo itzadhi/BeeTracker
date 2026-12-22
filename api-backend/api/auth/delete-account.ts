@@ -21,6 +21,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const userClient = createClient(supabaseUrl, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: authHeader } },
   });
 
@@ -30,7 +31,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const userId = userData.user.id;
-  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
   const prefix = `users/${userId}`;
   const { data: files } = await adminClient.storage

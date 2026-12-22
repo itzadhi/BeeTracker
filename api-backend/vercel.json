@@ -1,11 +1,20 @@
 {
   "version": 2,
+  "regions": ["bom1"],
   "rewrites": [
     { "source": "/", "destination": "/api/index" }
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/api/config",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/api/(auth|sync|health)(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },

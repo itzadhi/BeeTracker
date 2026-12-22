@@ -1,13 +1,16 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+export const config = {
+  runtime: 'edge',
+};
 
-export default function handler(req: VercelRequest, res: VercelResponse) {
+export default function handler(req: Request): Response {
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
+    return Response.json({ error: 'Method not allowed' }, { status: 405 });
   }
-  return res.status(200).json({
+  return Response.json({
     service: 'beetracker-api',
     status: 'ok',
     version: '1.0.0',
+    runtime: 'edge',
     defaultCurrency: 'INR',
     endpoints: [
       '/api/health',
