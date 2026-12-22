@@ -13,7 +13,10 @@ export default function handler(req: Request): Response {
     runtime: 'edge',
     defaultCurrency: 'INR',
     endpoints: [
+      '/health',
+      '/status',
       '/api/health',
+      '/api/status',
       '/api/config',
       '/api/sync/status',
       '/api/auth/delete-account',
