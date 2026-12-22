@@ -6,6 +6,8 @@ import '../services/currency/rate_math.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart' as fcs;
+import 'package:supabase_flutter/supabase_flutter.dart' as supa;
+import '../services/cloud/supabase_data_sync_service.dart';
 import '../utils/app_localizations_resolver.dart';
 
 import '../data/db.dart';
@@ -130,6 +132,19 @@ class TransactionsSyncManager implements SyncService {
 
     try {
       logger.info('CloudSync', '开始上传账本 $ledgerId');
+
+      if (config.type == fcs.CloudBackendType.supabase) {
+        supa.User? supaUser;
+        try {
+          supaUser = supa.Supabase.instance.client.auth.currentUser;
+        } catch (_) {}
+        if (supaUser != null) {
+          await SupabaseDataSyncService(
+            db: db,
+            client: supa.Supabase.instance.client,
+          ).syncAll();
+        }
+      }
 
       // 上传前先计算本地指纹（用于记录上传快照）
       String? localFp;
@@ -755,7 +770,13 @@ class TransactionsSyncManager implements SyncService {
           forceRefresh: true);
 
       // 转换包的 SyncStatus 为 BeeCount 的 SyncStatus
-      final status = _convertSyncStatus(fcsStatus);
+      var status = _convertSyncStatus(fcsStatus);
+
+      if (status.diff == SyncDiff.error &&
+          config.type == fcs.CloudBackendType.supabase &&
+          (status.message ?? '').toLowerCase().contains('not found')) {
+        status = await _computePostgresSyncStatus(ledgerId);
+      }
 
       _statusCache[ledgerId] = status;
       logger.info('CloudSync', '同步状态: $ledgerId -> ${status.diff}');
@@ -779,6 +800,49 @@ class TransactionsSyncManager implements SyncService {
       _statusCache[ledgerId] = status;
 
       return status;
+    }
+  }
+
+  Future<SyncStatus> _computePostgresSyncStatus(int ledgerId) async {
+    final localRows = await (db.select(db.transactions)
+          ..where((t) => t.ledgerId.equals(ledgerId)))
+        .get();
+    final localCount = localRows.length;
+    try {
+      final client = supa.Supabase.instance.client;
+      if (client.auth.currentUser == null) {
+        return SyncStatus(
+          diff: localCount > 0 ? SyncDiff.localNewer : SyncDiff.inSync,
+          localCount: localCount,
+          localFingerprint: 'local-$localCount',
+        );
+      }
+      final res = await client
+          .from('transactions')
+          .select('id')
+          .eq('is_deleted', false)
+          .count(supa.CountOption.exact);
+      final cloudCount = res.count;
+      final diff = localCount == cloudCount
+          ? SyncDiff.inSync
+          : localCount > cloudCount
+              ? SyncDiff.localNewer
+              : SyncDiff.cloudNewer;
+      return SyncStatus(
+        diff: diff,
+        localCount: localCount,
+        cloudCount: cloudCount,
+        localFingerprint: 'pg-$localCount',
+        cloudFingerprint: 'pg-$cloudCount',
+        cloudExportedAt: DateTime.now(),
+      );
+    } catch (e) {
+      return SyncStatus(
+        diff: SyncDiff.error,
+        localCount: localCount,
+        localFingerprint: '',
+        message: e.toString(),
+      );
     }
   }
 

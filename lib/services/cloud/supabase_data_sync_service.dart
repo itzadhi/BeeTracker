@@ -36,6 +36,7 @@ class SupabaseDataSyncService {
   final SupabaseClient client;
   static const int _pageSize = 500;
   static const _uuid = Uuid();
+  static Future<SupabaseSyncResult>? _inFlightSync;
 
   Future<List<Map<String, dynamic>>> _fetchAllPaged(
     String table, {
@@ -63,7 +64,17 @@ class SupabaseDataSyncService {
     return row['id'].toString();
   }
 
-  Future<SupabaseSyncResult> syncAll() async {
+  Future<SupabaseSyncResult> syncAll() {
+    final active = _inFlightSync;
+    if (active != null) return active;
+    final future = _syncAllInternal().whenComplete(() {
+      _inFlightSync = null;
+    });
+    _inFlightSync = future;
+    return future;
+  }
+
+  Future<SupabaseSyncResult> _syncAllInternal() async {
     final user = client.auth.currentUser;
     if (user == null) {
       throw StateError('Not signed in to Supabase');

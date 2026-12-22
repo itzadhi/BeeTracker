@@ -5,9 +5,11 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as s;
 
+import '../services/cloud/account_isolation_service.dart';
 import '../services/system/logger_service.dart';
 import '../services/ui/avatar_service.dart';
 import 'avatar_providers.dart';
+import 'database_providers.dart';
 import 'sync_providers.dart';
 import 'theme_providers.dart';
 
@@ -46,6 +48,17 @@ final authProfileBootstrapProvider =
     FutureProvider<AuthProfileStatus?>((ref) async {
   final cloudUser = await ref.watch(currentAuthUserProvider.future);
   if (cloudUser == null) return null;
+
+  final switched = await AccountIsolationService.ensureIsolatedForUser(
+    ref.read(databaseProvider),
+    cloudUser.id,
+  );
+  if (switched) {
+    runApplyingFromServer(() {
+      ref.read(displayNameProvider.notifier).state = '';
+    });
+    ref.read(avatarRefreshProvider.notifier).state++;
+  }
 
   final prefs = await SharedPreferences.getInstance();
   final doneKey = onboardingCompletedKey(cloudUser.id);

@@ -93,9 +93,13 @@ class _BeeAppState extends ConsumerState<BeeApp> with WidgetsBindingObserver {
   /// 设置快捷操作
   void _setupQuickActions() {
     logger.info('QuickActions', 'BeeApp: 设置快捷操作服务...');
-    _quickActionsService.onNavigate = (action) {
+    _quickActionsService.onNavigate = (action, {String? transactionType}) {
       if (mounted) {
         logger.info('QuickActions', 'BeeApp: 执行快捷操作 $action');
+        if (transactionType != null) {
+          ref.read(pendingNewTransactionTypeProvider.notifier).state =
+              transactionType;
+        }
         _handleAppLinkAction(action);
       }
     };

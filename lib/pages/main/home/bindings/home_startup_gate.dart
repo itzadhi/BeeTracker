@@ -8,6 +8,7 @@ import '../../../../providers/database_providers.dart';
 import '../../../../providers/home_startup_preview_provider.dart';
 import '../../../../providers/statistics_providers.dart';
 import '../../../../providers/sync_providers.dart';
+import '../../../../services/cloud/account_isolation_service.dart';
 import '../../../../services/cloud/supabase_data_sync_service.dart';
 import '../../../../services/system/logger_service.dart';
 import '../../../../theme.dart';
@@ -69,8 +70,10 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
         final uid = _currentSupabaseUserId();
         if (uid != null) {
           try {
+            final db = ref.read(databaseProvider);
+            await AccountIsolationService.ensureIsolatedForUser(db, uid);
             final syncSvc = SupabaseDataSyncService(
-              db: ref.read(databaseProvider),
+              db: db,
               client: Supabase.instance.client,
             );
             final result = await syncSvc
