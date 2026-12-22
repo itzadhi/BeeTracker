@@ -18,6 +18,8 @@ class BeeThemeTokens extends ThemeExtension<BeeThemeTokens> {
     required this.pillPrimaryFg,
     required this.pillSecondaryBg,
     required this.pillSecondaryFg,
+    required this.inputFill,
+    required this.inputBorder,
   });
 
   final Color bg;
@@ -33,6 +35,8 @@ class BeeThemeTokens extends ThemeExtension<BeeThemeTokens> {
   final Color pillPrimaryFg;
   final Color pillSecondaryBg;
   final Color pillSecondaryFg;
+  final Color inputFill;
+  final Color inputBorder;
 
   static const light = BeeThemeTokens(
     bg: Color(0xFFF6F6F9),
@@ -48,6 +52,8 @@ class BeeThemeTokens extends ThemeExtension<BeeThemeTokens> {
     pillPrimaryFg: Color(0xFFFFFFFF),
     pillSecondaryBg: Color(0xFFEEEEF3),
     pillSecondaryFg: Color(0xFF111118),
+    inputFill: Color(0xFFFFFFFF),
+    inputBorder: Color(0xFFD8D8E2),
   );
 
   static const dark = BeeThemeTokens(
@@ -64,6 +70,8 @@ class BeeThemeTokens extends ThemeExtension<BeeThemeTokens> {
     pillPrimaryFg: Color(0xFF000000),
     pillSecondaryBg: Color(0xFF1C1C1C),
     pillSecondaryFg: Color(0xFFFFFFFF),
+    inputFill: Color(0xFF0F0F0F),
+    inputBorder: Color(0xFF2A2A2A),
   );
 
   @override
@@ -81,6 +89,8 @@ class BeeThemeTokens extends ThemeExtension<BeeThemeTokens> {
     Color? pillPrimaryFg,
     Color? pillSecondaryBg,
     Color? pillSecondaryFg,
+    Color? inputFill,
+    Color? inputBorder,
   }) {
     return BeeThemeTokens(
       bg: bg ?? this.bg,
@@ -96,6 +106,8 @@ class BeeThemeTokens extends ThemeExtension<BeeThemeTokens> {
       pillPrimaryFg: pillPrimaryFg ?? this.pillPrimaryFg,
       pillSecondaryBg: pillSecondaryBg ?? this.pillSecondaryBg,
       pillSecondaryFg: pillSecondaryFg ?? this.pillSecondaryFg,
+      inputFill: inputFill ?? this.inputFill,
+      inputBorder: inputBorder ?? this.inputBorder,
     );
   }
 
@@ -116,6 +128,8 @@ class BeeThemeTokens extends ThemeExtension<BeeThemeTokens> {
       pillPrimaryFg: Color.lerp(pillPrimaryFg, other.pillPrimaryFg, t)!,
       pillSecondaryBg: Color.lerp(pillSecondaryBg, other.pillSecondaryBg, t)!,
       pillSecondaryFg: Color.lerp(pillSecondaryFg, other.pillSecondaryFg, t)!,
+      inputFill: Color.lerp(inputFill, other.inputFill, t)!,
+      inputBorder: Color.lerp(inputBorder, other.inputBorder, t)!,
     );
   }
 }

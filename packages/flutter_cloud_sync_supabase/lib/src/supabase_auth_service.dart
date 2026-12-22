@@ -41,6 +41,17 @@ class SupabaseAuthService implements CloudAuthService {
   static const String mobileAuthRedirectUrl =
       'https://beetracker-api.vercel.app/api/auth/callback';
 
+  static const String mobileOAuthDeepLink = 'beetracker://auth-callback';
+
+  /// Launches Google OAuth via Supabase Auth and returns to [mobileOAuthDeepLink].
+  Future<bool> signInWithGoogle() {
+    return client.auth.signInWithOAuth(
+      s.OAuthProvider.google,
+      redirectTo: mobileOAuthDeepLink,
+      authScreenLaunchMode: s.LaunchMode.externalApplication,
+    );
+  }
+
   @override
   Future<CloudUser> signUpWithEmail({
     required String email,
