@@ -8,12 +8,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/app_env.dart';
 import '../../providers.dart';
-import '../../providers/auth_flow_provider.dart';
+import '../../providers/auth_state_machine.dart';
 import '../../providers/avatar_providers.dart';
 import '../../providers/feature_highlight_providers.dart';
 import '../../providers/font_scale_provider.dart';
 import '../../providers/security_providers.dart';
-import '../../services/cloud/account_isolation_service.dart';
 import '../../theme.dart';
 import '../cloud/cloud_sync_page.dart';
 import '../main/mine_page.dart';
@@ -84,18 +83,32 @@ class _AppearanceSettingsPageState
 
     setState(() => _busyAccountAction = true);
     try {
-      await AccountIsolationService.clearLocalUserData(
-        ref.read(databaseProvider),
-      );
-      ref.read(displayNameProvider.notifier).state = '';
-      ref.read(avatarRefreshProvider.notifier).state++;
-      ref.read(lastSyncedUserIdProvider.notifier).state = null;
-      final auth = await ref.read(authServiceProvider.future);
-      await auth.signOut();
-      try {
-        await Supabase.instance.client.auth.signOut();
-      } catch (_) {}
-      if (!mounted) return;
+      var outcome = await performOrderedSignOut(ref);
+      if (outcome == SignOutOutcome.hasUnsyncedChanges && mounted) {
+        final discard = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Unsynced Changes'),
+            content: const Text(
+              'Some changes could not be synced while offline. Log out anyway and discard unsynced changes?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Log out anyway'),
+              ),
+            ],
+          ),
+        );
+        if (discard == true && mounted) {
+          outcome = await performOrderedSignOut(ref, forceDiscardPending: true);
+        }
+      }
+      if (!mounted || outcome != SignOutOutcome.completed) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (e) {
       if (!mounted) return;
@@ -166,17 +179,7 @@ class _AppearanceSettingsPageState
         throw Exception(msg);
       }
 
-      await AccountIsolationService.clearLocalUserData(
-        ref.read(databaseProvider),
-      );
-      ref.read(displayNameProvider.notifier).state = '';
-      ref.read(avatarRefreshProvider.notifier).state++;
-      ref.read(lastSyncedUserIdProvider.notifier).state = null;
-      final auth = await ref.read(authServiceProvider.future);
-      await auth.signOut();
-      try {
-        await Supabase.instance.client.auth.signOut();
-      } catch (_) {}
+      await performOrderedSignOut(ref, forceDiscardPending: true);
 
       if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);

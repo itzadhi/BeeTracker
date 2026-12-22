@@ -2,7 +2,7 @@
   "version": 2,
   "regions": ["bom1"],
   "rewrites": [
-    { "source": "/", "destination": "/api/index" },
+    { "source": "/", "destination": "/api/status" },
     { "source": "/health", "destination": "/api/health" },
     { "source": "/status", "destination": "/api/status" }
   ],

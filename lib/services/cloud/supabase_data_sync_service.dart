@@ -64,21 +64,27 @@ class SupabaseDataSyncService {
     return row['id'].toString();
   }
 
-  Future<SupabaseSyncResult> syncAll() {
+  Future<SupabaseSyncResult> syncAll({bool Function()? isCancelled}) {
     final active = _inFlightSync;
     if (active != null) return active;
-    final future = _syncAllInternal().whenComplete(() {
+    final future = _syncAllInternal(isCancelled: isCancelled).whenComplete(() {
       _inFlightSync = null;
     });
     _inFlightSync = future;
     return future;
   }
 
-  Future<SupabaseSyncResult> _syncAllInternal() async {
+  Future<SupabaseSyncResult> _syncAllInternal({
+    bool Function()? isCancelled,
+  }) async {
+    if (isCancelled?.call() == true) {
+      throw StateError('Sync cancelled due to session change');
+    }
     final user = client.auth.currentUser;
     if (user == null) {
       throw StateError('Not signed in to Supabase');
     }
+    final expectedUserId = user.id;
 
     // 1. Pull remote state (paginated, no 1000-row truncation).
     final remoteLedgers = await _fetchAllPaged('ledgers');
@@ -88,6 +94,11 @@ class SupabaseDataSyncService {
       'transactions',
       orderBy: 'occurred_at',
     );
+
+    if (isCancelled?.call() == true ||
+        client.auth.currentUser?.id != expectedUserId) {
+      throw StateError('Sync aborted: session changed before applying');
+    }
 
     var pulledLedgers = 0;
     var pulledCategories = 0;

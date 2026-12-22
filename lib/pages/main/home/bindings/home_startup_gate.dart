@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../data/repositories/base_repository.dart';
 import '../../../../providers/auth_flow_provider.dart';
+import '../../../../providers/auth_state_machine.dart';
 import '../../../../providers/database_providers.dart';
 import '../../../../providers/home_startup_preview_provider.dart';
 import '../../../../providers/statistics_providers.dart';
@@ -68,29 +69,39 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
       if (runCloudSync) {
         if (mounted) setState(() => _syncing = true);
         final uid = _currentSupabaseUserId();
+        final machine = ref.read(authSessionMachineProvider.notifier);
+        final sid = ref.read(authSessionMachineProvider).sessionId;
+        machine.setSyncing(sid);
         if (uid != null) {
           try {
             final db = ref.read(databaseProvider);
             await AccountIsolationService.ensureIsolatedForUser(db, uid);
+            if (!machine.isSessionActive(sid)) return;
             final syncSvc = SupabaseDataSyncService(
               db: db,
               client: Supabase.instance.client,
             );
             final result = await syncSvc
-                .syncAll()
+                .syncAll(isCancelled: () => !machine.isSessionActive(sid))
                 .timeout(const Duration(seconds: 12));
+            if (!mounted || generation != _generation || !machine.isSessionActive(sid)) {
+              return;
+            }
             ref.read(lastSyncedUserIdProvider.notifier).state = uid;
             ref.read(lastSyncErrorProvider.notifier).state = null;
+            machine.setReady(sid);
             if (result.totalPulled > 0) {
               ref.read(syncGenerationProvider.notifier).state++;
               ref.read(ledgerListRefreshProvider.notifier).state++;
               ref.read(statsRefreshProvider.notifier).state++;
             }
           } catch (e, st) {
+            if (!mounted || !machine.isSessionActive(sid)) return;
             logger.error('HomeStartupGate', 'Initial cloud sync failed', e, st);
             ref.read(lastSyncErrorProvider.notifier).state =
                 'Could not sync latest cloud data. Showing local records.';
             ref.read(lastSyncedUserIdProvider.notifier).state = uid;
+            machine.setReady(sid);
           }
         }
         if (mounted) setState(() => _syncing = false);

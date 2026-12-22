@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../cloud/offline_sync_queue.dart';
 import '../../providers.dart';
+import '../../providers/auth_state_machine.dart';
 import '../../cloud/sync/sync_engine.dart';
 import '../attachment_service.dart';
 import '../system/logger_service.dart';
@@ -133,19 +134,29 @@ class PostProcessor {
       final refresh = ref.read(syncStatusRefreshProvider.notifier);
       final errNotifier = ref.read(syncErrorProvider.notifier);
       final countNotifier = ref.read(pendingSyncCountProvider.notifier);
+      final machine = ref.read(authSessionMachineProvider.notifier);
+      final sid = ref.read(authSessionMachineProvider).sessionId;
+      final uid = ref.read(authSessionMachineProvider).userId ??
+          ref.read(currentAuthUserProvider).valueOrNull?.id;
       OfflineSyncQueue.ensureConnectivityListener(
         onOnline: () => OfflineSyncQueue.flush(
+          userId: uid,
+          isCancelled: () => !machine.isSessionActive(sid),
           uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
           onCountChanged: (c) => countNotifier.state = c,
           onErrorChanged: (e) => errNotifier.state = e,
         ),
       );
       Future(() async {
+        if (!machine.isSessionActive(sid)) return;
         await OfflineSyncQueue.enqueue(
           ledgerId,
+          userId: uid,
           onCountChanged: (c) => countNotifier.state = c,
         );
         await OfflineSyncQueue.flush(
+          userId: uid,
+          isCancelled: () => !machine.isSessionActive(sid),
           uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
           onCountChanged: (c) => countNotifier.state = c,
           onErrorChanged: (e) => errNotifier.state = e,
@@ -177,12 +188,20 @@ class PostProcessor {
       final refresh = c.read(syncStatusRefreshProvider.notifier);
       final errNotifier = c.read(syncErrorProvider.notifier);
       final countNotifier = c.read(pendingSyncCountProvider.notifier);
+      final machine = c.read(authSessionMachineProvider.notifier);
+      final sid = c.read(authSessionMachineProvider).sessionId;
+      final uid = c.read(authSessionMachineProvider).userId ??
+          c.read(currentAuthUserProvider).valueOrNull?.id;
       Future(() async {
+        if (!machine.isSessionActive(sid)) return;
         await OfflineSyncQueue.enqueue(
           ledgerId,
+          userId: uid,
           onCountChanged: (count) => countNotifier.state = count,
         );
         await OfflineSyncQueue.flush(
+          userId: uid,
+          isCancelled: () => !machine.isSessionActive(sid),
           uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
           onCountChanged: (count) => countNotifier.state = count,
           onErrorChanged: (e) => errNotifier.state = e,
@@ -214,19 +233,29 @@ class PostProcessor {
       final refresh = ref.read(syncStatusRefreshProvider.notifier);
       final errNotifier = ref.read(syncErrorProvider.notifier);
       final countNotifier = ref.read(pendingSyncCountProvider.notifier);
+      final machine = ref.read(authSessionMachineProvider.notifier);
+      final sid = ref.read(authSessionMachineProvider).sessionId;
+      final uid = ref.read(authSessionMachineProvider).userId ??
+          ref.read(currentAuthUserProvider).valueOrNull?.id;
       OfflineSyncQueue.ensureConnectivityListener(
         onOnline: () => OfflineSyncQueue.flush(
+          userId: uid,
+          isCancelled: () => !machine.isSessionActive(sid),
           uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
           onCountChanged: (c) => countNotifier.state = c,
           onErrorChanged: (e) => errNotifier.state = e,
         ),
       );
       Future(() async {
+        if (!machine.isSessionActive(sid)) return;
         await OfflineSyncQueue.enqueue(
           ledgerId,
+          userId: uid,
           onCountChanged: (c) => countNotifier.state = c,
         );
         await OfflineSyncQueue.flush(
+          userId: uid,
+          isCancelled: () => !machine.isSessionActive(sid),
           uploadFn: (id) => sync.uploadCurrentLedger(ledgerId: id),
           onCountChanged: (c) => countNotifier.state = c,
           onErrorChanged: (e) => errNotifier.state = e,

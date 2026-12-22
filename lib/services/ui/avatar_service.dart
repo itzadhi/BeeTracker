@@ -7,9 +7,21 @@ import 'package:image_picker/image_picker.dart';
 
 /// 头像管理服务
 class AvatarService {
-  static const String _avatarPathKey = 'user_avatar_path';
+  static String? _activeUserId;
+
+  static void setActiveUser(String? userId) {
+    final clean = (userId ?? '').trim();
+    _activeUserId = clean.isEmpty ? null : clean;
+  }
+
+  static String get _avatarPathKey => _activeUserId == null
+      ? 'user_avatar_path'
+      : 'user_avatar_path_$_activeUserId';
+
   // 服务端的 avatar_version —— sync 时拿来和新拉到的 version 对比，相同就跳过下载。
-  static const String _avatarRemoteVersionKey = 'user_avatar_remote_version';
+  static String get _avatarRemoteVersionKey => _activeUserId == null
+      ? 'user_avatar_remote_version'
+      : 'user_avatar_remote_version_$_activeUserId';
 
   /// 获取用户头像路径
   ///
@@ -181,6 +193,25 @@ class AvatarService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_avatarPathKey);
     await prefs.remove(_avatarRemoteVersionKey);
+  }
+
+  /// Clears all cached avatar files and keys on logout/account switch.
+  static Future<void> clearAllCachedAvatars() async {
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final avatarDir = Directory(p.join(appDir.path, 'avatars'));
+      if (await avatarDir.exists()) {
+        await avatarDir.delete(recursive: true);
+      }
+    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in prefs.getKeys().toList()) {
+      if (k.startsWith('user_avatar_path') ||
+          k.startsWith('user_avatar_remote_version')) {
+        await prefs.remove(k);
+      }
+    }
+    _activeUserId = null;
   }
 
   /// 删除旧头像文件（内部方法）

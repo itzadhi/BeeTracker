@@ -8,6 +8,7 @@ import 'package:flutter_cloud_sync/flutter_cloud_sync.dart' hide SyncStatus;
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:beecount_business_ui/cloud_backup.dart';
 import '../../../../providers.dart';
+import '../../../../services/cloud/account_isolation_service.dart';
 import '../../../shared/dialogs/app_dialogs.dart' show AppDialog;
 import '../../../../l10n/app_localizations.dart';
 import '../../../../services/billing/post_processor.dart';
@@ -545,6 +546,11 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
           false;
 
       if (confirmed) {
+        final uid = container.read(currentAuthUserProvider).valueOrNull?.id;
+        await AccountIsolationService.clearLocalUserData(
+          container.read(databaseProvider),
+          previousUserId: uid,
+        );
         final authService = await container.read(authServiceProvider.future);
         await authService.signOut();
 

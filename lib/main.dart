@@ -24,6 +24,7 @@ import 'pages/main/home/bindings/home_startup_gate.dart';
 import 'pages/auth/welcome_page.dart';
 import 'pages/auth/app_lock_screen.dart';
 import 'providers/auth_flow_provider.dart';
+import 'providers/auth_state_machine.dart';
 import 'providers/security_providers.dart';
 import 'services/system/reminder_monitor_service.dart';
 import 'providers/credit_card_reminder_providers.dart';
@@ -456,6 +457,10 @@ class MainApp extends ConsumerWidget {
   // 根据初始化状态和欢迎页面状态决定显示哪个页面
   Widget _getHomePage(AppInitState initState, WidgetRef ref) {
     // Login must come first before onboarding or main app.
+    final authMachine = ref.watch(authSessionMachineProvider);
+    if (authMachine.phase == AuthPhase.signingOut) {
+      return const SplashPage();
+    }
     final authUser = ref.watch(currentAuthUserProvider);
     if (authUser.isLoading) return const SplashPage();
     if (authUser.valueOrNull == null) {
@@ -501,10 +506,20 @@ class MainApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Single source of truth: whenever auth transitions between signed-out and
-    // signed-in, return to the root route so pushed auth screens never block Home.
+    // signed-in, update the auth state machine and return to the root route so
+    // pushed auth screens never block Home.
     ref.listen<AsyncValue<dynamic>>(currentAuthUserProvider, (prev, next) {
       final wasAuthed = prev?.valueOrNull != null;
       final isAuthed = next.valueOrNull != null;
+      final nextUser = next.valueOrNull;
+      if (!next.isLoading) {
+        final machine = ref.read(authSessionMachineProvider.notifier);
+        if (nextUser != null) {
+          machine.onAuthenticated(userId: nextUser.id, email: nextUser.email);
+        } else {
+          machine.completeSignedOut();
+        }
+      }
       if (wasAuthed != isAuthed && !next.isLoading) {
         if (!isAuthed) {
           ref.read(lastSyncedUserIdProvider.notifier).state = null;

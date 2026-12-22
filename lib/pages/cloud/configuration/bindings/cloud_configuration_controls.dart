@@ -8,6 +8,7 @@ import 'package:flutter_cloud_sync/flutter_cloud_sync.dart' hide SyncStatus;
 import '../../../../cloud/cloud_version_policy.dart';
 import '../../../../providers/sync_providers.dart';
 import '../../../../providers/database_providers.dart';
+import '../../../../services/cloud/account_isolation_service.dart';
 import '../../../../services/system/logger_service.dart';
 import '../../../shared/dialogs/app_dialogs.dart';
 import 'package:beecount_ui/beecount_ui.dart';
@@ -1117,10 +1118,15 @@ class _CloudConfigurationControlsState
       if (active.type != CloudBackendType.icloud &&
           active.type != CloudBackendType.local) {
         try {
+          final uid = ref.read(currentAuthUserProvider).valueOrNull?.id;
+          await AccountIsolationService.clearLocalUserData(
+            ref.read(databaseProvider),
+            previousUserId: uid,
+          );
           final authService = await ref.read(authServiceProvider.future);
           await authService.signOut();
-        } catch (_) {
-          // 忽略登出错误
+        } catch (e) {
+          logger.warning('CloudSwitch', 'Sign out warning: $e');
         }
       }
 
