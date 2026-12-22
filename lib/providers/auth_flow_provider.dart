@@ -31,6 +31,8 @@ class AuthProfileStatus {
 
 String onboardingCompletedKey(String userId) => 'onboarding_completed_$userId';
 
+final lastSyncedUserIdProvider = StateProvider<String?>((ref) => null);
+
 s.SupabaseClient? _trySupabase() {
   try {
     return s.Supabase.instance.client;

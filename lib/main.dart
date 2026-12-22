@@ -506,6 +506,9 @@ class MainApp extends ConsumerWidget {
       final wasAuthed = prev?.valueOrNull != null;
       final isAuthed = next.valueOrNull != null;
       if (wasAuthed != isAuthed && !next.isLoading) {
+        if (!isAuthed) {
+          ref.read(lastSyncedUserIdProvider.notifier).state = null;
+        }
         WidgetsBinding.instance.addPostFrameCallback((_) {
           globalNavigatorKey.currentState?.popUntil((route) => route.isFirst);
         });

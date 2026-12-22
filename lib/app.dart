@@ -174,8 +174,10 @@ class _BeeAppState extends ConsumerState<BeeApp> with WidgetsBindingObserver {
         } else if (syncService is SyncEngine) {
           _triggerInitialCloudSync(syncService);
         }
-      } catch (e) {
-        // 静默失败,不影响 App 启动
+      } catch (e, st) {
+        logger.error('AppStart', 'Background ledger status refresh failed', e, st);
+        ref.read(sp.lastSyncErrorProvider.notifier).state =
+            'Background sync check failed: $e';
       }
     });
 

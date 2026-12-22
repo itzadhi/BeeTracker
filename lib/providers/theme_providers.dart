@@ -79,8 +79,8 @@ Future<void> _syncThemeModeToAccount(Ref ref, String value) async {
           'id': user.id,
           'theme_mode': value,
         });
-      } catch (_) {
-        // Optional if migration hasn't been applied to remote DB yet
+      } catch (e, st) {
+        logger.warning('theme_providers', 'profiles theme_mode upsert failed: $e', st);
       }
     }
   } catch (e) {
