@@ -18,7 +18,6 @@ import '../../services/attachment_export_import_service.dart';
 import '../../utils/currencies.dart';
 import '../../utils/file_picker_helper.dart';
 import '../shared/branding/bee_artwork.dart';
-import '../shared/selectors/currency_picker_sheet.dart';
 import '../settings/privacy_policy_page.dart';
 
 part 'welcome/bindings/welcome_actions.dart';

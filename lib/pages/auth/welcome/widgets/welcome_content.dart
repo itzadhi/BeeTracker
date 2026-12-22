@@ -15,20 +15,10 @@ mixin _WelcomeContent on ConsumerState<WelcomePage>, _WelcomeActions {
     final notifier = ref.read(languageProvider.notifier);
     final selected = ref.watch(languageProvider);
     const locales = [
-      null,
-      Locale('zh'),
-      Locale('zh', 'TW'),
       Locale('en'),
-      Locale('ko'),
-      Locale('ru'),
     ];
     const details = [
-      'System default',
-      'Chinese · Simplified',
-      'Chinese · Traditional',
-      'English',
-      'Korean',
-      'Russian',
+      'English (Default)',
     ];
     return _step(
         step: 0,
@@ -55,11 +45,16 @@ mixin _WelcomeContent on ConsumerState<WelcomePage>, _WelcomeActions {
   }
 
   Widget _currencyStep(AppLocalizations l) {
-    final common = ['INR', 'USD', 'EUR', 'HKD', 'JPY', 'KRW'];
-    if (!common.contains(_selectedCurrency)) common[5] = _selectedCurrency;
     final all = getCurrencies(context);
+    final availableCodes = all.map((c) => c.code).toList();
+    if (!availableCodes.contains(_selectedCurrency) && availableCodes.isNotEmpty) {
+      _selectedCurrency = availableCodes.first;
+    }
     Widget choice(String code) {
-      final currency = all.firstWhere((c) => c.code == code);
+      final currency = all.firstWhere(
+        (c) => c.code == code,
+        orElse: () => CurrencyInfo(code, getCurrencyName(code, context)),
+      );
       final symbol = getCurrencySymbol(code);
       return BeeOnboardingChoice(
           title: currency.name,
@@ -74,6 +69,14 @@ mixin _WelcomeContent on ConsumerState<WelcomePage>, _WelcomeActions {
           onTap: () => setState(() => _selectedCurrency = code));
     }
 
+    final selectedCurrencyInfo = all.firstWhere(
+      (c) => c.code == _selectedCurrency,
+      orElse: () => CurrencyInfo(
+        _selectedCurrency,
+        getCurrencyName(_selectedCurrency, context),
+      ),
+    );
+
     return _step(
         step: 1,
         title: l.ledgersCurrency,
@@ -81,32 +84,12 @@ mixin _WelcomeContent on ConsumerState<WelcomePage>, _WelcomeActions {
         options:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           BeeSurface(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
               child: Column(children: [
-                for (var i = 0; i < 3; i++) ...[
-                  IntrinsicHeight(
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                        Expanded(child: choice(common[i * 2])),
-                        const SizedBox(width: 6),
-                        Expanded(child: choice(common[i * 2 + 1])),
-                      ])),
-                  if (i < 2) const SizedBox(height: 6),
+                for (var i = 0; i < availableCodes.length; i++) ...[
+                  choice(availableCodes[i]),
+                  if (i < availableCodes.length - 1) const SizedBox(height: 6),
                 ],
-                const SizedBox(height: 6),
-                const Divider(height: 1),
-                BeeMenuRow(
-                    title: l.ledgersSelectCurrency,
-                    leading: const BeeLineIcon('Globe', size: 16),
-                    onTap: () async {
-                      final code = await showCurrencyPickerSheet(context,
-                          selected: _selectedCurrency,
-                          primaryColor: Theme.of(context).colorScheme.primary);
-                      if (code != null && mounted) {
-                        setState(() => _selectedCurrency = code);
-                      }
-                    }),
               ])),
           const SizedBox(height: 12),
           BeeSurface(
@@ -114,7 +97,7 @@ mixin _WelcomeContent on ConsumerState<WelcomePage>, _WelcomeActions {
               child: BeeCheckTile(
                   label: l.welcomeCreateDefaultLedger,
                   subtitle:
-                      '${all.firstWhere((c) => c.code == _selectedCurrency).name} · $_selectedCurrency',
+                      '${selectedCurrencyInfo.name} · $_selectedCurrency',
                   value: _createDefaultLedger,
                   onChanged: (v) => setState(() => _createDefaultLedger = v))),
         ]));
