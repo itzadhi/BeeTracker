@@ -384,76 +384,66 @@ class RefActionRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Stack(
-              alignment: Alignment.center,
+            child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 22,
-                  color: t.neck,
+                Expanded(
+                  child: Material(
+                    color: t.pillPrimaryBg,
+                    borderRadius: BorderRadius.circular(22),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: onExpense,
+                      child: SizedBox(
+                        height: 42,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.north_east_rounded,
+                                color: t.pillPrimaryFg, size: 17),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Expense',
+                              style: TextStyle(
+                                color: t.pillPrimaryFg,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Material(
-                        color: t.pillPrimaryBg,
-                        borderRadius: BorderRadius.circular(22),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(22),
-                          onTap: onExpense,
-                          child: SizedBox(
-                            height: 42,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.north_east_rounded,
-                                    color: t.pillPrimaryFg, size: 17),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Expense',
-                                  style: TextStyle(
-                                    color: t.pillPrimaryFg,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Material(
+                    color: t.pillSecondaryBg,
+                    borderRadius: BorderRadius.circular(22),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: onIncome,
+                      child: SizedBox(
+                        height: 42,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.south_west_rounded,
+                                color: t.pillSecondaryFg, size: 17),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Income',
+                              style: TextStyle(
+                                color: t.pillSecondaryFg,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Material(
-                        color: t.pillSecondaryBg,
-                        borderRadius: BorderRadius.circular(22),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(22),
-                          onTap: onIncome,
-                          child: SizedBox(
-                            height: 42,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.south_west_rounded,
-                                    color: t.pillSecondaryFg, size: 17),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Income',
-                                  style: TextStyle(
-                                    color: t.pillSecondaryFg,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -483,9 +473,11 @@ class DashedPlusCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: CustomPaint(
-        painter: _DashedRectPainter(color: t.border),
+        painter: _DashedRectPainter(
+          color: t.textSecondary.withValues(alpha: 0.4),
+        ),
         child: SizedBox(
-          width: 48,
+          width: 44,
           height: 172,
           child: Center(
             child: Icon(Icons.add_rounded, color: t.textPrimary, size: 22),
@@ -573,9 +565,9 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
     };
     final statusDesc = switch (hb.state) {
       HeartbeatState.healthy =>
-        'Live heartbeat active${hb.latencyMs != null ? ' · ${hb.latencyMs}ms' : ''} · Default cloud locked.',
-      HeartbeatState.checking => 'Checking live cloud heartbeat...',
-      HeartbeatState.offline => 'Cloud unreachable · Local SQLite active.',
+        'Live sync active${hb.latencyMs != null ? ' · ${hb.latencyMs}ms' : ''}\nDefault cloud locked',
+      HeartbeatState.checking => 'Checking cloud sync...',
+      HeartbeatState.offline => 'Offline · Local SQLite active',
     };
 
     return Material(
@@ -588,7 +580,7 @@ class _CloudSyncHeartbeatCardState extends State<CloudSyncHeartbeatCard>
         borderRadius: BorderRadius.circular(16),
         onTap: widget.onTap,
         child: Container(
-          width: 158,
+          width: 150,
           height: 172,
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -726,7 +718,7 @@ class BudgetProgressCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
-          width: 148,
+          width: 144,
           height: 172,
           padding: const EdgeInsets.all(14),
           child: Column(
