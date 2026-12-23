@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -154,28 +156,38 @@ class _TransactionEditorPageState extends ConsumerState<TransactionEditorPage> {
     }
 
     final userId = ref.read(authControllerProvider).userId;
-    final ledgers = ref.read(ledgersProvider).value ?? const [];
-    final ledgerId =
-        ref.read(selectedLedgerIdProvider) ?? ledgers.firstOrNull?.id;
-    if (userId == null || ledgerId == null) return;
+    if (userId == null) return;
 
     setState(() => _saving = true);
     try {
-      await ref
-          .read(financeRepositoryProvider)
-          .saveTransaction(
-            userId: userId,
-            ledgerId: ledgerId,
-            type: _type,
-            amount: InrFormat.toPaise(amount) / 100.0,
-            occurredAt: _occurredAt,
-            existingId: addAnother ? null : widget.transactionId,
-            categoryId: _type == TxType.transfer ? null : _categoryId,
-            accountId: _fromAccountId,
-            targetAccountId: _type == TxType.transfer ? _toAccountId : null,
-            note: _noteCtrl.text,
-          );
+      final repo = ref.read(financeRepositoryProvider);
+      var ledgerId =
+          ref.read(selectedLedgerIdProvider) ??
+          (ref.read(ledgersProvider).value ?? const []).firstOrNull?.id;
+      if (ledgerId == null) {
+        var ledgers = await repo.fetchLedgers(userId);
+        if (ledgers.isEmpty) {
+          await repo.createLedger(userId: userId, name: 'Personal');
+          ledgers = await repo.fetchLedgers(userId);
+        }
+        ledgerId = ledgers.first.id;
+        ref.invalidate(ledgersProvider);
+      }
+
+      await repo.saveTransaction(
+        userId: userId,
+        ledgerId: ledgerId,
+        type: _type,
+        amount: InrFormat.toPaise(amount) / 100.0,
+        occurredAt: _occurredAt,
+        existingId: addAnother ? null : widget.transactionId,
+        categoryId: _type == TxType.transfer ? null : _categoryId,
+        accountId: _fromAccountId,
+        targetAccountId: _type == TxType.transfer ? _toAccountId : null,
+        note: _noteCtrl.text,
+      );
       ref.invalidate(homeSummaryProvider);
+      unawaited(ref.read(authControllerProvider.notifier).runSync());
       if (!mounted) return;
       if (addAnother) {
         setState(() {

@@ -11,6 +11,7 @@ import '../../../core/theme/theme_controller.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../sync/data/sync_engine.dart';
 import '../../sync/domain/sync_state.dart';
+import '../../transactions/presentation/finance_providers.dart';
 import '../data/supabase_auth_gateway.dart';
 import '../domain/auth_gateway.dart';
 import '../domain/auth_state.dart';
@@ -47,6 +48,8 @@ class AuthController extends Notifier<AuthState> {
   StreamSubscription<AuthChangeEvent>? _authSub;
   StreamSubscription<List<ConnectivityResult>>? _connSub;
   String? _lastActiveUserId;
+  Future<void>? _inFlightHydrate;
+  String? _hydratingUserId;
 
   @override
   AuthState build() {
@@ -102,7 +105,21 @@ class AuthController extends Notifier<AuthState> {
     );
   }
 
-  Future<void> hydrateSession() async {
+  Future<void> hydrateSession() {
+    final uid = ref.read(authGatewayProvider).currentUserId;
+    if (uid != null && _inFlightHydrate != null && _hydratingUserId == uid) {
+      return _inFlightHydrate!;
+    }
+    _hydratingUserId = uid;
+    final future = _hydrateSessionInternal().whenComplete(() {
+      _inFlightHydrate = null;
+      _hydratingUserId = null;
+    });
+    _inFlightHydrate = future;
+    return future;
+  }
+
+  Future<void> _hydrateSessionInternal() async {
     final gateway = ref.read(authGatewayProvider);
     final userId = gateway.currentUserId;
     final email = gateway.currentUserEmail ?? '';
@@ -184,6 +201,12 @@ class AuthController extends Notifier<AuthState> {
       final pending = await engine.pendingQueueCount(userId);
       final latency = await engine.checkHeartbeatLatencyMs();
       if (!isSessionValid(epoch, userId)) return;
+
+      ref.invalidate(ledgersProvider);
+      ref.invalidate(categoriesProvider);
+      ref.invalidate(homeSummaryProvider);
+      ref.invalidate(budgetsProvider);
+      ref.invalidate(recurringProvider);
 
       syncCtrl.setStateDirect(
         SyncState(
@@ -293,6 +316,7 @@ class AuthController extends Notifier<AuthState> {
         onboardingCompleted: true,
       ),
     );
+    unawaited(runSync());
   }
 
   Future<void> updateThemeAndSync(ThemeMode mode) async {

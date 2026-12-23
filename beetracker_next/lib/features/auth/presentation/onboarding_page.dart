@@ -210,18 +210,23 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
       final userId = ref.read(authControllerProvider).userId;
       if (userId != null) {
-        final ledgers = await ref.read(ledgersProvider.future);
-        if (ledgers.isNotEmpty) {
-          await ref
-              .read(financeRepositoryProvider)
-              .createAccount(
-                userId: userId,
-                ledgerId: ledgers.first.id,
-                name: accountName,
-                type: 'cash',
-                openingBalance: opening,
-              );
+        final repo = ref.read(financeRepositoryProvider);
+        var ledgers = await repo.fetchLedgers(userId);
+        if (ledgers.isEmpty) {
+          await repo.createLedger(userId: userId, name: 'Personal');
+          ledgers = await repo.fetchLedgers(userId);
         }
+        if (ledgers.isNotEmpty) {
+          await repo.createAccount(
+            userId: userId,
+            ledgerId: ledgers.first.id,
+            name: accountName,
+            type: 'cash',
+            openingBalance: opening,
+          );
+        }
+        ref.invalidate(ledgersProvider);
+        ref.invalidate(homeSummaryProvider);
       }
 
       await _clearDraft();
