@@ -50,6 +50,18 @@ class HomePage extends ConsumerWidget {
                         onAlertsTap: () => context.push('/recurring'),
                         onMenuTap: () => _openMenuSheet(context),
                       ),
+                      if (syncState.status == SyncStatus.error ||
+                          syncState.status == SyncStatus.offline) ...[
+                        const SizedBox(height: 12),
+                        _ErrorCard(
+                          message:
+                              syncState.errorMessage ??
+                              'Cloud sync needs attention.',
+                          onRetry: () => ref
+                              .read(authControllerProvider.notifier)
+                              .runSync(),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       summaryAsync.when(
                         data: (summary) => _SummaryCard(
@@ -687,9 +699,16 @@ class _CarouselSection extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     syncState.errorMessage ??
-                        (syncState.heartbeatLatencyMs != null
-                            ? 'Live heartbeat · ${syncState.heartbeatLatencyMs} ms'
-                            : 'Tap to sync now'),
+                        switch (syncState.status) {
+                          SyncStatus.syncing => 'Syncing your records...',
+                          SyncStatus.synced =>
+                            syncState.heartbeatLatencyMs != null
+                                ? 'Synced · ${syncState.heartbeatLatencyMs} ms'
+                                : 'All changes synced',
+                          SyncStatus.offline => 'Offline · Saved locally',
+                          SyncStatus.error => 'Sync failed · Tap to retry',
+                          SyncStatus.idle => 'Tap to sync now',
+                        },
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: colors.textSecondary, fontSize: 12),
@@ -698,7 +717,10 @@ class _CarouselSection extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        'Sync ',
+                        syncState.status == SyncStatus.error ||
+                                syncState.status == SyncStatus.offline
+                            ? 'Retry '
+                            : 'Sync ',
                         style: TextStyle(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w600,
@@ -708,7 +730,9 @@ class _CarouselSection extends StatelessWidget {
                       Text(
                         'Now',
                         style: TextStyle(
-                          color: colors.accentGreen,
+                          color: syncState.status == SyncStatus.error
+                              ? colors.danger
+                              : colors.accentGreen,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),

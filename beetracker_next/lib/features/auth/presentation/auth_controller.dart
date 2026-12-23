@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
@@ -44,12 +45,14 @@ final class SyncController extends Notifier<SyncState> {
 /// Single source of truth for authentication, user isolation, and sync.
 class AuthController extends Notifier<AuthState> {
   StreamSubscription<AuthChangeEvent>? _authSub;
+  StreamSubscription<List<ConnectivityResult>>? _connSub;
   String? _lastActiveUserId;
 
   @override
   AuthState build() {
     ref.onDispose(() {
       unawaited(_authSub?.cancel());
+      unawaited(_connSub?.cancel());
     });
 
     final gateway = ref.watch(authGatewayProvider);
@@ -143,6 +146,14 @@ class AuthController extends Notifier<AuthState> {
       await runSync();
       if (state.sessionEpoch != epoch) return;
 
+      await _connSub?.cancel();
+      _connSub = Connectivity().onConnectivityChanged.listen((results) {
+        final online = results.any((r) => r != ConnectivityResult.none);
+        if (online && isSessionValid(epoch, userId)) {
+          unawaited(runSync());
+        }
+      });
+
       state = state.copyWith(phase: AuthPhase.ready);
     } catch (e) {
       AppLogger.error('Auth', 'Session hydration failed', e);
@@ -186,12 +197,15 @@ class AuthController extends Notifier<AuthState> {
     } catch (e) {
       AppLogger.warning('Sync', 'Sync failed: $e');
       if (!isSessionValid(epoch, userId)) return;
+      final isOffline = SyncEngine.isOfflineError(e);
       syncCtrl.setStateDirect(
         ref
             .read(syncStateProvider)
             .copyWith(
-              status: SyncStatus.error,
-              errorMessage: 'Sync failed. Changes are saved locally.',
+              status: isOffline ? SyncStatus.offline : SyncStatus.error,
+              errorMessage: isOffline
+                  ? 'Offline. Saved locally; tap Retry when online.'
+                  : 'Sync failed. Saved locally; tap Retry.',
             ),
       );
     }
@@ -301,6 +315,8 @@ class AuthController extends Notifier<AuthState> {
   Future<void> signOut({bool forceDiscardPending = false}) async {
     final prevUserId = state.userId;
     final nextEpoch = state.sessionEpoch + 1;
+    unawaited(_connSub?.cancel());
+    _connSub = null;
     state = AuthState(
       phase: AuthPhase.signingOut,
       sessionEpoch: nextEpoch,

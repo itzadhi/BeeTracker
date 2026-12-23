@@ -244,6 +244,7 @@ final class FinanceRepository {
       'note': localRow['note'],
       'occurred_at': occurredIso,
       'is_deleted': false,
+      'sync_id': id,
       'updated_at': nowIso,
     };
 
@@ -337,6 +338,7 @@ final class FinanceRepository {
           'currency': 'INR',
           'is_shared': false,
           'is_deleted': false,
+          'sync_id': id,
           'created_at': nowIso,
           'updated_at': nowIso,
         }),
