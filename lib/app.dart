@@ -171,15 +171,18 @@ class _BeeAppState extends ConsumerState<BeeApp> with WidgetsBindingObserver {
     // 操作),只换了 trigger 时机。
     Future.microtask(() async {
       try {
+        if (!mounted) return;
         final syncService = ref.read(syncServiceProvider);
         if (syncService is TransactionsSyncManager) {
           await syncService.refreshAllLedgersStatus();
+          if (!mounted) return;
           ref.read(ledgerListRefreshProvider.notifier).state++;
         } else if (syncService is SyncEngine) {
           _triggerInitialCloudSync(syncService);
         }
       } catch (e, st) {
         logger.error('AppStart', 'Background ledger status refresh failed', e, st);
+        if (!mounted) return;
         ref.read(sp.lastSyncErrorProvider.notifier).state =
             'Background sync check failed: $e';
       }

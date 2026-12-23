@@ -80,11 +80,15 @@ class SupabaseDataSyncService {
     if (isCancelled?.call() == true) {
       throw StateError('Sync cancelled due to session change');
     }
+    final session = client.auth.currentSession;
     final user = client.auth.currentUser;
-    if (user == null) {
+    if (session == null || user == null) {
       throw StateError('Not signed in to Supabase');
     }
-    final expectedUserId = user.id;
+    if (session.isExpired) {
+      await client.auth.refreshSession();
+    }
+    final expectedUserId = client.auth.currentUser?.id ?? user.id;
 
     // 1. Pull remote state (paginated, no 1000-row truncation).
     final remoteLedgers = await _fetchAllPaged('ledgers');
@@ -368,6 +372,11 @@ class SupabaseDataSyncService {
     });
 
     // 2. Push any local-only records that don't yet exist on the server.
+    if (isCancelled?.call() == true ||
+        client.auth.currentSession == null ||
+        client.auth.currentUser?.id != expectedUserId) {
+      throw StateError('Sync aborted: session changed before push');
+    }
     final pushedTransactions = await _pushMissingLocalRecords(
       userId: user.id,
       remoteLedgers: remoteLedgers,

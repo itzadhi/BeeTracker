@@ -1,3 +1,9 @@
+import {
+  edgeJson,
+  edgeMethodNotAllowed,
+  edgeOptions,
+} from '../../lib/http';
+
 export const config = {
   runtime: 'edge',
 };
@@ -5,24 +11,30 @@ export const config = {
 const PING_TIMEOUT_MS = 4_000;
 
 export default async function handler(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') {
+    return edgeOptions('GET, HEAD, OPTIONS');
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    return Response.json({ error: 'Method not allowed' }, { status: 405 });
+    return edgeMethodNotAllowed('GET, HEAD, OPTIONS');
   }
 
   const cronSecret = process.env.CRON_SECRET ?? '';
   if (cronSecret) {
     const authHeader = req.headers.get('authorization') ?? '';
     if (authHeader !== `Bearer ${cronSecret}`) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      return edgeJson({ error: 'Unauthorized' }, 401, {
+        'Cache-Control': 'no-store',
+      });
     }
   }
 
   const supabaseUrl = (process.env.SUPABASE_URL ?? '').replace(/\/+$/, '');
   const anonKey = process.env.SUPABASE_ANON_KEY ?? '';
   if (!supabaseUrl || !anonKey) {
-    return Response.json(
+    return edgeJson(
       { ok: false, status: 'down', checkedAt: new Date().toISOString() },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      503,
+      { 'Cache-Control': 'no-store' },
     );
   }
 
@@ -46,27 +58,26 @@ export default async function handler(req: Request): Promise<Response> {
     ]);
 
     const ok = dbRes.status < 500 && authRes.status < 500;
-    return Response.json(
+    return edgeJson(
       {
         ok,
         status: ok ? 'operational' : 'degraded',
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString(),
       },
-      {
-        status: ok ? 200 : 503,
-        headers: { 'Cache-Control': 'no-store' },
-      },
+      ok ? 200 : 503,
+      { 'Cache-Control': 'no-store' },
     );
   } catch {
-    return Response.json(
+    return edgeJson(
       {
         ok: false,
         status: 'down',
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString(),
       },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      503,
+      { 'Cache-Control': 'no-store' },
     );
   } finally {
     clearTimeout(timer);

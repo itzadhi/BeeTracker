@@ -192,6 +192,10 @@ class AppLinkService {
   /// AppIntents 事件订阅
   StreamSubscription<dynamic>? _appIntentSubscription;
 
+  /// Track handled PKCE auth codes so concurrent AppLinks listeners don't
+  /// exchange the single-use code twice and trigger 404 flow_state_not_found.
+  static final Set<String> _handledAuthCodes = <String>{};
+
   /// 导航回调，由外部设置
   void Function(AppLinkAction action, {AddTransactionParams? params})? onNavigate;
 
@@ -368,6 +372,23 @@ class AppLinkService {
           if (errorDesc != null && errorDesc.isNotEmpty) {
             logger.warning('AppLink', 'Auth callback error param: $errorDesc');
             return AppLinkResult.failure(errorDesc);
+          }
+
+          final code = uri.queryParameters['code'];
+          if (code != null && code.isNotEmpty) {
+            if (_handledAuthCodes.contains(code)) {
+              onNavigate?.call(AppLinkAction.authCallback);
+              return AppLinkResult.success(message: 'Signed in');
+            }
+            _handledAuthCodes.add(code);
+          }
+
+          if (auth.currentSession == null) {
+            // Give supabase_flutter's internal AppLinks listener a short window
+            // to exchange the single-use PKCE code before we attempt it.
+            for (var i = 0; i < 6 && auth.currentSession == null; i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 80));
+            }
           }
 
           if (auth.currentSession == null) {

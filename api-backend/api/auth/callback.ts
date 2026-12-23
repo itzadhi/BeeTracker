@@ -1,13 +1,39 @@
+import {
+  BASE_SECURITY_HEADERS,
+  edgeJson,
+  edgeMethodNotAllowed,
+  edgeOptions,
+} from '../../lib/http';
+
 export const config = {
   runtime: 'edge',
 };
 
-export default function handler(req: Request): Response {
-  const url = new URL(req.url);
-  const queryPart = url.search || '';
-  const deepLinkBase = 'beetracker://auth-callback';
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
 
-  const html = `<!DOCTYPE html>
+export default function handler(req: Request): Response {
+  if (req.method === 'OPTIONS') {
+    return edgeOptions('GET, OPTIONS');
+  }
+  if (req.method !== 'GET') {
+    return edgeMethodNotAllowed('GET, OPTIONS');
+  }
+
+  try {
+    const url = new URL(req.url);
+    const queryPart = url.search || '';
+    const deepLinkBase = 'beetracker://auth-callback';
+    const rawTarget = `${deepLinkBase}${queryPart}`;
+    const safeHref = escapeHtmlAttr(rawTarget);
+    const safeJsTarget = JSON.stringify(rawTarget).replaceAll('<', '\\u003c');
+
+    const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -35,12 +61,12 @@ export default function handler(req: Request): Response {
   <div class="card">
     <h1>BeeTracker Verified</h1>
     <p>Opening BeeTracker on your device. If the app does not open automatically, tap the button below.</p>
-    <a id="openBtn" class="btn" href="${deepLinkBase}${queryPart}">Open BeeTracker</a>
+    <a id="openBtn" class="btn" href="${safeHref}">Open BeeTracker</a>
   </div>
   <script>
     (function () {
       var hash = window.location.hash || '';
-      var target = ${JSON.stringify(deepLinkBase + queryPart)} + hash;
+      var target = ${safeJsTarget} + hash;
       document.getElementById('openBtn').setAttribute('href', target);
       window.location.replace(target);
     })();
@@ -48,11 +74,15 @@ export default function handler(req: Request): Response {
 </body>
 </html>`;
 
-  return new Response(html, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
-  });
+    return new Response(html, {
+      status: 200,
+      headers: {
+        ...BASE_SECURITY_HEADERS,
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch {
+    return edgeJson({ error: 'Internal server error' }, 500);
+  }
 }

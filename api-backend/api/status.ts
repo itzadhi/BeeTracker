@@ -1,3 +1,10 @@
+import {
+  BASE_SECURITY_HEADERS,
+  edgeJson,
+  edgeMethodNotAllowed,
+  edgeOptions,
+} from '../lib/http';
+
 export const config = {
   runtime: 'edge',
 };
@@ -349,38 +356,47 @@ function renderHtml(initial: StatusPayload): string {
 }
 
 export default async function handler(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') {
+    return edgeOptions('GET, HEAD, OPTIONS');
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    return Response.json({ error: 'Method not allowed' }, { status: 405 });
+    return edgeMethodNotAllowed('GET, HEAD, OPTIONS');
   }
 
-  const rl = isRateLimited(getClientKey(req));
-  if (rl.limited) {
-    return Response.json(
-      { error: 'Too many requests' },
-      {
-        status: 429,
-        headers: {
+  try {
+    const rl = isRateLimited(getClientKey(req));
+    if (rl.limited) {
+      return edgeJson(
+        { error: 'Too many requests' },
+        429,
+        {
           'Retry-After': String(rl.retryAfterSec),
           'Cache-Control': 'no-store',
         },
-      },
-    );
-  }
+      );
+    }
 
-  const payload = await runChecks();
-  const url = new URL(req.url);
-  if (url.searchParams.get('format') === 'json') {
-    return Response.json(payload, {
+    const payload = await runChecks();
+    const url = new URL(req.url);
+    if (url.searchParams.get('format') === 'json') {
+      return edgeJson(
+        payload,
+        payload.overall === 'down' ? 503 : 200,
+        { 'Cache-Control': 'no-store' },
+      );
+    }
+
+    return new Response(renderHtml(payload), {
       status: payload.overall === 'down' ? 503 : 200,
-      headers: { 'Cache-Control': 'no-store' },
+      headers: {
+        ...BASE_SECURITY_HEADERS,
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch {
+    return edgeJson({ error: 'Internal server error' }, 500, {
+      'Cache-Control': 'no-store',
     });
   }
-
-  return new Response(renderHtml(payload), {
-    status: payload.overall === 'down' ? 503 : 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
-  });
 }
