@@ -60,15 +60,15 @@ dependencies:
   qr_flutter: ^4.1.0
   gal: ^2.3.0
   archive: ^3.6.1
-  # 打赏(IAP)只在 iOS 提供,Android 从不显示入口(见 mine_page.dart / donation_service.dart)。
-  # 这里故意不依赖 `in_app_purchase` 联合插件:它会把 in_app_purchase_android
-  # 一并打进 AAB,从而带入 com.android.billingclient。Google Play 要求结算库
-  # >= 8.0.0(2026-11-01 截止),而官方插件升到 billing 8 的版本
-  # (in_app_purchase_android 0.5.0)要求 Flutter >= 3.38 / Dart ^3.10,
-  # 远超本项目锁定的 Flutter 3.27.3。既然 Android 根本不用结算,索性只依赖
-  # iOS 专属实现,让 AAB 里彻底不含结算库 —— 该策略要求随之不适用。
-  # ⚠️ 若将来要在 Android 上做内购(如付费皮肤),需改回 `in_app_purchase`
-  #    联合插件,并同步升级 Flutter 以获得 billing 8+ 的实现。
+  # Tipping (IAP) is provided only on iOS, Android never shows an entry point (see mine_page.dart / donation_service.dart).
+  # We deliberately do not depend on the `in_app_purchase` federated plugin here: it would pull in_app_purchase_android
+  # into the AAB, thereby bringing in com.android.billingclient. Google Play requires the billing library
+  # >= 8.0.0 (deadline 2026-11-01), while the official plugin version upgraded to billing 8
+  # (in_app_purchase_android 0.5.0) requires Flutter >= 3.38 / Dart ^3.10,
+  # far exceeding the Flutter 3.27.3 locked by this project. Since Android doesn't need billing at all, we simply depend on
+  # the iOS-exclusive implementation, leaving the billing library completely out of the AAB — this strategy requirement is consequently not applicable.
+  # ⚠️ If in-app purchases (such as paid skins) are to be implemented on Android in the future, we need to switch back to the `in_app_purchase`
+  #    federated plugin and upgrade Flutter simultaneously to obtain the billing 8+ implementation.
   flutter_ai_kit:
     path: packages/flutter_ai_kit
   flutter_ai_kit_zhipu:
@@ -109,6 +109,8 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   # Testing framework enhancements
   mocktail: ^1.0.4
+  characters: ^1.4.0
+  path_provider_platform_interface: ^2.1.2
   integration_test:
     sdk: flutter
 

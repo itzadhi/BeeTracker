@@ -5,14 +5,12 @@ import 'package:beetracker/pages/auth/login_page.dart';
 import 'package:beetracker/pages/auth/signup_onboarding_page.dart';
 import 'package:beetracker/pages/auth/splash_page.dart';
 import 'package:beetracker/providers/auth_flow_provider.dart';
-import 'package:beetracker/providers/database_providers.dart';
 import 'package:beetracker/providers/sync_providers.dart';
 import 'package:beetracker/providers/ui_state_providers.dart';
 import 'package:beetracker/services/platform/app_link_service.dart';
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

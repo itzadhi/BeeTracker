@@ -7,11 +7,8 @@ import 'package:beetracker/pages/settings/appearance_settings_page.dart';
 import 'package:beetracker/pages/settings/language_settings_page.dart';
 import 'package:beetracker/pages/settings/font_settings_page.dart';
 import 'package:beetracker/pages/settings/personalize_page.dart';
-import 'package:beetracker/pages/settings/header_skin_page.dart';
 import 'package:beetracker/pages/settings/widget_management_page.dart';
 import 'package:beetracker/pages/settings/app_lock_settings_page.dart';
-import 'package:beetracker/pages/currency/exchange_rate_page.dart';
-import 'package:beetracker/dev/component_gallery/bindings/note_history_preview.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:drift/native.dart';
@@ -209,9 +206,7 @@ void main() {
     final s = l(t);
     final routes = <String, Type>{
       s.personalizeTitle: PersonalizePage,
-      s.headerSkinTitle: HeaderSkinPage,
       s.mineDisplayScale: FontSettingsPage,
-      s.exchangeRatePageTitle: ExchangeRatePage,
       s.mineLanguageSettings: LanguageSettingsPage,
       s.widgetManagement: WidgetManagementPage,
       s.appLockTitle: AppLockSettingsPage
@@ -227,33 +222,6 @@ void main() {
       expect(find.byType(AppearanceSettingsPage), findsOneWidget);
     }
     expect(await db.customSelect('SELECT * FROM ledgers').get(), hasLength(1));
-    expect(t.takeException(), isNull);
-  });
-  testWidgets('真实只读预览与生产配置共享偏好，关闭后更新', (t) async {
-    await mount(t,
-        child: const Scaffold(
-            body: SingleChildScrollView(child: LiveNoteHistoryPreview())));
-    expect(find.byType(TextFormField), findsOneWidget);
-    expect(t.widget<TextFormField>(find.byType(TextFormField)).enabled, false);
-    await t.tap(find.text('打开真实显示与外观设置'));
-    await t.pumpAndSettle();
-    final s = l(t);
-    await reveal(t, s.appearanceNoteHistory);
-    await t.tap(find.text(s.appearanceNoteHistory));
-    await t.pumpAndSettle();
-    await t.ensureVisible(find.text(s.appearanceNoteHistorySortRecent));
-    await t.pumpAndSettle();
-    await t.tap(find.text(s.appearanceNoteHistorySortRecent));
-    await t.pumpAndSettle();
-    await t.ensureVisible(find.byType(TextFormField));
-    await t.enterText(find.byType(TextFormField), '37');
-    await t.pumpAndSettle();
-    await t.tap(find.byType(CloseButton));
-    await t.pumpAndSettle();
-    await t.tap(find.byType(BackButton));
-    await t.pumpAndSettle();
-    expect(container.read(noteHistorySortProvider), NoteHistorySort.recent);
-    expect(find.widgetWithText(TextFormField, '37'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

@@ -5,30 +5,30 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/db.dart';
 import 'widgets/attachment_viewer.dart';
 
-/// 附件图片预览页面
-/// 支持左右滑动查看多张图片，支持手势缩放
-/// 支持添加和删除图片
+/// Attachment image preview page
+/// Supports swiping left and right to view multiple images, and gesture zooming
+/// Supports adding and deleting images
 class AttachmentPreviewPage extends StatelessWidget {
-  /// 附件列表（当直接传入时使用）
+  /// Attachment list (used when passed directly)
   final List<TransactionAttachment>? attachments;
 
-  /// 交易ID（用于从数据库加载附件或保存新附件）
+  /// Transaction ID (used to load attachments from database or save new attachments)
   final int? transactionId;
 
-  /// 初始显示的索引
+  /// Initial display index
   final int initialIndex;
 
-  /// 是否允许删除
+  /// Whether deletion is allowed
   final bool allowDelete;
 
-  /// 是否允许添加
+  /// Whether adding is allowed
   final bool allowAdd;
 
-  /// 待上传的文件列表（新建模式）
+  /// List of files pending upload (new mode)
   final List<File>? pendingFiles;
   final ValueChanged<List<File>>? onPendingFilesChanged;
 
-  /// 使用附件列表构造
+  /// Constructor using attachment list
   const AttachmentPreviewPage({
     super.key,
     required List<TransactionAttachment> this.attachments,
@@ -40,7 +40,7 @@ class AttachmentPreviewPage extends StatelessWidget {
     this.transactionId,
   });
 
-  /// 使用交易ID构造（延迟加载附件）
+  /// Constructor using transaction ID (lazy loads attachments)
   const AttachmentPreviewPage.fromTransaction({
     super.key,
     required int this.transactionId,

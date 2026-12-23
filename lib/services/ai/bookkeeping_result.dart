@@ -1,26 +1,26 @@
 import '../../ai/core/bill_info.dart';
 
-/// AI 记账应用层 · 统一结果。
+/// AI Bookkeeping Application Layer - Unified Result.
 ///
-/// 不论单笔还是多笔,5 个调用渠道(chat / image / voice / auto-screenshot /
-/// auto-text)的 [AiBookkeeper] 出口都返回这个结构。渠道层只需检查
-/// [success] / [isMulti] 然后展示对应 UI(toast / 通知 / 卡片)。
+/// Whether single or multiple, the [AiBookkeeper] outputs for all 5 invocation channels (chat / image / voice / auto-screenshot /
+/// auto-text) return this structure. Channel layers only need to check
+/// [success] / [isMulti] and then display the corresponding UI (toast / notification / card).
 class BookkeepingResult {
-  /// 实际保存成功的账单(已附上正确的 ledgerId / 校正后的 category / account)
+  /// Bills successfully saved (with correct ledgerId / corrected category / account attached)
   final List<BillInfo> savedBills;
 
-  /// 与 [savedBills] 一一对应的交易 ID
+  /// Transaction IDs in 1-to-1 correspondence with [savedBills]
   final List<int> transactionIds;
 
-  /// 因创建失败被跳过的笔数(amount 已校验,失败原因通常是 DB 异常)
+  /// Number of entries skipped due to creation failure (amount already validated, failure reason usually DB exception)
   final int failedCount;
 
-  /// 本次入库里「拿不到汇率、按 1:1 暂记」的外币币种(去重、已排序)。
+  /// Foreign currencies in this storage batch that "could not get exchange rate, temporarily recorded at 1:1" (deduplicated, sorted).
   ///
-  /// 多币种降级路径(.docs/multi-currency-ai A5):自动通道无人值守,缺汇率
-  /// 不能阻断,只能先落 `nativeAmount = amount` 再靠统计页 L11 横幅补折算。
-  /// 有 UI 的渠道(对话/语音/选图)据此在结果上补一行提示;自动截图/通知
-  /// 渠道忽略它,只打日志。
+  /// Multi-currency fallback path (.docs/multi-currency-ai A5): automatic channels are unattended, missing exchange rates
+  /// cannot block, so they must first record `nativeAmount = amount` and rely on the stats page L11 banner for supplementary conversion.
+  /// Channels with UI (chat/voice/image selection) add a prompt line based on this; auto-screenshot/notification
+  /// channels ignore it and only log.
   final List<String> unconvertedCurrencies;
 
   const BookkeepingResult({
@@ -30,26 +30,26 @@ class BookkeepingResult {
     this.unconvertedCurrencies = const [],
   });
 
-  /// 至少有一笔成功入库
+  /// At least one entry successfully stored
   bool get success => transactionIds.isNotEmpty;
 
-  /// 多笔
+  /// Multiple entries
   bool get isMulti => transactionIds.length > 1;
 
-  /// 入库总笔数
+  /// Total number of stored entries
   int get savedCount => transactionIds.length;
 
-  /// 全部账单的金额绝对值之和(用于通知/toast 汇总)
+  /// Sum of absolute amounts of all bills (for notification/toast summary)
   double get totalAbsAmount =>
       savedBills.fold(0.0, (s, b) => s + (b.amount?.abs() ?? 0));
 
-  /// 首笔账单(用于单笔场景展示)
+  /// First bill (for single-entry scenario display)
   BillInfo? get firstBill => savedBills.isEmpty ? null : savedBills.first;
 
-  /// 首笔交易 ID
+  /// First transaction ID
   int? get firstTransactionId =>
       transactionIds.isEmpty ? null : transactionIds.first;
 
-  /// 失败结果工厂
+  /// Failure result factory
   static const BookkeepingResult empty = BookkeepingResult();
 }

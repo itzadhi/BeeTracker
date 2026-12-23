@@ -2,38 +2,38 @@ import '../../data/repositories/base_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../system/logger_service.dart';
 
-/// 预设标签服务
-/// 用于生成系统默认标签
+/// Preset tag service
+/// Used to generate system default tags
 class TagSeedService {
-  /// 预设标签颜色列表
+  /// Preset tag color list
   static const List<String> _defaultColors = [
-    '#FF5722', // 深橙
-    '#E91E63', // 粉红
-    '#9C27B0', // 紫色
-    '#673AB7', // 深紫
-    '#3F51B5', // 靛蓝
-    '#2196F3', // 蓝色
-    '#03A9F4', // 浅蓝
-    '#00BCD4', // 青色
-    '#009688', // 蓝绿
-    '#4CAF50', // 绿色
-    '#8BC34A', // 浅绿
-    '#CDDC39', // 酸橙
-    '#FFC107', // 琥珀
-    '#FF9800', // 橙色
-    '#795548', // 棕色
-    '#607D8B', // 蓝灰
-    '#F44336', // 红色
-    '#00E676', // 亮绿
-    '#FF4081', // 粉红强调
-    '#536DFE', // 靛蓝强调
+    '#FF5722', // Deep Orange
+    '#E91E63', // Pink
+    '#9C27B0', // Purple
+    '#673AB7', // Deep Purple
+    '#3F51B5', // Indigo
+    '#2196F3', // Blue
+    '#03A9F4', // Light Blue
+    '#00BCD4', // Cyan
+    '#009688', // Teal
+    '#4CAF50', // Green
+    '#8BC34A', // Light Green
+    '#CDDC39', // Lime
+    '#FFC107', // Amber
+    '#FF9800', // Orange
+    '#795548', // Brown
+    '#607D8B', // Blue Grey
+    '#F44336', // Red
+    '#00E676', // Bright Green
+    '#FF4081', // Pink Accent
+    '#536DFE', // Indigo Accent
   ];
 
-  /// 获取预设标签定义
-  /// 返回标签列表，包含名称和颜色
+  /// Get preset tag definitions
+  /// Returns a list of tags with name and color
   static List<({String name, String? color})> getDefaultTags(AppLocalizations l10n) {
     return [
-      // 常用商家类
+      // Common Merchants
       (name: l10n.tagDefaultMeituan, color: '#FF5722'),
       (name: l10n.tagDefaultEleme, color: '#2196F3'),
       (name: l10n.tagDefaultTaobao, color: '#FF9800'),
@@ -47,19 +47,19 @@ class TagSeedService {
       (name: l10n.tagDefaultSams, color: '#3F51B5'),
       (name: l10n.tagDefaultCostco, color: '#673AB7'),
 
-      // 场景类
+      // Scenarios
       (name: l10n.tagDefaultBusinessTrip, color: '#607D8B'),
       (name: l10n.tagDefaultTravel, color: '#00E676'),
       (name: l10n.tagDefaultDining, color: '#FF4081'),
       (name: l10n.tagDefaultOnlineShopping, color: '#536DFE'),
       (name: l10n.tagDefaultDaily, color: '#8BC34A'),
 
-      // 其他
+      // Others
       (name: l10n.tagDefaultReimbursement, color: '#9C27B0'),
       (name: l10n.tagDefaultRefundable, color: '#CDDC39'),
       (name: l10n.tagDefaultRefunded, color: '#4CAF50'),
 
-      // 记账方式
+      // Billing Methods
       (name: l10n.tagDefaultVoiceBilling, color: '#FF9800'),
       (name: l10n.tagDefaultImageBilling, color: '#4CAF50'),
       (name: l10n.tagDefaultCameraBilling, color: '#2196F3'),
@@ -67,18 +67,18 @@ class TagSeedService {
     ];
   }
 
-  /// 生成默认标签
-  /// 如果标签已存在（同名），则跳过
-  /// 返回新创建的标签数量
+  /// Generate default tags
+  /// Skip if a tag with the same name already exists
+  /// Returns the number of newly created tags
   ///
-  /// 走 `repo.createTag` 而不是直接 `db.into(db.tags).insert` —— 确保每个新
-  /// 建标签都被 ChangeTracker 记进 sync_changes 日志。否则这批种子标签永远
-  /// 不会被 push 到云端,web / 其他设备看不到(之前就是这个 bug)。
+  /// Uses `repo.createTag` instead of direct `db.into(db.tags).insert` to ensure every newly
+  /// created tag is recorded by ChangeTracker in the sync_changes log. Otherwise, these seed tags
+  /// would never be pushed to the cloud and would not be visible on web or other devices (this was a previous bug).
   static Future<int> seedDefaultTags(
     BaseRepository repo,
     AppLocalizations l10n,
   ) async {
-    logger.info('TagSeedService', '开始生成默认标签');
+    logger.info('TagSeedService', 'Starting to generate default tags');
 
     final defaultTags = getDefaultTags(l10n);
     int createdCount = 0;
@@ -86,10 +86,10 @@ class TagSeedService {
     for (int i = 0; i < defaultTags.length; i++) {
       final tagDef = defaultTags[i];
 
-      // 检查是否已存在同名标签 —— 复用 repo 的 query 接口,跨本地/云端实现一致。
+      // Check if a tag with the same name already exists — reusing repo query interface for consistency across local/cloud.
       final existing = await repo.getTagByName(tagDef.name);
       if (existing != null) {
-        logger.debug('TagSeedService', '标签已存在，跳过: ${tagDef.name}');
+        logger.debug('TagSeedService', 'Tag already exists, skipping: ${tagDef.name}');
         continue;
       }
 
@@ -100,33 +100,33 @@ class TagSeedService {
       );
 
       createdCount++;
-      logger.debug('TagSeedService', '创建标签: ${tagDef.name}');
+      logger.debug('TagSeedService', 'Created tag: ${tagDef.name}');
     }
 
-    logger.info('TagSeedService', '默认标签生成完成，新建 $createdCount 个标签');
+    logger.info('TagSeedService', 'Default tags generation completed, created $createdCount new tags');
     return createdCount;
   }
 
-  /// 获取随机颜色
-  /// 用于用户手动创建标签时的默认颜色
+  /// Get random color
+  /// Used as default color when users manually create tags
   static String getRandomColor() {
     final index = DateTime.now().millisecondsSinceEpoch % _defaultColors.length;
     return _defaultColors[index];
   }
 
-  /// 获取颜色列表
-  /// 用于颜色选择器
+  /// Get color list
+  /// Used for color picker
   static List<String> getColorPalette() {
     return List.unmodifiable(_defaultColors);
   }
 
-  /// 记账方式枚举
+  /// Billing method enums
   static const String billingTypeVoice = 'voice';
   static const String billingTypeImage = 'image';
   static const String billingTypeCamera = 'camera';
   static const String billingTypeAi = 'ai';
 
-  /// 获取记账方式对应的标签名称
+  /// Get tag name corresponding to the billing method
   static String? getBillingTagName(String billingType, AppLocalizations l10n) {
     switch (billingType) {
       case billingTypeVoice:
@@ -142,8 +142,8 @@ class TagSeedService {
     }
   }
 
-  /// 获取记账方式对应的所有标签名称列表
-  /// [billingTypes] 记账方式列表，如 ['image', 'ai'] 表示开启AI的图片记账
+  /// Get list of all tag names corresponding to billing methods
+  /// [billingTypes] List of billing methods, e.g., ['image', 'ai'] means AI-enabled image billing
   static List<String> getBillingTagNames(List<String> billingTypes, AppLocalizations l10n) {
     final tagNames = <String>[];
     for (final type in billingTypes) {

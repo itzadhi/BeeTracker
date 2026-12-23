@@ -1,24 +1,24 @@
-/// 多币种 MVP 的纯函数层:不碰 IO,可单测。
-/// 方向约定:EffectiveRate.rate = 「1 quote = rate base」(decimal 字符串)。
-/// 红线:汇率缺失就是缺失,绝不静默回落 1.0(README D5,Maybe 的已知 bug 教训)。
+/// Pure function layer for multi-currency MVP: no IO, unit testable.
+/// Direction convention: EffectiveRate.rate = "1 quote = rate base" (decimal string).
+/// Red line: missing exchange rate is missing, never silently fall back to 1.0 (README D5, known bug lessons from Maybe).
 library;
 
 class EffectiveRate {
   final String rate;
   final bool manual;
-  final String? rateDate; // 自动来源的数据日期;手动为 null
+  final String? rateDate; // Data date for automatic source; manual is null
   const EffectiveRate({required this.rate, required this.manual, this.rateDate});
 }
 
-/// 倒数:输入「1 base = x quote」,输出「1 quote = ? base」字符串(12 位有效数字)。
+/// Reciprocal: input "1 base = x quote", output "1 quote = ? base" string (12 significant digits).
 String invertRate(num oneBaseEqualsXQuote) {
   if (oneBaseEqualsXQuote <= 0) {
-    throw ArgumentError.value(oneBaseEqualsXQuote, 'oneBaseEqualsXQuote', '必须为正数');
+    throw ArgumentError.value(oneBaseEqualsXQuote, 'oneBaseEqualsXQuote', 'Must be a positive number');
   }
   return (1 / oneBaseEqualsXQuote).toStringAsPrecision(12);
 }
 
-/// 合成有效汇率:手动 > 最新自动;两边都没有的 quote 不出现在结果里。
+/// Synthesize effective exchange rates: manual > latest automatic; quotes missing on both sides do not appear in results.
 Map<String, EffectiveRate> mergeEffectiveRates({
   required List<({String quote, String rate, String rateDate})> autoRates,
   required List<({String quote, String rate})> overrides,
@@ -34,10 +34,10 @@ Map<String, EffectiveRate> mergeEffectiveRates({
   return result;
 }
 
-/// 交易级多币种(v30):nativeAmount = amount × rate(1 账户币种 = rate 账本本位币)。
-/// 账户币种 == 本位币 → 直接 amount(rate 1,不查表);
-/// 缺失 / 非法 / 非正 rate → 返回 null(L8:要求手填,绝不静默按 1.0 入账)。
-/// 方向复用本文件约定(1 quote = rate base;quote=账户币种,base=本位币)。
+/// Transaction-level multi-currency (v30): nativeAmount = amount × rate (1 account currency = rate ledger base currency).
+/// Account currency == base currency → direct amount (rate 1, no lookup);
+/// Missing / invalid / non-positive rate → return null (L8: manual entry required, never silently record as 1.0).
+/// Direction reuses this file's convention (1 quote = rate base; quote = account currency, base = ledger base currency).
 double? computeNativeAmount({
   required double amount,
   required String accountCurrency,
@@ -56,9 +56,9 @@ class ConvertedNetWorth {
   final double totalAssets;
   final double totalLiabilities;
   final double netWorth;
-  final Map<String, double> netByCurrency; // 每币种净值折 base(仅可折算的)
-  final List<String> missingCurrencies; // 缺汇率 → 被剔除,UI 必须显式标示
-  final String? oldestRateDate; // 参与折算的最旧自动日期(脚注用);全手动为 null
+  final Map<String, double> netByCurrency; // Net worth per currency converted to base (convertible only)
+  final List<String> missingCurrencies; // Missing exchange rate → excluded, UI must explicitly indicate
+  final String? oldestRateDate; // Oldest automatic date involved in conversion (for footnote); all manual is null
   const ConvertedNetWorth({
     required this.totalAssets,
     required this.totalLiabilities,
@@ -69,12 +69,12 @@ class ConvertedNetWorth {
   });
 }
 
-/// 通用折算:按币种金额表折到 base。供净资产明细/分组小计/构成图复用。
-/// base 自身 rate=1;某币种缺有效汇率(rate 解析失败 / 非正)→ 剔除并列入 missing,
-/// 绝不静默按 1.0 折入(README D5)。missing 已排序便于 UI 稳定展示。
+/// General conversion: convert to base according to currency amount table. Reused for net worth details/grouped sub-totals/composition charts.
+/// Base its own rate=1; certain currency lacks valid exchange rate (rate parse failure / non-positive) → excluded and listed in missing,
+/// Never silently convert at 1.0 (README D5). Missing is sorted for stable UI display.
 ({double total, Map<String, double> convertedByCurrency, List<String> missingCurrencies})
     convertAmountsToBase({
-  required Map<String, double> amounts, // 币种(任意大小写) -> 原币金额
+  required Map<String, double> amounts, // Currency (any case) -> original currency amount
   required Map<String, EffectiveRate> rates,
   required String base,
 }) {
@@ -103,7 +103,7 @@ class ConvertedNetWorth {
   return (total: total, convertedByCurrency: convertedByCurrency, missingCurrencies: missing);
 }
 
-/// 折算聚合(double 仅展示用,不落库 —— README D8)。
+/// Conversion aggregation (double for display only, not stored in DB — README D8).
 ConvertedNetWorth computeConvertedNetWorth({
   required Map<String, ({double totalAssets, double totalLiabilities, double netWorth})> breakdown,
   required Map<String, EffectiveRate> rates,
@@ -131,7 +131,7 @@ ConvertedNetWorth computeConvertedNetWorth({
       missing.add(code);
       continue;
     }
-    // 仅参与折算的币种才计入最旧日期(spec:参与折算的最旧自动日期)
+    // Only currencies participating in conversion are counted towards the oldest date (spec: oldest automatic date participating in conversion)
     if (rateDate != null && (oldest == null || rateDate.compareTo(oldest) < 0)) {
       oldest = rateDate;
     }

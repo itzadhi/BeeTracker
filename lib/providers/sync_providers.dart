@@ -40,13 +40,13 @@ import 'ui_state_providers.dart';
 import 'statistics_providers.dart';
 import 'currency_providers.dart';
 
-/// SyncEngine 对外广播事件流(PR 1 引入)。
+/// SyncEngine external broadcast event stream (introduced in PR 1).
 ///
-/// 当前阶段:跟老的 7 个 callback 字段(`onAutoPullCompleted` 等)**并行**运行,
-/// 每个 callback fire 点同时 emit 等价 [SyncEvent]。新的 UI caller 应订阅这
-/// 个 provider;老 caller 暂保留(PR 2 逐个迁移,PR 3 删 callback)。
+/// Current stage: runs **in parallel** with the 7 legacy callback fields (`onAutoPullCompleted`, etc.),
+/// emitting equivalent [SyncEvent]s at each callback fire point. New UI callers should subscribe to this
+/// provider; legacy callers are retained temporarily (PR 2 migrates them one by one, PR 3 deletes callbacks).
 ///
-/// 不是 SyncEngine 模式时返空 stream,订阅者拿不到事件即可。
+/// Returns an empty stream when not in SyncEngine mode so subscribers simply receive no events.
 final StreamProvider<SyncEvent> syncEventStreamProvider =
     StreamProvider<SyncEvent>((ref) {
   final svc = ref.watch(syncServiceProvider);
@@ -56,39 +56,39 @@ final StreamProvider<SyncEvent> syncEventStreamProvider =
   return svc.events;
 });
 
-// 同步状态（根据 ledgerId 与刷新 tick 缓存），避免因 UI 重建重复拉取
+// Sync status (cached by ledgerId and refresh tick), avoiding redundant fetches due to UI rebuilds
 final syncStatusProvider =
     FutureProvider.family<SyncStatus, int>((ref, ledgerId) async {
   final sync = ref.watch(syncServiceProvider);
-  // 依赖 tick，使得手动刷新时重新获取；否则保持缓存
+  // Depends on tick so manual refresh refetches; otherwise maintains cache
   ref.watch(syncStatusRefreshProvider);
   ref.watch(syncStatusRefreshByLedgerProvider(ledgerId));
 
   final status = await sync.getStatus(ledgerId: ledgerId);
 
-  // 写入最近一次成功值，供 UI 在刷新期间显示旧值，避免闪烁
+  // Write the latest successful value so the UI can display the old value during refresh and avoid flickering
   ref.read(lastSyncStatusProvider(ledgerId).notifier).state = status;
   return status;
 });
 
-// 最近一次同步状态缓存（按 ledgerId）
+// Last sync status cache (by ledgerId)
 final lastSyncStatusProvider =
     StateProvider.family<SyncStatus?, int>((ref, ledgerId) => null);
 
-/// 同步代数计数器：每次 pull 把远端变更写入本地 Drift 之后 +1。
-/// 派生 Provider（首页交易列表/统计/账户等）watch 这个值，即可在增量同步
-/// 完成后重新运行，UI 不再读到旧缓存。
+/// Sync generation counter: incremented after every pull writes remote changes to local Drift.
+/// Derived providers (home transaction list, statistics, accounts, etc.) watch this value
+/// so they re-run upon incremental sync completion, preventing the UI from reading stale cache.
 ///
-/// 为什么不直接 `ref.invalidate(watchTransactionsProvider)`：Supabase Realtime
-/// 通道绑在同一个 stream provider 上，invalidate 会把通道拆掉再建，反而更慢；
-/// 用一个独立 bump 计数器是最便宜的信号。
+/// Why not directly `ref.invalidate(watchTransactionsProvider)`: Supabase Realtime
+/// channels are bound to the same stream provider, and invalidating it tears down and
+/// recreates the channel which is slower; using an independent bump counter is the cheapest signal.
 final syncGenerationProvider = StateProvider<int>((ref) => 0);
 
-/// 最近一次同步错误信息（供 UI 状态栏展示）。
-/// PostProcessor / SyncEngine 的 catch 分支把错误写到这里，避免 silent swallow。
+/// Last sync error message (displayed in UI status bar).
+/// PostProcessor / SyncEngine catch branches write errors here to avoid silent swallows.
 final lastSyncErrorProvider = StateProvider<String?>((ref) => null);
 
-// 自动同步开关：值与设置
+// Auto-sync switch: value and settings
 final autoSyncValueProvider = FutureProvider.autoDispose<bool>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final link = ref.keepAlive();
@@ -102,7 +102,7 @@ class AutoSyncSetter {
   Future<void> set(bool v) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('auto_sync', v);
-    // 使缓存失效，触发读取最新值
+    // Invalidate cache and trigger reading the latest value
     _ref.invalidate(autoSyncValueProvider);
   }
 }
@@ -111,38 +111,38 @@ final autoSyncSetterProvider = Provider<AutoSyncSetter>((ref) {
   return AutoSyncSetter(ref);
 });
 
-// ====== 云服务配置 ======
+// ====== Cloud Service Configuration ======
 
 final cloudServiceStoreProvider =
     Provider<CloudServiceStore>((_) => CloudServiceStore());
 
-// 当前激活配置（Future，因需读 SharedPreferences）
+// Currently active config (Future, because it needs to read SharedPreferences)
 final activeCloudConfigProvider =
     FutureProvider<CloudServiceConfig>((ref) async {
   final store = ref.watch(cloudServiceStoreProvider);
   return store.loadActive();
 });
 
-// Supabase配置(不管是否激活)
+// Supabase config (regardless of whether it is active)
 final supabaseConfigProvider = FutureProvider<CloudServiceConfig?>((ref) async {
   final store = ref.watch(cloudServiceStoreProvider);
   return store.loadSupabase();
 });
 
-// BeeCount Cloud 配置(不管是否激活)
+// BeeCount Cloud config (regardless of whether it is active)
 final beecountCloudConfigProvider =
     FutureProvider<CloudServiceConfig?>((ref) async {
   final store = ref.watch(cloudServiceStoreProvider);
   return store.loadBeeCountCloud();
 });
 
-// WebDAV配置(不管是否激活)
+// WebDAV config (regardless of whether it is active)
 final webdavConfigProvider = FutureProvider<CloudServiceConfig?>((ref) async {
   final store = ref.watch(cloudServiceStoreProvider);
   return store.loadWebdav();
 });
 
-// S3配置(不管是否激活)
+// S3 config (regardless of whether it is active)
 final s3ConfigProvider = FutureProvider<CloudServiceConfig?>((ref) async {
   final store = ref.watch(cloudServiceStoreProvider);
   return store.loadS3();
@@ -447,11 +447,11 @@ class ActiveCloudRuntimeController extends AsyncNotifier<ActiveCloudRuntime?> {
             logger.info(
                 'CloudSync', 'BeeCount Cloud session ready: ${user.email}');
           } else if ((config.beecountCloudEmail ?? '').isNotEmpty) {
-            logger.info('CloudSync', 'BeeCount Cloud 未登录,等首次 API 触发恢复');
+            logger.info('CloudSync', 'BeeCount Cloud not logged in, waiting for first API trigger to recover');
           }
         } catch (error, stack) {
           logger.warning(
-              'CloudSync', 'BeeCount Cloud 初始 currentUser 失败: $error', stack);
+              'CloudSync', 'BeeCount Cloud initial currentUser failed: $error', stack);
         }
         final engine = SyncEngine(
           db: db,
@@ -500,7 +500,7 @@ final currentAuthUserProvider = StreamProvider<CloudUser?>((ref) async* {
   yield* auth.authStateChanges;
 });
 
-// 防重入锁：避免 Provider 重建导致多个自动同步并发执行
+// Reentrancy lock: prevent provider rebuild from causing multiple auto-syncs to run concurrently
 bool _autoSyncInProgress = false;
 
 final syncServiceProvider = Provider<SyncService>((ref) {
@@ -513,7 +513,7 @@ final syncServiceProvider = Provider<SyncService>((ref) {
   if (engine != null) {
     final db = ref.read(databaseProvider);
 
-    // 版本匹配守护：仅在触发必须档（低于 min 版本）时暂停云同步，本地记账不受影响。
+    // Version matching guard: pause cloud sync only when a required tier is triggered (below min version), local bookkeeping is unaffected.
     engine.versionGuard = () async {
       final runtimeBlock = ref.read(cloudVersionRuntimeBlockProvider);
       if (runtimeBlock != null && runtimeBlock.isBlocking) {
@@ -531,28 +531,27 @@ final syncServiceProvider = Provider<SyncService>((ref) {
       ref.read(cloudVersionRuntimeBlockProvider.notifier).state = compatibility;
     };
 
-    // PR 2/3:订阅 SyncEvent stream 替代 7 个 callback 绑定。
+    // PR 2/3: Subscribe to SyncEvent stream instead of 7 callback bindings.
     //
-    // SyncEngine 完全不知道 Riverpod / widget 存在,只往 events stream 写;
-    // 本 listener 把事件 dispatch 到对应的 provider bump / invalidate。
+    // SyncEngine has no knowledge of Riverpod / widgets, and only writes to the events stream;
+    // this listener dispatches events to the corresponding provider bump / invalidate.
     //
-    // 直接订阅 `engine.events` 而不是走 [syncEventStreamProvider] —— 否则会跟
-    // syncServiceProvider 形成循环依赖(syncEventStreamProvider 需要 watch
-    // syncServiceProvider 拿 engine,syncServiceProvider 又 listen
-    // syncEventStreamProvider,运行时 Riverpod 抛 CircularDependencyError)。
-    // syncEventStreamProvider 仍然存在,留给 UI/测试直接订阅 SyncEvent 用,
-    // 跟本 listener 互不冲突。
+    // Subscribe directly to `engine.events` instead of using [syncEventStreamProvider] —— otherwise it would form
+    // a circular dependency with syncServiceProvider (syncEventStreamProvider needs to watch syncServiceProvider
+    // to get the engine, and syncServiceProvider listens to syncEventStreamProvider, causing Riverpod to throw CircularDependencyError at runtime).
+    // syncEventStreamProvider still exists for UI/tests to subscribe to SyncEvent directly,
+    // and does not conflict with this listener.
     //
-    // 历史背景(原 callback 注释保留意图):
-    //   - PullCompleted:每次 auto-pull 都 fire(含空 pull),用于刷新各域 tick;
-    //     `sharedResourceRefreshProvider` 故意不在这里 bump 避免 home 全局刷新,
-    //     它走单独的 SharedResourceChanged event。
-    //   - SharedResourceChanged:Owner 共享资源(分类/账户/标签)变了,Editor 端
-    //     SharedLedger* 镜像表已更新,UI 应重建。
-    //   - AvatarChanged:只在真下载新头像时 fire,不是每次 pull 都触发,避免
-    //     冷启动头像闪一下。
-    //   - ProfileFieldApplied:server 下来的 theme/income/appearance/aiConfig
-    //     回写本地 Riverpod state + SharedPreferences。
+    // Historical background (original callback comments retained for intent):
+    //   - PullCompleted: fires on every auto-pull (including empty pulls), used to refresh domain ticks;
+    //     `sharedResourceRefreshProvider` is intentionally not bumped here to avoid a global home refresh,
+    //     as it goes through a separate SharedResourceChanged event.
+    //   - SharedResourceChanged: Owner shared resources (categories/accounts/tags) changed, Editor side
+    //     SharedLedger* mirror table is updated, UI should rebuild.
+    //   - AvatarChanged: fires only when a new avatar is actually downloaded, not on every pull, preventing
+    //     the cold-start avatar flash.
+    //   - ProfileFieldApplied: theme/income/appearance/aiConfig from server
+    //     written back to local Riverpod state + SharedPreferences.
     final eventSub = engine.events.listen((event) {
       switch (event) {
         case PullCompleted(:final applied):

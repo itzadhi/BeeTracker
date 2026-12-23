@@ -6,8 +6,8 @@ import '../../../utils/shared_ledger_picker_filter.dart';
 import '../../../utils/app_localizations_resolver.dart';
 import '../statistics_repository.dart';
 
-/// 本地统计Repository实现
-/// 基于 Drift 数据库实现
+/// Local statistics repository implementation
+/// Implemented based on Drift database
 class LocalStatisticsRepository implements StatisticsRepository {
   final BeeDatabase db;
 
@@ -41,8 +41,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
       int? id = c?.id;
       String name = c?.name ?? resolveAppLocalizations(null).commonUncategorized;
       String? icon = c?.icon;
-      // §7 共享账本:Editor 写的 tx categoryId 为空,但 categorySyncIdOverride
-      // 指向 Owner 的分类 syncId — 查 SharedLedgerCategories 兜底。
+      // Section 7 Shared Ledger: Editor-written tx categoryId is null, but categorySyncIdOverride
+      // points to Owner's category syncId — query SharedLedgerCategories as fallback.
       if (c == null && t.categorySyncIdOverride != null) {
         final s = shared[t.categorySyncIdOverride!];
         if (s != null) {
@@ -63,8 +63,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
     return list;
   }
 
-  /// 加载当前账本的 SharedLedger 分类索引(by syncId)。单人账本返回空 map,
-  /// 共享账本返回 Owner user-global 的镜像。
+  /// Loads the SharedLedger category index (by syncId) for the current ledger. Returns an empty map for single-user ledgers,
+  /// and the Owner's user-global mirror for shared ledgers.
   Future<Map<String, SharedLedgerCategory>> _loadSharedCategoriesForLedger(
       int ledgerId) async {
     final ledger = await (db.select(db.ledgers)
@@ -91,8 +91,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
           kind: s.kind,
           icon: s.icon,
           sortOrder: s.sortOrder,
-          // §7 二级分类 hierarchy:转 synthetic 父 id,让 analytics 的
-          // L2→L1 rollup 找到 SharedLedger* 父分类(主表查不到这些 negative id)。
+          // Section 7 Subcategory hierarchy: convert to synthetic parent id, letting analytics'
+          // L2->L1 rollup find SharedLedger* parent categories (main table cannot find these negative ids).
           parentId: (s.parentSyncId != null && s.parentSyncId!.isNotEmpty)
               ? syntheticIdForSyncId(s.parentSyncId!)
               : null,
@@ -145,12 +145,12 @@ class LocalStatisticsRepository implements StatisticsRepository {
         );
       } else if (t.categorySyncIdOverride != null &&
           shared[t.categorySyncIdOverride!] != null) {
-        // §7 共享账本:Editor 写的 tx 用 categorySyncIdOverride 指向 Owner
-        // 的分类,主表 join 不到,查 SharedLedger* 兜底。用 synthetic 负 id
-        // 做聚合 key,跟 picker filter 保持一致。
-        // §7 二级分类 hierarchy:Phase 2 加了 parent_sync_id 后,L2 SharedLedger*
-        // 行有父分类 syncId — 转 synthetic 负 id 写入 parentId,让 analytics
-        // 的 L2→L1 rollup 正确累加,而不是把 L2 当 orphan 丢掉。
+        // Section 7 Shared Ledger: Editor-written tx uses categorySyncIdOverride to point to Owner's
+        // category, main table join fails, query SharedLedger* as fallback. Use synthetic negative id
+        // as aggregation key, keeping it consistent with picker filter.
+        // Section 7 Subcategory hierarchy: After Phase 2 added parent_sync_id, L2 SharedLedger*
+        // rows have parent category syncId — convert to synthetic negative id and write to parentId, allowing analytics'
+        // L2->L1 rollup to accumulate correctly instead of dropping L2 as an orphan.
         final s = shared[t.categorySyncIdOverride!]!;
         id = syntheticIdForSyncId(s.syncId);
         final pSyncId = s.parentSyncId;
@@ -241,7 +241,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
         .get();
     final map = <int, double>{};
     for (final t in rows) {
-      // 年范围 [当年1月周期起点, 次年1月周期起点) 内的标签必属 year,直接取 month
+      // Tags within the year range [current year January cycle start, next year January cycle start) must belong to year, take month directly
       final label = labelForDate(t.happenedAt.toLocal(), sd);
       map.update(label.month, (v) => v + (t.nativeAmount ?? t.amount),
           ifAbsent: () => t.nativeAmount ?? t.amount);
@@ -353,7 +353,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
     required DateTime start,
     required DateTime end,
   }) async {
-    // 使用 SQL 聚合查询，比查出全部数据再累加快得多
+    // Use SQL aggregate query, which is much faster than fetching all data and accumulating
     final result = await db.customSelect(
       '''
       SELECT
@@ -376,8 +376,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
     return (income, expense);
   }
 
-  /// 读取账本的自定义每月起始日(1-28);账本缺失或查询异常时按 1(自然月)降级
-  /// —— watch 流经 Stream.fromFuture 包裹,这里抛错会让流永久进 error 态。
+  /// Reads the ledger's custom monthly start day (1-28); falls back to 1 (calendar month) when ledger is missing or query fails
+  /// — watch stream is wrapped by Stream.fromFuture, throwing here would permanently put the stream into error state.
   Future<int> _monthStartDayOf(int ledgerId) async {
     try {
       final row = await (db.select(db.ledgers)
@@ -399,7 +399,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final start = range.start;
     final end = range.end;
 
-    // 使用 SQL 聚合查询，比查出全部数据再累加快得多
+    // Use SQL aggregate query, which is much faster than fetching all data and accumulating
     final result = await db.customSelect(
       '''
       SELECT
@@ -432,7 +432,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final start = range.start;
     final end = range.end;
 
-    // 使用 SQL 聚合查询，比查出全部数据再累加快得多
+    // Use SQL aggregate query, which is much faster than fetching all data and accumulating
     final result = await db.customSelect(
       '''
       SELECT

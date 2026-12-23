@@ -28,29 +28,29 @@ import '../models/home_transaction_preview.dart';
 import 'home_startup_preview_provider.dart';
 export '../models/home_transaction_preview.dart' show TransactionDisplayItem;
 
-// 底部导航索引（0: 明细, 1: 图表, 2: 账本, 3: 我的）
+// Bottom navigation index (0: Details, 1: Charts, 2: Ledgers, 3: Mine)
 final bottomTabIndexProvider = StateProvider<int>((ref) => 0);
 
-// AppLink 待处理动作（用于通知 UI 层执行导航）
+// AppLink pending action (used to notify UI layer to execute navigation)
 final pendingAppLinkActionProvider =
     StateProvider<AppLinkAction?>((ref) => null);
 
-// 手动记账待处理类型（expense/income，配合 newTransaction action 使用）
+// Manual entry pending type (expense/income, used with newTransaction action)
 final pendingNewTransactionTypeProvider = StateProvider<String?>((ref) => null);
 
-// 手动记账待处理的预填分类 id（配合 newTransaction action 使用，来自小组件
-// 「快速记账」深链 beetracker://new?type=...&category=<id>）
+// Manual entry pending prefilled category id (used with newTransaction action, from widget
+// "Quick Entry" deep link beetracker://new?type=...&category=<id>)
 final pendingNewTransactionCategoryIdProvider =
     StateProvider<int?>((ref) => null);
 
-// beetracker://open?page=... 深链的待处理目标页面（assets/budget/detail），
-// 配合 AppLinkAction.open 使用
+// beetracker://open?page=... deep link pending target page (assets/budget/detail),
+// used with AppLinkAction.open
 final pendingOpenPageProvider = StateProvider<String?>((ref) => null);
 
-// 首页滚动到顶部触发器（每次改变值时触发滚动）
+// Home scroll-to-top trigger (triggers scroll every time value changes)
 final homeScrollToTopProvider = StateProvider<int>((ref) => 0);
 
-// 首页切换到 Stream 模式触发器（用户交互时触发）
+// Home switch-to-Stream mode trigger (triggered on user interaction)
 final homeSwitchToStreamProvider = StateProvider<int>((ref) => 0);
 
 // Currently selected month (first day), default to now
@@ -59,16 +59,16 @@ final selectedMonthProvider = StateProvider<DateTime>((ref) {
   return DateTime(now.year, now.month, 1);
 });
 
-// 视角：'month' 或 'year'
+// View: 'month' or 'year'
 final selectedViewProvider = StateProvider<String>((ref) => 'month');
 
-// 检查更新状态 - 防止重复点击
+// Check update status - prevent duplicate clicks
 final checkUpdateLoadingProvider = StateProvider<bool>((ref) => false);
 
-// 下载进度状态
+// Download progress status
 final downloadProgressProvider = StateProvider<UpdateProgress?>((ref) => null);
 
-// ---------- Analytics 提示持久化（本地 SharedPreferences） ----------
+// ---------- Analytics Hints Persistence (Local SharedPreferences) ----------
 final analyticsHeaderHintDismissedProvider =
     FutureProvider.autoDispose<bool>((ref) async {
   final prefs = await SharedPreferences.getInstance();
@@ -97,7 +97,7 @@ class AnalyticsHintsSetter {
   }
 }
 
-// ---------- FAB 长按提示持久化 ----------
+// ---------- FAB Long-press Tip Persistence ----------
 final fabSpeedDialTipDismissedProvider =
     FutureProvider.autoDispose<bool>((ref) async {
   final prefs = await SharedPreferences.getInstance();
@@ -121,18 +121,18 @@ final analyticsHintsSetterProvider = Provider<AnalyticsHintsSetter>((ref) {
   return AnalyticsHintsSetter();
 });
 
-// 应用初始化状态
+// App initialization state
 enum AppInitState {
-  splash, // 显示启屏页
-  loading, // 正在初始化
-  ready // 初始化完成，显示主应用
+  splash, // Show splash screen
+  loading, // Initializing
+  ready // Initialization complete, show main app
 }
 
-// 应用初始化状态Provider
+// App initialization state Provider
 final appInitStateProvider =
     StateProvider<AppInitState>((ref) => AppInitState.splash);
 
-// 搜索页面金额范围筛选开关持久化
+// Search page amount range filter switch persistence
 final searchAmountFilterEnabledProvider =
     FutureProvider.autoDispose<bool>((ref) async {
   final prefs = await SharedPreferences.getInstance();
@@ -152,7 +152,7 @@ final searchSettingsSetterProvider = Provider<SearchSettingsSetter>((ref) {
   return SearchSettingsSetter();
 });
 
-// 账户功能启用状态持久化
+// Account feature enabled state persistence
 final accountFeatureEnabledProvider =
     FutureProvider.autoDispose<bool>((ref) async {
   final prefs = await SharedPreferences.getInstance();
@@ -177,7 +177,7 @@ final accountFeatureSetterProvider = Provider<AccountFeatureSetter>((ref) {
 final cachedTransactionsProvider =
     StateProvider<List<TransactionDisplayItem>?>((ref) => null);
 
-// 缓存的交易数据Provider（仅含分类，兼容旧版本）
+// Cached transaction data Provider (categories only, legacy compatible)
 final cachedTransactionsWithCategoryProvider = StateProvider<
     List<
         ({
@@ -187,10 +187,10 @@ final cachedTransactionsWithCategoryProvider = StateProvider<
           Account? toAccount
         })>?>((ref) => null);
 
-// 应用初始化Provider - 管理数据预加载
+// App initialization Provider - Manage data preloading
 final appSplashInitProvider = FutureProvider<void>((ref) async {
   const tag = 'Splash';
-  logger.info(tag, '开始启屏页预加载');
+  logger.info(tag, 'Starting splash screen preloading');
   final startTime = DateTime.now();
   var stepTime = startTime;
   final handoff = ref.read(homeStartupPreviewHandoffProvider)..clear();
@@ -198,8 +198,8 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
   ref.onDispose(() => disposed = true);
 
   try {
-    // 确保基础providers已初始化
-    logger.info(tag, '初始化基础配置...');
+    // Ensure base providers are initialized
+    logger.info(tag, 'Initializing base configuration...');
     await Future.wait([
       ref.watch(primaryColorInitProvider.future),
       ref.watch(themeModeInitProvider.future),
@@ -223,25 +223,25 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
       ref.watch(baseCurrencyInitProvider.future),
       ref.watch(headerSkinInitProvider.future),
       ref.watch(securityInitProvider.future),
-      // APK 渠道的升级提醒只恢复本地缓存（无网络），首页首帧即带结果。
-      // 延后一个事件再启动：Riverpod 不允许在 provider 初始化期间修改其他 provider。
+      // Upgrade reminders for APK distribution channels only restore local cache (no network), delivering results on the first frame of the home page.
+      // Delay starting by one event: Riverpod does not allow modifying other providers during provider initialization.
       Future<void>(() => ref.read(appUpdateStateProvider.notifier).loadCached()),
     ]);
     logger.info(tag,
-        '基础配置初始化完成: ${DateTime.now().difference(stepTime).inMilliseconds}ms');
+        'Base configuration initialization complete: ${DateTime.now().difference(stepTime).inMilliseconds}ms');
     stepTime = DateTime.now();
 
     if (disposed) return;
 
     // Finish startup writes before preparing the snapshot that Home will use.
     // Publishing the earlier rows would omit newly generated recurring bills.
-    // 必先等待 activeCloudConfigProvider 解析完成，否则 BeeCount Cloud 激活状态下
-    // repositoryProvider 可能因配置尚在异步读取而未挂载 ChangeTracker，导致生成的周期
-    // 交易漏写 local_changes、首次云同步被 fast-skip 丢单。
+    // Must wait for activeCloudConfigProvider parsing to complete first; otherwise, when BeeCount Cloud is active,
+    // repositoryProvider might not have ChangeTracker mounted because configuration is still being read asynchronously,
+    // causing generated periodic transactions to miss local_changes, and the first cloud sync to be fast-skipped, dropping orders.
     try {
       await ref.watch(activeCloudConfigProvider.future);
     } catch (e) {
-      logger.warning(tag, '读取云服务配置失败，继续执行本地周期扫描: $e');
+      logger.warning(tag, 'Failed to read cloud service configuration, continuing local periodic scan: $e');
     }
     if (disposed) return;
 
@@ -257,9 +257,9 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
         if (disposed) return;
       }
       logger.info(tag,
-          '周期交易生成完成: ${DateTime.now().difference(stepTime).inMilliseconds}ms');
+          'Periodic transaction generation complete: ${DateTime.now().difference(stepTime).inMilliseconds}ms');
     } catch (e, stackTrace) {
-      logger.error(tag, '周期交易生成失败', e, stackTrace);
+      logger.error(tag, 'Periodic transaction generation failed', e, stackTrace);
     }
 
     if (disposed) return;
@@ -268,21 +268,21 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
     while (true) {
       final repo = ref.read(repositoryProvider);
 
-      // 预加载当前账本的关键数据
+      // Preload key data for the current ledger
       final ledgerId = ref.read(currentLedgerIdProvider);
       final now = DateTime.now();
-      // 月份周期标签:startDay>1 时今天可能属于「上个标签月」(如 6月5日属 5月周期)
+      // Month cycle label: when startDay > 1, today might belong to the "previous label month" (e.g., June 5 belongs to May cycle)
       final ledgerRow = await repo.getLedgerById(ledgerId);
       final startDay = (ledgerRow?.monthStartDay ?? 1).clamp(1, 28);
       final currentMonth = labelForDate(now, startDay);
       ref.read(selectedMonthProvider.notifier).state = currentMonth;
 
-      // 并行预加载：月度统计 + 交易列表（分别计时）
+      // Parallel preloading: monthly totals + transaction list (timed separately)
       final monthlyParams = (ledgerId: ledgerId, month: currentMonth);
       ref.invalidate(monthlyTotalsProvider(monthlyParams));
       ref.invalidate(budgetOverviewProvider);
 
-      // 包装每个任务以记录各自耗时
+      // Wrap each task to record its duration
       Future<T> timed<T>(String name, Future<T> future) async {
         final start = DateTime.now();
         final result = await future;
@@ -291,17 +291,17 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
         return result;
       }
 
-      // 首屏预加载条数限制（只加载前 N 条，加快启动速度）
+      // First-screen preload count limit (load only the first N items to speed up startup)
       const preloadLimit = 20;
 
       final results = await Future.wait([
-        timed('月度统计', ref.read(monthlyTotalsProvider(monthlyParams).future)),
-        // 只查询前 N 条，而非全部
-        timed('完整首屏(前$preloadLimit条)',
+        timed('Monthly Totals', ref.read(monthlyTotalsProvider(monthlyParams).future)),
+        // Query only the first N items instead of all
+        timed('Full First Screen (first $preloadLimit items)',
             handoff.prepare(repo, ledgerId, ref.read(databaseProvider))),
-        // 预加载预算概览，避免首页进度条闪现
-        timed('预算概览', ref.read(budgetOverviewProvider.future)),
-        timed('账本信息', ref.read(currentLedgerProvider.future)),
+        // Preload budget overview to avoid home progress bar flashing
+        timed('Budget Overview', ref.read(budgetOverviewProvider.future)),
+        timed('Ledger Info', ref.read(currentLedgerProvider.future)),
       ]);
 
       final monthlyResult = results[0] as (double, double);
@@ -317,17 +317,17 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
           monthlyResult;
       ref.read(cachedTransactionsProvider.notifier).state = preview.rows;
       logger.info(tag,
-          '并行预加载完成: ${DateTime.now().difference(stepTime).inMilliseconds}ms, 完整首屏${preview.rows.length}条');
+          'Parallel preloading complete: ${DateTime.now().difference(stepTime).inMilliseconds}ms, full first screen ${preview.rows.length} items');
       stepTime = DateTime.now();
 
-      // 账本统计异步加载（不阻塞启动）
+      // Ledger statistics asynchronous loading (does not block startup)
       Future.microtask(() async {
         if (disposed) return;
         final start = DateTime.now();
         await ref.read(countsForLedgerProvider(ledgerId).future);
         if (disposed) return;
         logger.info(tag,
-            '账本统计(异步): ${DateTime.now().difference(start).inMilliseconds}ms');
+            'Ledger Statistics (Async): ${DateTime.now().difference(start).inMilliseconds}ms');
       });
 
       break;
@@ -335,24 +335,24 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
   } catch (e, stackTrace) {
     if (disposed) return;
     handoff.clear();
-    logger.error(tag, '预加载数据失败', e, stackTrace);
+    logger.error(tag, 'Failed to preload data', e, stackTrace);
     // Keep the startup boundary retryable. A failed read must not become a
     // "ready" Home with an empty list, a second spinner or stale cache.
     rethrow;
   }
 
-  // 计算数据预加载耗时
+  // Calculate data preload duration
   final dataLoadTime = DateTime.now().difference(startTime);
-  logger.info(tag, '预加载总耗时: ${dataLoadTime.inMilliseconds}ms，切换到主应用');
+  logger.info(tag, 'Total preload duration: ${dataLoadTime.inMilliseconds}ms, switching to main app');
   if (!disposed) {
     ref.read(appInitStateProvider.notifier).state = AppInitState.ready;
   }
 });
 
-// 是否应该显示欢迎页面的Provider
+// Provider for whether the welcome page should be displayed
 final shouldShowWelcomeProvider = StateProvider<bool>((ref) => false);
 
-// 初始化检查是否需要显示欢迎页面
+// Initialization check for whether the welcome page needs to be shown
 final welcomeCheckProvider = FutureProvider<bool>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final welcomeShown = prefs.getBool('welcome_shown') ?? false;
@@ -364,7 +364,7 @@ final welcomeCheckProvider = FutureProvider<bool>((ref) async {
   return false;
 });
 
-// 默认收入账户ID持久化
+// Default income account ID persistence
 final defaultIncomeAccountIdProvider =
     FutureProvider.autoDispose<int?>((ref) async {
   final prefs = await SharedPreferences.getInstance();
@@ -373,7 +373,7 @@ final defaultIncomeAccountIdProvider =
   return prefs.getInt('default_income_account_id');
 });
 
-// 默认支出账户ID持久化
+// Default expense account ID persistence
 final defaultExpenseAccountIdProvider =
     FutureProvider.autoDispose<int?>((ref) async {
   final prefs = await SharedPreferences.getInstance();
@@ -414,8 +414,8 @@ class AIAssistantSetter {
   Future<void> setEnabled(bool enabled) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(AIConstants.keyAiBillExtractionEnabled, enabled);
-    // 同 ai_config_providers 的 _saveToPrefs —— 让 "AI 助手开关"
-    // 改变也能 push 到 server,跨设备和 web 拿到同样的值。
+    // Same as _saveToPrefs in ai_config_providers — allowing the "AI assistant switch"
+    // change to be pushed to the server, so cross-device and web get the same value.
     try {
       AIProviderManager.onConfigChanged?.call();
     } catch (_) {}

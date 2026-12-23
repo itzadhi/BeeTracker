@@ -6,8 +6,6 @@ import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/l10n/app_localizations_en.dart';
 import 'package:beetracker/pages/transaction/recurring_transaction_page.dart';
 import 'package:beetracker/pages/transaction/recurring/bindings/recurring_bill_controls.dart';
-import 'package:beetracker/dev/component_gallery/bindings/recurring_bills_preview.dart';
-import 'package:beetracker/dev/component_gallery/recurring_bills_sample.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart';
 import 'package:beecount_ui/beecount_ui.dart';
@@ -297,54 +295,6 @@ void main() {
         findsOneWidget);
     expect(await repo.getAllRecurringTransactions(), isEmpty);
     expect(await db.select(db.transactions).get(), isEmpty);
-    expect(t.takeException(), isNull);
-  });
-  scenario('60组受控启停和忙碌不写真实配置，保留只读插槽', (t) async {
-    screen(t, const Size(398, 1100));
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(
-            child: RecurringBillsSample(liveData: Text('QA live slot'))))));
-    await t.pumpAndSettle();
-    final firstSwitch = find.byType(Switch).first;
-    await t.ensureVisible(firstSwitch);
-    await t.tap(firstSwitch);
-    await t.pumpAndSettle();
-    expect(t.widget<Switch>(firstSwitch).value, false);
-    expect(await repo.getAllRecurringTransactions(), isEmpty);
-    await t.ensureVisible(find.text('查看忙碌状态'));
-    await t.tap(find.text('查看忙碌状态'));
-    await t.pump();
-    expect(
-        t
-            .widget<BeeRecurringBillCard>(
-                find.byType(BeeRecurringBillCard).first)
-            .busy,
-        true);
-    expect(t.widget<Switch>(firstSwitch).onChanged, isNull);
-    expect(find.text('QA live slot'), findsOneWidget);
-    await t.ensureVisible(find.text('恢复示例开关'));
-    await t.tap(find.text('恢复示例开关'));
-    await t.pumpAndSettle();
-    expect(await db.select(db.transactions).get(), isEmpty);
-    expect(repo.toggles, 0);
-    expect(t.takeException(), isNull);
-  });
-
-  scenario('真实周期目录只读同一仓储，打开正式页也不创建模板或账单', (t) async {
-    screen(t, const Size(398, 1100));
-    final before = await seed();
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(child: LiveRecurringBillsPreview()))));
-    await t.pumpAndSettle();
-    expect(find.text('1 个周期账单 · 全部账本'), findsOneWidget);
-    expect(t.widget<Switch>(find.byType(Switch)).onChanged, isNull);
-    expect((await repo.getAllRecurringTransactions()).single, before);
-    await t.tap(find.text('打开真实周期账单'));
-    await t.pumpAndSettle();
-    expect(find.byType(RecurringTransactionPage), findsOneWidget);
-    expect((await repo.getAllRecurringTransactions()).single, before);
-    expect(await db.select(db.transactions).get(), isEmpty);
-    expect(repo.toggles, 0);
     expect(t.takeException(), isNull);
   });
   scenario('加载失败可重试原数据流，过程不创建模板或财务记录', (t) async {

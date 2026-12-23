@@ -10,7 +10,7 @@ import 'package:beetracker/pages/transaction/search_page.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/services/attachment_service.dart';
 import 'package:drift/drift.dart' as d;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,8 +27,8 @@ const origin = String.fromEnvironment('QA_ORIGIN');
 const email = String.fromEnvironment('QA_EMAIL');
 const password = String.fromEnvironment('QA_PASSWORD');
 const appId = String.fromEnvironment('QA_APP_ID');
-const moveLabel = '移到账本';
-const finalNote = 'QA 云端核对后';
+const moveLabel = 'Move to ledger';
+const finalNote = 'QA Cloud Verified After';
 
 Future<dynamic> api(String method, String route,
     {Map<String, dynamic>? body, String? token, int status = 200}) async {
@@ -105,14 +105,14 @@ void main() {
     final engine = runtime.syncEngine!;
     final repo = container.read(repositoryProvider) as LocalRepository;
     final db = container.read(databaseProvider);
-    final source = await repo.createLedger(name: 'QA 生活');
-    final target = await repo.createLedger(name: 'QA 差旅');
-    await repo.createLedger(name: 'QA 外币', currency: 'USD');
-    final category = await repo.createCategory(name: 'QA 餐饮', kind: 'expense');
-    final tag = await repo.createTag(name: 'QA 差旅凭证');
-    final account = await repo.createAccount(ledgerId: source, name: 'QA 现金');
+    final source = await repo.createLedger(name: 'QA Life');
+    final target = await repo.createLedger(name: 'QA Travel');
+    await repo.createLedger(name: 'QA Foreign Currency', currency: 'USD');
+    final category = await repo.createCategory(name: 'QA Dining', kind: 'expense');
+    final tag = await repo.createTag(name: 'QA Travel Voucher');
+    final account = await repo.createAccount(ledgerId: source, name: 'QA Cash');
     final initial = <int>[];
-    for (final note in ['QA 咖啡小票', 'QA 地铁', 'QA 餐费']) {
+    for (final note in ['QA Coffee Receipt', 'QA Subway', 'QA Meal']) {
       initial.add(await repo.addTransaction(
         ledgerId: source,
         type: 'expense',
@@ -193,7 +193,7 @@ void main() {
           skipOffstage: false,
         );
 
-    final row = rowFor('QA 咖啡小票');
+    final row = rowFor('QA Coffee Receipt');
     await waitFor(() => row.evaluate().isNotEmpty);
     await tester.ensureVisible(row);
     final gesture = await tester
@@ -203,16 +203,16 @@ void main() {
     await waitFor(() => find.text(moveLabel).evaluate().isNotEmpty);
     await binding.takeScreenshot('01-row-action');
     await tap(find.text(moveLabel));
-    await waitFor(() => find.text('选择目标账本').evaluate().isNotEmpty);
-    expect(find.text('QA 外币'), findsNothing);
-    await tap(find.text('QA 差旅'));
-    await waitFor(() => find.text('确认移动').evaluate().isNotEmpty);
+    await waitFor(() => find.text('Select Target Ledger').evaluate().isNotEmpty);
+    expect(find.text('QA Foreign Currency'), findsNothing);
+    await tap(find.text('QA Travel'));
+    await waitFor(() => find.text('Confirm Move').evaluate().isNotEmpty);
     await binding.takeScreenshot('02-confirm-move');
 
     await fault(true);
     try {
-      await tap(find.text('移动'));
-      await waitFor(() => find.text('等待云端确认。联网后将继续恢复。').evaluate().isNotEmpty);
+      await tap(find.text('Move'));
+      await waitFor(() => find.text('Waiting for cloud confirmation. Will resume after connection.').evaluate().isNotEmpty);
       expect((await repo.getTransactionById(oldTx.id))?.ledgerId, source);
       expect((await db.select(db.pendingTransactionMoves).get()).length, 1);
       final cloudRows = await api(
@@ -287,16 +287,16 @@ void main() {
     final home = find.byType(HomePage);
     Navigator.of(tester.element(home)).push(MaterialPageRoute<void>(
         builder: (_) => const SearchPage(initialBatchMode: true)));
-    await tap(find.text('全选'));
+    await tap(find.text('Select All'));
     await waitFor(() =>
-        find.text('已选 2 笔').evaluate().isNotEmpty ||
+        find.text('Selected 2').evaluate().isNotEmpty ||
         find.text(moveLabel).evaluate().isNotEmpty);
     await binding.takeScreenshot('03-batch-selected');
     await tap(find.text(moveLabel));
-    await tap(find.text('QA 差旅'));
-    expect(find.text('将 2 笔账单从「QA 生活」移动到「QA 差旅」。'), findsOneWidget);
+    await tap(find.text('QA Travel'));
+    expect(find.text('Move 2 bills from 「QA Life」 to 「QA Travel」.'), findsOneWidget);
     await tap(find.text('移动'));
-    await waitFor(() => find.text('已移动 2 笔账单').evaluate().isNotEmpty);
+    await waitFor(() => find.text('Moved 2 bills').evaluate().isNotEmpty);
     expect(await repo.getTransactionsByLedger(source), isEmpty);
     expect(await repo.getTransactionsByLedger(target), hasLength(3));
     Navigator.of(tester.element(find.byType(SearchPage))).pop();

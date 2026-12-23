@@ -1,32 +1,32 @@
 package com.beetracker.app
 
 /**
- * 各内容类型的「按尺寸拆分的选择器入口」——全部是**空子类**,完整复用父类
- * 的按尺寸选图(`getAppWidgetOptions`)与点击逻辑,只靠各自独立的
- * `appwidget-provider` info(minWidth/minHeight,见 `res/xml` 下的 `*_widget_info.xml`)
- * 让 Android 选择器里直接出现"中号/大号"入口、添加即为对应默认大小。
+ * Size-split widget selector entries for each content type - all are **empty subclasses**, fully reusing the parent class's
+ * size-based image selection (`getAppWidgetOptions`) and click logic, relying solely on independent
+ * `appwidget-provider` info (minWidth/minHeight, see `*_widget_info.xml` under `res/xml`)
+ * to make "Medium/Large" entries directly appear in the Android selector, adding directly as the corresponding default size.
  *
- * 背景(2026-07 真机反馈):Android 选择器不像 iOS 的 widget family 会按
- * 尺寸分档展示——一个 provider 只有一条入口,默认落最小档,中/大号只能
- * "先加小的再长按拉伸"才能得到,用户根本不知道有这些档位("中尺寸预算、
- * 净资产,大尺寸净资产还是没有")。拆 provider 后选择器 1:1 对齐
- * `lib/widget/widget_spec.dart` 的 12 个 (type, size) 组合。
+ * Background (July 2026 real device feedback): Unlike iOS widget families, the Android selector does not display
+ * sizes in separate tiers - a provider has only a single entry, defaulting to the smallest tier, and Medium/Large could only be obtained by
+ * "adding the small one first and long-pressing to stretch", leaving users unaware these tiers existed ("Medium budget,
+ * Net worth, large net worth were still missing"). After splitting providers, the selector 1:1 aligns with
+ * the 12 (type, size) combinations in `lib/widget/widget_spec.dart`.
  *
- * 老的父类 provider 保持原类名与注册不变(存量放置不受影响),作为各类型
- * **最小档**的入口;所有档位入口都可继续自由拉伸(父类逻辑按实际尺寸选图)。
+ * The old parent class providers keep their original class names and registration unchanged (existing placements are unaffected), serving as
+ * the **smallest tier** entries; all tier entries can still be freely stretched (parent class logic selects images based on actual size).
  */
 
-/** 净资产·中(默认 4×2)。 */
+/** Net Worth Medium (default 4×2). */
 class BeeCountNetWorthMediumWidgetProvider : BeeCountNetWorthWidgetProvider()
 
-/** 净资产·大(默认 4×4)。 */
+/** Net Worth Large (default 4×4). */
 class BeeCountNetWorthLargeWidgetProvider : BeeCountNetWorthWidgetProvider()
 
-/** 预算进度·中(默认 4×2)。 */
+/** Budget Progress Medium (default 4×2). */
 class BeeCountBudgetMediumWidgetProvider : BeeCountBudgetWidgetProvider()
 
-/** 快速记账·中(默认 4×2)。 */
+/** Quick Add Medium (default 4×2). */
 class BeeCountQuickAddMediumWidgetProvider : BeeCountQuickAddWidgetProvider()
 
-/** 最近交易·大(默认 4×4)。 */
+/** Recent Transactions Large (default 4×4). */
 class BeeCountRecentLargeWidgetProvider : BeeCountRecentWidgetProvider()

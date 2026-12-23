@@ -7,8 +7,8 @@ import '../../db.dart';
 import '../exceptions.dart';
 import '../tag_repository.dart';
 
-/// 本地标签Repository实现
-/// 基于 Drift 数据库实现
+/// Local tag repository implementation
+/// Implemented based on Drift database
 class LocalTagRepository implements TagRepository {
   static const _uuid = Uuid();
   final BeeDatabase db;
@@ -16,7 +16,7 @@ class LocalTagRepository implements TagRepository {
   LocalTagRepository(this.db);
 
   // ============================================
-  // 基础 CRUD 操作
+  // Basic CRUD operations
   // ============================================
 
   @override
@@ -26,8 +26,8 @@ class LocalTagRepository implements TagRepository {
     int sortOrder = 0,
     String? syncId,
   }) async {
-    // 撞同名抛 DuplicateNameException(name 全局唯一)。静默路径(import /
-    // 自动记账等)请改用 [upsertTag]。
+    // Throw DuplicateNameException on duplicate name (name is globally unique). For silent paths (import /
+    // automatic bookkeeping, etc.), use [upsertTag] instead.
     final existing =
         await (db.select(db.tags)..where((t) => t.name.equals(name))).get();
     if (existing.isNotEmpty) {
@@ -84,10 +84,10 @@ class LocalTagRepository implements TagRepository {
   @override
   Future<void> deleteTag(int id) async {
     await db.transaction(() async {
-      // 先删除关联关系
+      // Delete associations first
       await (db.delete(db.transactionTags)
         ..where((t) => t.tagId.equals(id))).go();
-      // 再删除标签
+      // Then delete the tag
       await (db.delete(db.tags)..where((t) => t.id.equals(id))).go();
     });
   }
@@ -118,7 +118,7 @@ class LocalTagRepository implements TagRepository {
   }
 
   // ============================================
-  // 交易-标签关联操作
+  // Transaction-tag association operations
   // ============================================
 
   @override
@@ -126,7 +126,7 @@ class LocalTagRepository implements TagRepository {
     required int transactionId,
     required int tagId,
   }) async {
-    // 检查是否已存在
+    // Check if it already exists
     final existing = await (db.select(db.transactionTags)
       ..where((t) => t.transactionId.equals(transactionId) & t.tagId.equals(tagId)))
         .getSingleOrNull();
@@ -199,7 +199,7 @@ class LocalTagRepository implements TagRepository {
     final rows = await query.get();
     final out = rows.map((row) => row.readTable(db.tags)).toList();
 
-    // §7 共享账本:加 TransactionTagOverrides
+    // Section 7 Shared Ledger: Add TransactionTagOverrides
     final tx = await (db.select(db.transactions)
           ..where((t) => t.id.equals(transactionId)))
         .getSingleOrNull();
@@ -348,7 +348,7 @@ class LocalTagRepository implements TagRepository {
     });
   }
 
-  /// 派生 synthetic int id(跟 shared_ledger_picker_filter.syntheticIdForSyncId 同算法)
+  /// Derive synthetic int id (same algorithm as shared_ledger_picker_filter.syntheticIdForSyncId)
   int _syntheticIdForSyncId(String syncId) {
     final h = syncId.hashCode;
     if (h == 0) return -1;
@@ -363,7 +363,7 @@ class LocalTagRepository implements TagRepository {
   }
 
   // ============================================
-  // 统计查询
+  // Statistical queries
   // ============================================
 
   @override
@@ -419,7 +419,7 @@ class LocalTagRepository implements TagRepository {
   @override
   Future<({int count, double expense, double income})> getTagStats(int tagId,
       {int? ledgerId, DateTime? start, DateTime? end}) async {
-    // §7 共享账本:负 id 是 synthetic tag，经 TransactionTagOverrides 反查统计
+    // Section 7 Shared Ledger: Negative id is a synthetic tag, reverse-query stats via TransactionTagOverrides
     if (tagId < 0) {
       return _sharedTagStatsBySyntheticId(tagId, ledgerId,
           start: start, end: end);
@@ -507,7 +507,7 @@ class LocalTagRepository implements TagRepository {
   }
 
   // ============================================
-  // 响应式监听
+  // Reactive listening
   // ============================================
 
   @override
@@ -555,15 +555,15 @@ class LocalTagRepository implements TagRepository {
 
   @override
   Stream<Tag?> watchTag(int tagId) {
-    // §7 共享账本:负 id 是 SharedLedgerTags 的 synthetic id（_syntheticIdForSyncId
-    // 派生）。标签详情页传过来时去 shared 表反查转 synthetic Tag，跟
-    // getTagsForTransaction 路径一致。
+    // Section 7 Shared Ledger: Negative id is the synthetic id of SharedLedgerTags (derived via _syntheticIdForSyncId).
+    // When passed from the tag details page, reverse-query the shared table to convert to a synthetic Tag, consistent with
+    // getTagsForTransaction path.
     if (tagId < 0) return _watchSharedTagBySyntheticId(tagId);
     return (db.select(db.tags)
       ..where((t) => t.id.equals(tagId))).watchSingleOrNull();
   }
 
-  /// SharedLedgerTags 表变化时 re-emit。synthetic id 是派生，反查只能扫表。
+  /// Re-emit when SharedLedgerTags table changes. Synthetic id is derived, reverse-query can only scan the table.
   Stream<Tag?> _watchSharedTagBySyntheticId(int syntheticId) {
     final ctrl = StreamController<Tag?>();
     StreamSubscription? sub;
@@ -600,7 +600,7 @@ class LocalTagRepository implements TagRepository {
     return ctrl.stream;
   }
 
-  /// 共享账本:synthetic tag 下的交易 — 经 TransactionTagOverrides(tagSyncId)反查。
+  /// Shared Ledger: Transactions under synthetic tag — reverse-queried via TransactionTagOverrides(tagSyncId).
   Stream<List<Transaction>> _watchSharedTxByTagSyntheticId(
       int syntheticId, int? ledgerId,
       {DateTime? start, DateTime? end}) {
@@ -666,7 +666,7 @@ class LocalTagRepository implements TagRepository {
     return ctrl.stream;
   }
 
-  /// 共享账本:synthetic tag 的统计 — 基于 override 关联的交易聚合。
+  /// Shared Ledger: Statistics of synthetic tag — aggregated based on override-associated transactions.
   Future<({int count, double expense, double income})>
       _sharedTagStatsBySyntheticId(int syntheticId, int? ledgerId,
           {DateTime? start, DateTime? end}) async {
@@ -738,13 +738,13 @@ class LocalTagRepository implements TagRepository {
   @override
   Stream<List<Transaction>> watchTransactionsByTag(int tagId,
       {int? ledgerId, DateTime? start, DateTime? end}) {
-    // §7 共享账本:负 id 是 synthetic tag，经 TransactionTagOverrides 反查交易
+    // Section 7 Shared Ledger: Negative id is synthetic tag, reverse-query transactions via TransactionTagOverrides
     if (tagId < 0) {
       return _watchSharedTxByTagSyntheticId(tagId, ledgerId,
           start: start, end: end);
     }
-    // drift join + readTable 全字段映射;旧手写映射漏掉 currencyCode/
-    // nativeAmount/categorySyncIdOverride 等列,外币交易在详情页显示会错。
+    // Drift join + readTable full field mapping; old manual mapping missed columns like currencyCode/
+    // nativeAmount/categorySyncIdOverride, causing foreign currency transactions to display incorrectly on detail page.
     final query = db.select(db.transactions).join([
       d.innerJoin(
         db.transactionTags,
@@ -771,7 +771,7 @@ class LocalTagRepository implements TagRepository {
   }
 
   // ============================================
-  // 辅助方法
+  // Helper methods
   // ============================================
 
   @override
@@ -802,7 +802,7 @@ class LocalTagRepository implements TagRepository {
 
   @override
   Future<List<Tag>> getRecentlyUsedTags({int limit = 10}) async {
-    // 获取最近使用的标签（按最后使用时间排序）
+    // Get recently used tags (sorted by last used time)
     final result = await db.customSelect(
       '''
       SELECT t.*, MAX(tx.happened_at) as last_used

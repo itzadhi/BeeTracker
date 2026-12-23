@@ -11,30 +11,29 @@ import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * 净资产小组件(小/中/大三档)。
+ * Net worth widget (small/medium/large three tiers).
  *
- * 对应 `lib/widget/widget_spec.dart` 的 `netWorthSmall/Medium/Large`,渲染
- * 管线把图片分别写入 `widget_netWorth_small` / `widget_netWorth_medium` /
- * `widget_netWorth_large` 三个 key。
+ * Corresponds to `netWorthSmall/Medium/Large` in `lib/widget/widget_spec.dart`, rendering
+ * pipeline writes images to `widget_netWorth_small` / `widget_netWorth_medium` /
+ * `widget_netWorth_large` three keys respectively.
  *
- * Android 没有 iOS WidgetKit 那种按 family 自动分发 TimelineProvider 的机制,
- * 本 provider 类名同时覆盖三档尺寸,`onUpdate` 里按
- * `AppWidgetManager.getAppWidgetOptions` 读到的当前实际尺寸,自行判定该用
- * 哪个图片 key(见 [resolveImageKey])。
+ * Android lacks iOS WidgetKit's mechanism of automatically distributing TimelineProvider by family,
+ * this provider class name covers all three size tiers simultaneously, determining in `onUpdate`
+ * which image key to use based on the current actual size read via `AppWidgetManager.getAppWidgetOptions`
+ * (see [resolveImageKey]).
  *
- * 尺寸分发:Dart 侧 `WidgetSpec.matchInstalledAll` 会为命中的类名渲染该类型
- * **全部尺寸**的图片,本类 `resolveImageKey` 按
- * `AppWidgetManager.getAppWidgetOptions` 读到的真实尺寸选取对应 key,任意
- * 缩放档位都有现成图可显。
+ * Size distribution: Dart side `WidgetSpec.matchInstalledAll` renders **all sizes** of images
+ * for the matched class name, and this class's `resolveImageKey` selects the corresponding key based on
+ * the real size read via `AppWidgetManager.getAppWidgetOptions`, so any zoom tier has ready-to-display images.
  */
 open class BeeCountNetWorthWidgetProvider : HomeWidgetProvider() {
     companion object {
         private const val TAG = "BeeCountNetWorthWidget"
 
-        // 阈值取自 widget_spec.dart 的 logicalSize:
-        // small(155x155) / medium(364x169) / large(364x382)。
-        // 下面两个数是 small↔medium 宽度中点、medium↔large 高度中点,
-        // 只是粗略分档,不代表精确换算。
+        // Thresholds taken from logicalSize in widget_spec.dart:
+        // small(155x155) / medium(364x169) / large(364x382).
+        // The two numbers below are small↔medium width midpoint and medium↔large height midpoint,
+        // just rough tiering, not exact conversion.
         private const val WIDTH_BREAKPOINT_SMALL_MEDIUM_DP = 260
         private const val HEIGHT_BREAKPOINT_MEDIUM_LARGE_DP = 275
     }
@@ -55,8 +54,8 @@ open class BeeCountNetWorthWidgetProvider : HomeWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.net_worth_widget).apply {
                     setWidgetArtwork(context, widgetData, imageKey)
 
-                    // 整块点击 → 资产页。第一版不分区。
-                    // TODO: 大号有账户明细列表时,考虑按行分区深链到具体账户。
+                    // Whole block click -> Assets page. Version 1 unpartitioned.
+                    // TODO: When large has account detail list, consider row-based partitioning for deep link to specific accounts.
                     try {
                         val intent = createLaunchIntentWithDeepLink(context, "beetracker://open?page=assets")
                         val pending = PendingIntent.getActivity(
@@ -79,9 +78,8 @@ open class BeeCountNetWorthWidgetProvider : HomeWidgetProvider() {
     }
 
     /**
-     * 按当前 widget 实际尺寸(`OPTION_APPWIDGET_MIN_WIDTH/HEIGHT`)判定
-     * small/medium/large 档位,选择对应的图片 key。拿不到尺寸信息(选项
-     * 缺失或为 0)时退化为 medium。
+     * Determine small/medium/large tier based on current widget actual size (`OPTION_APPWIDGET_MIN_WIDTH/HEIGHT`),
+     * and select the corresponding image key. Fall back to medium when size info cannot be obtained (option missing or 0).
      */
     private fun resolveImageKey(appWidgetManager: AppWidgetManager, widgetId: Int): String {
         val options = appWidgetManager.getAppWidgetOptions(widgetId)
@@ -99,7 +97,7 @@ open class BeeCountNetWorthWidgetProvider : HomeWidgetProvider() {
     }
 
     private fun createLaunchIntentWithDeepLink(context: Context, url: String): Intent {
-        // 使用 launch intent 确保能打开 App，同时携带 deep link 数据
+        // Use launch intent to ensure App can be opened while carrying deep link data
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                 setPackage(context.packageName)

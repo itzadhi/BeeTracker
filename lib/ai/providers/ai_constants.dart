@@ -1,8 +1,8 @@
-/// AI 服务相关常量
+/// AI service related constants
 class AIConstants {
   AIConstants._();
 
-  // SharedPreferences Keys & YAML Keys (统一使用)
+  // SharedPreferences Keys & YAML Keys (unified usage)
   static const String keyGlmApiKey = 'ai_glm_api_key';
   static const String keyGlmModel = 'ai_glm_model';
   static const String keyGlmVisionModel = 'ai_glm_vision_model';
@@ -12,13 +12,13 @@ class AIConstants {
   static const String keyAiUseVision = 'ai_use_vision';
   static const String keyAiCustomPrompt = 'ai_custom_prompt';
 
-  /// 自动检测模式下「停顿多久判定说完」的毫秒阈值（多设备同步，见 AIProviderManager）
+  /// Millisecond threshold for "how long a pause determines speech completion" in auto-detection mode (multi-device sync, see AIProviderManager)
   static const String keyVoiceSilenceTimeoutMs = 'voice_silence_timeout_ms';
 
-  /// 语音触发方式：auto（自动检测停顿）/ hold_to_talk（按住说话）
+  /// Voice trigger mode: auto (auto-detect pause) / hold_to_talk
   static const String keyVoiceTriggerMode = 'voice_trigger_mode';
 
-  // OpenAI 兼容协议配置
+  // OpenAI compatible protocol configuration
   static const String keyAiServiceProvider = 'ai_service_provider';
   static const String keyCustomBaseUrl = 'ai_custom_base_url';
   static const String keyCustomDefaultModel = 'ai_custom_default_model';
@@ -27,56 +27,56 @@ class AIConstants {
   static const String keyCustomVisionModel = 'ai_custom_vision_model';
   static const String keyCustomAudioModel = 'ai_custom_audio_model';
 
-  // 默认模型
-  /// 默认文本模型
+  // Default models
+  /// Default text model
   static const String defaultGlmModel = 'glm-4-flash';
 
-  /// 默认视觉模型
+  /// Default vision model
   static const String defaultGlmVisionModel = 'glm-4v-flash';
 
-  /// 默认语音模型（GLM 暂不支持语音转文字接口）
+  /// Default audio model (GLM does not support speech-to-text API yet)
   static const String defaultGlmAudioModel = 'glm-4-voice';
 
-  /// 默认执行策略
+  /// Default execution strategy
   static const String defaultStrategy = 'cloud_first';
 
-  // GLM 可选模型列表（简化版，与旧版一致）
-  /// 文本模型列表
+  // GLM optional model list (simplified version, consistent with old version)
+  /// Text model list
   static const List<String> glmTextModels = [
     'glm-4-flash',
     'glm-4.6',
   ];
 
-  /// 视觉模型列表
+  /// Vision model list
   static const List<String> glmVisionModels = [
     'glm-4v-flash',
     'glm-4.6v',
   ];
 
-  /// 语音模型列表
+  /// Audio model list
   static const List<String> glmAudioModels = [
     'glm-4-voice',
   ];
 
-  /// 获取模型显示名称
+  /// Get model display name
   static String getModelDisplayName(String modelId, {String? fastLabel, String? accurateLabel}) {
-    final fast = fastLabel ?? '快速';
-    final accurate = accurateLabel ?? '精准';
+    final fast = fastLabel ?? 'Fast';
+    final accurate = accurateLabel ?? 'Accurate';
 
     switch (modelId) {
-      // 文本模型
+      // Text models
       case 'glm-4-flash':
-        return 'GLM-4-Flash（$fast）';
+        return 'GLM-4-Flash ($fast)';
       case 'glm-4.6':
-        return 'GLM-4.6（$accurate）';
-      // 视觉模型
+        return 'GLM-4.6 ($accurate)';
+      // Vision models
       case 'glm-4v-flash':
-        return 'GLM-4V-Flash（$fast）';
+        return 'GLM-4V-Flash ($fast)';
       case 'glm-4.6v':
-        return 'GLM-4.6V（$accurate）';
-      // 语音模型
+        return 'GLM-4.6V ($accurate)';
+      // Audio models
       case 'glm-4-voice':
-        return 'GLM-4-Voice（语音）';
+        return 'GLM-4-Voice (Voice)';
       default:
         return modelId;
     }

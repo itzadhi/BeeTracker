@@ -125,14 +125,14 @@ Future<void> restoreThemeModeFromAccount(Ref ref) async {
 final primaryColorProvider =
     StateProvider<Color>((ref) => BeeTheme.accentPurple);
 
-// 是否隐藏金额显示
+// Whether to hide amount display
 final hideAmountsProvider = StateProvider<bool>((ref) => false);
 
-// 字体选择Provider - 已移除，仅使用系统默认字体
+// Font selection Provider - removed, using system default font only
 
-// 主题色持久化初始化：
-// - 启动时加载保存的主色
-// - 监听主色变化并写入本地
+// Theme color persistence initialization:
+// - Load saved primary color on startup
+// - Listen for primary color changes and write to local storage
 final primaryColorInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getInt('primaryColor');
@@ -142,10 +142,10 @@ final primaryColorInitProvider = FutureProvider<void>((ref) async {
     ref.read(primaryColorProvider.notifier).state = BeeTheme.accentPurple;
   }
   ref.listen<Color>(primaryColorProvider, (prev, next) async {
-    // 同步捕获 —— 下面有 await,await 之后标志早被 finally 清掉了
+    // Synchronous capture —— there are awaits below; after await, the flag is already cleared by finally
     final fromServer = isApplyingFromServer;
-    // 窗口也必须**同步**开:下面的 prefs 写入需要 await,
-    // 等推送那一步才开就晚了,空窗期里 server 的旧色会被下行采信。
+    // The window must also be opened **synchronously**: the prefs write below requires await,
+    // waiting until the push step is too late; during the empty window, the server's old color would be accepted downward.
     final endPush = fromServer ? null : beginThemePush();
     try {
       await _persistAndPushPrimary(ref, prefs, next, fromServer);
@@ -155,8 +155,8 @@ final primaryColorInitProvider = FutureProvider<void>((ref) async {
   });
 });
 
-/// primaryColor 变化后的落盘 + 小组件刷新 + 上行推送。
-/// 抽出来只是为了让 listener 那层能用 try/finally 卡住推送窗口。
+/// Disk write + widget refresh + upstream push after primaryColor change.
+/// Extracted solely so the listener layer can use try/finally to hold the push window.
 Future<void> _persistAndPushPrimary(
     Ref ref, SharedPreferences prefs, Color next, bool fromServer) async {
   {
@@ -165,11 +165,11 @@ Future<void> _persistAndPushPrimary(
         (next.g * 255).toInt() << 8 |
         (next.b * 255).toInt();
     await prefs.setInt('primaryColor', colorValue);
-    // 推送主题色到 server，让 web 端通过 WS profile_change 自动跟随。
-    // 同步方向单向：mobile → server → web；web 本地改色不回推。
+    // Push theme color to the server, letting the web client automatically follow via WS profile_change.
+    // Synchronization direction is unidirectional: mobile → server → web; web local color changes are not pushed back.
     //
-    // 这个值本身就是 server 推下来的时候不能再推回去 —— 否则和对端在途的
-    // push 交替触发,颜色无限横跳(见 [runApplyingFromServer])。
+    // This value itself cannot be pushed back when pushed down from the server — otherwise it alternates with an in-flight
+    // push from the peer, causing infinite color bouncing (see [runApplyingFromServer]).
     if (fromServer) return;
     try {
       final cloudProvider =
@@ -185,28 +185,28 @@ Future<void> _persistAndPushPrimary(
   }
 }
 
-// ==================== 下行 apply 的 echo 抑制 ====================
+// ==================== Echo Suppression for Downward Apply ====================
 //
-// 主题色 / 皮肤的 listener 一律把新值推给 server(见上面的 push 块和
-// `_pushAppearanceToCloud`)。问题是**下行 apply 也是写同一个 provider**,
-// 于是「server 推下来 → 本地写入 → listener 又推回 server」构成回环。
+// Theme color / skin listeners always push new values to the server (see the push block above and
+// `_pushAppearanceToCloud`). The problem is that **downward apply also writes to the same provider**,
+// so "server pushes down → local write → listener pushes back to server" forms a loop.
 //
-// 单看一次不出事(server 收到相同值不再广播),但两端各有一次在途 push 时就会
-// 交替到达、互相触发,主题色在两个颜色之间**无限横跳** —— 这就是「开启
-// BeeCount Cloud 后一岁星座主题色一直闪」的成因。
+// Looking at it once, nothing goes wrong (server receives the same value and stops broadcasting), but when both ends have an in-flight push, they
+// arrive alternately and trigger each other, causing the theme color to **bounce infinitely** between two colors — this is the cause of
+// "BeeCount Cloud primary color keeps flashing for One-Year Zodiac theme".
 //
-// 绑定配色的皮肤看不出来:它们的结算恒等于 boundPrimary,同值不写自然不推。
-// 当时的一岁星座不绑定配色(后来绑了蜜金),走的是 server 值分支,回环就
-// 暴露了 —— 如今 19 款经典皮肤仍跟随主题色,这层抑制照样是它们的防线。
+// Color-bound skins don't show this: their resolution is constantly equal to boundPrimary, and writing the same value naturally doesn't trigger a push.
+// The One-Year Zodiac theme at the time was not color-bound (later bound to honey gold), so it went through the server value branch, exposing the loop
+// — now 19 classic skins still follow the theme color, and this suppression layer remains their defense.
 //
-// 只压上行,**不压本地持久化和桌面小组件刷新** —— 那两件事不论值从哪来都得做。
+// Suppresses upstream only, **does not suppress local persistence and desktop widget refresh** — those two actions must be performed regardless of where the value comes from.
 bool _applyingFromServer = false;
 
-/// 下行 apply 期间为 true。listener 用它决定「这个值要不要推回 server」。
+/// True during downward apply. The listener uses this to decide whether "this value should be pushed back to the server".
 bool get isApplyingFromServer => _applyingFromServer;
 
-/// 把一段下行写入包起来,期间产生的 provider 变更不回推 server。
-/// 必须是**同步**闭包:Riverpod 的 listener 同步触发,await 之后标志就失效了。
+/// Wraps a downward write, ensuring provider changes produced during it are not pushed back to the server.
+/// Must be a **synchronous** closure: Riverpod's listener triggers synchronously, and the flag becomes invalid after await.
 T runApplyingFromServer<T>(T Function() body) {
   final prev = _applyingFromServer;
   _applyingFromServer = true;
@@ -217,45 +217,45 @@ T runApplyingFromServer<T>(T Function() body) {
   }
 }
 
-// ==================== 本地主题色「推送在途」窗口 ====================
+// ==================== Local Theme Color "Push In-Flight" Window ====================
 //
-// echo 抑制解决了「无限横跳」,但还剩**一次**闪:
+// Echo suppression solved "infinite bouncing", but **one** flash remains:
 //
-//   用户切皮肤 → 本地写新色 → push 异步发出(还没到 server)
-//   → 这期间一次 syncMyProfile 拉到 server 上的**旧颜色**
-//   → 结算采信它、跳到旧色 → push 到达、server 广播回来 → 又跳回新色
+//   User switches skin → local write new color → push emitted asynchronously (not yet arrived at server)
+//   → during this period, a syncMyProfile pulls the **old color** on the server
+//   → resolution accepts it, jumps to old color → push arrives, server broadcasts back → jumps back to new color
 //
-// 本地用户刚做出的选择,比 server 上那个我们自己还没覆盖掉的旧值更可信。
-// 所以推送在途期间,下行的 theme_color 一律不采信。
+// The choice just made by the local user is more credible than the old value on the server that we haven't overwritten yet.
+// Therefore, during the push in-flight period, downward theme_color is completely ignored.
 //
-// 用计数而不是 bool:切皮肤会同时改 headerSkin 和 primaryColor,
-// 两个 listener 各推一次,窗口要叠着算。
+// Uses a counter instead of bool: switching skins changes both headerSkin and primaryColor,
+// and the two listeners each push once, so the window needs to be stacked.
 int _themePushInFlight = 0;
 
-/// 本地主题色是否有推送还没落地。
+/// Whether any local theme color push has yet to land.
 bool get isThemePushInFlight => _themePushInFlight > 0;
 
-/// 同步开一个「本地外观改动还没落到 server」的窗口,返回关窗回调(幂等)。
+/// Synchronously opens a window indicating "local appearance changes have not yet landed on the server", returning a window-close callback (idempotent).
 ///
-/// **必须在 listener 的同步段调用**,不能等到真正发请求时才开 —— 那之间隔着
-/// prefs 写入和桌面小组件重绘两段 await(小组件那步要渲染图片,几百毫秒),
-/// 窗口没开的这段时间里下行照样会采信 server 的旧色。
+/// **Must be called in the listener's synchronous section**, cannot wait until the actual request is sent — between those are
+/// two awaits for prefs writing and desktop widget redraw (widget rendering takes several hundred milliseconds),
+/// and during this time when the window is not open, downward updates will still accept the server's old color.
 ///
-/// 实测症状:枫叶(绑定枫红)→ 一岁星座,主题色「黄 → 红 → 黄」跳三下。
-/// 第一跳是正确的恢复用户手选色,第二跳就是这个空窗期里被 server 上
-/// 还没来得及覆盖的枫红顶掉,第三跳是 push 落地后广播回来。
+/// Observed symptom: Maple (bound to maple red) → One-Year Zodiac, theme color jumps three times: "yellow → red → yellow".
+/// The first jump is correctly restoring the user's manually chosen color, the second jump is being overridden by the maple red on the server
+/// that hasn't been overwritten yet during this blank window, and the third jump is the broadcast after the push lands.
 void Function() beginThemePush() {
   _themePushInFlight++;
   var closed = false;
   return () {
-    // 幂等:重复关会让计数穿底,之后就永远不采信 server 的颜色了
+    // Idempotent: repeated closes will underflow the counter, after which the server color would never be accepted again
     if (closed) return;
     closed = true;
     _themePushInFlight--;
   };
 }
 
-/// Flutter [Color] → `#RRGGBB`。忽略 alpha，server 只存 6 位 hex。
+/// Flutter [Color] → `#RRGGBB`. Ignores alpha, server only stores 6-digit hex.
 String _colorToHex(Color color) {
   final r = (color.r * 255).toInt() & 0xff;
   final g = (color.g * 255).toInt() & 0xff;
@@ -309,18 +309,18 @@ class AssetTrendViewNotifier extends StateNotifier<AssetTrendView> {
   }
 }
 
-// 字体持久化初始化 - 已移除，仅使用系统默认字体
+// Font selection persistence initialization - removed, using system default font only
 
-// Header装饰样式Provider
-// 可选值：'icons'（图标平铺）、'particles'（粒子星星）、'honeycomb'（蜂巢六边形）
+// Header decoration style Provider
+// Optional values: 'icons' (tiled icons), 'particles' (particle stars), 'honeycomb' (honeycomb hexes)
 final headerDecorationStyleProvider = StateProvider<String>((ref) => 'icons');
 
-// 金额显示格式Provider（默认显示完整金额）
-// false = 完整金额（如 123,456.78）
-// true = 简洁显示（如 12.3万）
+// Amount display format Provider (defaults to showing full amount)
+// false = full amount (e.g. 123,456.78)
+// true = concise display (e.g. 12.3w)
 final compactAmountProvider = StateProvider<bool>((ref) => false);
 
-// 金额显示格式持久化初始化
+// Amount display format persistence initialization
 final compactAmountInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getBool('compactAmount');
@@ -333,11 +333,11 @@ final compactAmountInitProvider = FutureProvider<void>((ref) async {
   });
 });
 
-/// 动态皮肤是否播放动效。关掉后皮肤停在各自的「静态帧」——
-/// 那一帧是按构图最完整的时刻挑的,所以静态版本身也好看。
+/// Whether dynamic skin plays animations. When turned off, skins stop at their respective "static frames" —
+/// that frame is picked at the moment of most complete composition, so the static version looks good on its own.
 ///
-/// 存在的理由是**功耗**:动态皮肤是持续重绘,长时间用会发烫。
-/// 关掉后一帧都不画,等同静态皮肤。
+/// The reason for existence is **power consumption**: dynamic skins are continuously redrawn, causing the device to heat up with prolonged use.
+/// When turned off, not a single frame is drawn, equivalent to a static skin.
 final skinAnimationEnabledProvider = StateProvider<bool>((ref) => true);
 
 final skinAnimationInitProvider = FutureProvider<void>((ref) async {
@@ -403,12 +403,12 @@ Future<void> saveSkinCardMaterial(WidgetRef ref) async {
   await prefs.setDouble('skinCardBlur', blur);
 }
 
-// 显示交易时间Provider（默认不显示）
-// false = 只显示日期
-// true = 显示日期和时间（时:分）
+// Show transaction time Provider (defaults to not showing)
+// false = show date only
+// true = show date and time (hour:minute)
 final showTransactionTimeProvider = StateProvider<bool>((ref) => false);
 
-// 显示交易时间持久化初始化
+// Show transaction time persistence initialization
 final showTransactionTimeInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getBool('showTransactionTime');
@@ -421,12 +421,12 @@ final showTransactionTimeInitProvider = FutureProvider<void>((ref) async {
   });
 });
 
-// 备注显示方式 Provider(默认分类优先)
-// 'category' = 分类名为主,备注挂括号小灰字(当前样式)
-// 'note'     = 备注优先,有备注显示备注、无备注显示分类名
+// Note display mode Provider (defaults to category first)
+// 'category' = category name primary, note in parentheses in small gray text (current style)
+// 'note'     = note primary, show note if available, category name if not
 final noteDisplayModeProvider = StateProvider<String>((ref) => 'category');
 
-// 备注显示方式持久化初始化
+// Note display mode persistence initialization
 final noteDisplayModeInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getString('noteDisplayMode');
@@ -439,35 +439,35 @@ final noteDisplayModeInitProvider = FutureProvider<void>((ref) async {
   });
 });
 
-/// 历史备注的默认查询范围，保持原有全账本行为。
+/// Default query scope for historical notes, maintaining original full-ledger behavior.
 final noteHistoryScopeProvider =
     StateProvider<NoteHistoryScope>((ref) => NoteHistoryScope.allCategories);
 
-/// 历史备注的默认排序规则，保持原有按使用次数排序行为。
+/// Default sorting rule for historical notes, maintaining original behavior sorted by usage count.
 final noteHistorySortProvider =
     StateProvider<NoteHistorySort>((ref) => NoteHistorySort.frequency);
 
-/// 历史备注展示数量的默认值，保持原有最多展示 20 条的行为。
+/// Default value for historical notes display count, maintaining original behavior of showing at most 20 items.
 const noteHistoryDefaultLimit = 20;
 
-/// 历史备注展示数量允许的最小值，避免空列表配置。
+/// Minimum allowed value for historical notes display count, avoiding empty list configurations.
 const noteHistoryMinLimit = 1;
 
-/// 历史备注展示数量允许的最大值，避免单次加载过多候选。
+/// Maximum allowed value for historical notes display count, avoiding loading too many candidates at once.
 const noteHistoryMaxLimit = 100;
 
-/// 历史备注当前展示数量。
+/// Current display count for historical notes.
 final noteHistoryLimitProvider =
     StateProvider<int>((ref) => noteHistoryDefaultLimit);
 
-/// 初始化历史备注偏好，并在用户修改时持久化及同步外观配置。
+/// Initializes historical notes preferences, persisting and syncing appearance configuration upon user modification.
 final noteHistoryPreferencesInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final savedScope = prefs.getString('noteHistoryScope');
   final savedSort = prefs.getString('noteHistorySort');
   final savedLimit = prefs.getInt('noteHistoryLimit');
 
-  // 旧版本缺失或配置异常时使用默认值，并回写规范值保证后续导出完整。
+  // Use default values if missing in older versions or configuration is abnormal, and write back canonical values to ensure subsequent export completeness.
   var scope = NoteHistoryScope.allCategories;
   if (savedScope != null) {
     try {
@@ -496,29 +496,29 @@ final noteHistoryPreferencesInitProvider = FutureProvider<void>((ref) async {
   }
   ref.read(noteHistoryLimitProvider.notifier).state = limit;
 
-  // ref.listen 不会为初始值触发回调，首次启动时主动落库供配置导出使用。
+  // ref.listen does not trigger callbacks for initial values; actively write to store on first startup for config export use.
   await prefs.setString('noteHistoryScope', scope.name);
   await prefs.setString('noteHistorySort', sort.name);
   await prefs.setInt('noteHistoryLimit', limit);
 
   ref.listen<NoteHistoryScope>(noteHistoryScopeProvider, (prev, next) async {
-    // 用户选择变化后写本机偏好，并在 BeeCount Cloud 模式下同步。
+    // Write local preference after user selection changes, and sync under BeeCount Cloud mode.
     await prefs.setString('noteHistoryScope', next.name);
     _pushAppearanceToCloud(ref);
   });
   ref.listen<NoteHistorySort>(noteHistorySortProvider, (prev, next) async {
-    // 用户选择变化后写本机偏好，并在 BeeCount Cloud 模式下同步。
+    // Write local preference after user selection changes, and sync under BeeCount Cloud mode.
     await prefs.setString('noteHistorySort', next.name);
     _pushAppearanceToCloud(ref);
   });
   ref.listen<int>(noteHistoryLimitProvider, (prev, next) async {
-    // 用户修改数量后写本机偏好，并在 BeeCount Cloud 模式下同步。
+    // Write local preference after user modifies count, and sync under BeeCount Cloud mode.
     await prefs.setInt('noteHistoryLimit', next);
     _pushAppearanceToCloud(ref);
   });
 });
 
-// Header装饰样式持久化初始化
+// Header decoration style persistence initialization
 final headerDecorationStyleInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getString('headerDecorationStyle');
@@ -531,16 +531,16 @@ final headerDecorationStyleInitProvider = FutureProvider<void>((ref) async {
   });
 });
 
-// 头部皮肤:跟随主题色的装饰层 id;'none' = 纯主题色。见 lib/styles/header_skins.dart。
-// 本地持久化 + 并入 appearance 包,随 BeeCount Cloud 多设备同步。
+// Header skin: decoration layer id following theme color; 'none' = pure theme color. See lib/styles/header_skins.dart.
+// Local persistence + merged into appearance package, synced across devices via BeeCount Cloud.
 final headerSkinProvider = StateProvider<String>((ref) => 'none');
 
-/// 发布开关：统一页面皮肤已启用。紧急暂停可在构建时传
-/// --dart-define=BEECOUNT_SKINS_ENABLED=false，无需清除或迁移用户偏好。
+/// Release toggle: unified page skins are enabled. Emergency pause can be passed at build time via
+/// `--dart-define=BEECOUNT_SKINS_ENABLED=false`, without needing to clear or migrate user preferences.
 final headerSkinsEnabledProvider = Provider<bool>((ref) =>
     const bool.fromEnvironment('BEECOUNT_SKINS_ENABLED', defaultValue: true));
 
-/// 所有视觉和绑定配色使用此值；原始 headerSkinProvider 继续保存/同步偏好。
+/// All visual and bound color schemes use this value; original headerSkinProvider continues to save/sync preferences.
 final effectiveHeaderSkinProvider = Provider<String>((ref) =>
     ref.watch(headerSkinsEnabledProvider)
         ? ref.watch(headerSkinProvider)
@@ -576,20 +576,20 @@ final headerSkinInitProvider = FutureProvider<void>((ref) async {
   if (savedUserColor != null) {
     ref.read(userChosenPrimaryProvider.notifier).state = Color(savedUserColor);
   }
-  // 启动校正:皮肤可能是从云端同步下来的,主题色未必跟着绑定色走。
+  // Startup correction: skin might have been synced from cloud, theme color may not necessarily follow bound color.
   final bound = boundPrimaryOf(ref.read(effectiveHeaderSkinProvider));
   if (bound != null && ref.read(primaryColorProvider) != bound) {
     ref.read(primaryColorProvider.notifier).state = bound;
   }
   ref.listen<String>(headerSkinProvider, (prev, next) async {
     final fromServer = isApplyingFromServer;
-    // 同 primaryColor:窗口要在 prefs 那个 await 之前同步开。
-    // 切皮肤时这两个 listener 都会开一次,计数叠着,最后一个关完才算落地。
+    // Same as primaryColor: window must be opened synchronously before the prefs await.
+    // When switching skins, both listeners open once, stacking counters, and only after the last one closes is it considered landed.
     final endPush = fromServer ? null : beginThemePush();
     try {
       await prefs.setString('headerSkin', next);
-      if (fromServer) return; // server 推下来的皮肤不再推回去
-      _pushAppearanceToCloud(ref); // 它内部自己再开一个窗口接力
+      if (fromServer) return; // Skin pushed down from server is not pushed back
+      _pushAppearanceToCloud(ref); // Opens another relay window internally
     } finally {
       endPush?.call();
     }
@@ -598,14 +598,14 @@ final headerSkinInitProvider = FutureProvider<void>((ref) async {
     await prefs.setInt('userChosenPrimaryColor', _colorToInt(next));
   });
 
-  // 启动校正 ②:皮肤 id 可能指向一款**已经下架**的皮肤(本地存的老值,或者
-  // 别的老版本设备同步上去、又推下来的)。UI 层 headerSkinById 返回 null 会
-  // 自动渲染成纯色,看着没事,但 provider 里那个失效 id 不清掉就会:
-  //   - 一直被推给 server,cloud 那边永远停在下架的皮肤上
-  //   - 皮肤选择页里选不中任何一项
+  // Startup correction ②: Skin ID might point to a skin that has been **discontinued** (old value saved locally, or
+  // synced from another older version device and pushed down). UI layer headerSkinById returning null will
+  // automatically render as solid color, which looks fine, but if the invalid ID in the provider is not cleared:
+  //   - It will continually be pushed to the server, and cloud will forever stay on the discontinued skin
+  //   - No item can be selected in the skin selection page
   //
-  // 必须放在 listener 注册**之后** —— 降级结果要走正常上行推给 server,
-  // 这样 server 上那个失效 id 才会被覆盖掉,不然下次同步又推回来。
+  // Must be placed **after** listener registration — downgrade result must go through normal upstream push to the server,
+  // so that the invalid ID on the server gets overwritten, otherwise the next sync will push it back.
   final currentSkin = ref.read(headerSkinProvider);
   if (ref.read(headerSkinsEnabledProvider) &&
       currentSkin != kHeaderSkinNone &&
@@ -613,9 +613,9 @@ final headerSkinInitProvider = FutureProvider<void>((ref) async {
     logger.info('theme_providers',
         'header skin "$currentSkin" no longer registered, falling back to none');
     ref.read(headerSkinProvider.notifier).state = kHeaderSkinNone;
-    // 下架的多半是绑定配色的皮肤,主题色还停在它的绑定色上。皮肤都没了,
-    // 就把颜色还给用户自己选的那个 —— boundPrimaryOf 现在已经认不出它,
-    // 走不到 applyHeaderSkin 里恢复手选色的那条分支。
+    // Discontinued ones are mostly color-bound skins, and theme color still stays at its bound color. Since skin is gone,
+    // return the color to the one manually chosen by the user — boundPrimaryOf no longer recognizes it,
+    // so it cannot reach the branch in applyHeaderSkin that restores manually chosen colors.
     final userColor = ref.read(userChosenPrimaryProvider);
     if (ref.read(primaryColorProvider) != userColor) {
       ref.read(primaryColorProvider.notifier).state = userColor;
@@ -623,9 +623,9 @@ final headerSkinInitProvider = FutureProvider<void>((ref) async {
   }
 });
 
-/// 用户**手动选择**的主题色,与皮肤绑定色分开记。
-/// 选中绑定色皮肤时不覆盖它,换回普通皮肤时用它恢复,
-/// 用户就不会因为试了一款秋日皮肤而丢掉自己调的颜色。
+/// Theme color **manually chosen** by the user, recorded separately from skin-bound colors.
+/// Not overwritten when selecting a bound-color skin, restored when switching back to normal skins,
+/// so the user doesn't lose their custom-tuned color just by trying out an Autumn skin.
 final userChosenPrimaryProvider =
     StateProvider<Color>((ref) => BeeTheme.accentPurple);
 
@@ -635,22 +635,22 @@ int _colorToInt(Color c) =>
     (c.g * 255).toInt() << 8 |
     (c.b * 255).toInt();
 
-/// 切换头部皮肤,并处理**主题色绑定**:
-/// - 切到绑定色皮肤:先把当前颜色记进 [userChosenPrimaryProvider],再切成皮肤色;
-/// - 从绑定色皮肤切回普通皮肤:恢复用户原先手选的颜色。
+/// Switches header skin and handles **theme color binding**:
+/// - Switch to bound-color skin: first record current color into [userChosenPrimaryProvider], then switch to skin color;
+/// - Switch from bound-color skin back to normal skin: restore user's original manually chosen color.
 ///
-/// 皮肤页与任何需要换皮肤的地方都走这里,别直接改 [headerSkinProvider],
-/// 否则会出现「头部秋色、按钮蜜黄」的割裂。
+/// Skin page and any place needing skin changes go through here; do not modify [headerSkinProvider] directly,
+/// otherwise it will result in the fragmentation of "header autumn color, button honey yellow".
 void applyHeaderSkin(WidgetRef ref, String skinId) =>
     applyHeaderSkinWith(ref.read, skinId);
 
-/// `Ref` / `WidgetRef` 通用的读取器 —— 两者的 `read` 签名一致,直接 tear-off
-/// 传进来,[applyHeaderSkinWith] 就能同时服务 UI 和云同步 apply 侧。
+/// Common reader for `Ref` / `WidgetRef` — their `read` signatures are identical, direct tear-off
+/// passed in allows [applyHeaderSkinWith] to serve both UI and cloud sync apply sides.
 typedef ProviderReader = T Function<T>(ProviderListenable<T> provider);
 
-/// [applyHeaderSkin] 的实现体。云同步下行(`_applyAppearanceFromServer`)必须
-/// 也走这里 —— 直写 [headerSkinProvider] 会让「皮肤是绑定色款、主题色还是旧色」
-/// 这种自相矛盾的状态漏出去,再叠加 server 回推就变成两个颜色来回闪。
+/// Implementation body of [applyHeaderSkin]. Cloud sync downward (`_applyAppearanceFromServer`) must
+/// also go through here — directly writing [headerSkinProvider] would let self-contradictory states like
+/// "is skin bound color, theme color, or old color" leak out, and superimposing server push-back causes the two colors to flash back and forth.
 void applyHeaderSkinWith(ProviderReader read, String skinId) {
   if (!read(headerSkinsEnabledProvider)) return;
   if (skinId != kHeaderSkinNone && headerSkinById(skinId) == null) {
@@ -660,7 +660,7 @@ void applyHeaderSkinWith(ProviderReader read, String skinId) {
   final nextBound = boundPrimaryOf(skinId);
 
   if (prevBound == null && nextBound != null) {
-    // 离开自由配色前,记住用户当前的颜色
+    // Before leaving free color scheme, remember the user's current color
     read(userChosenPrimaryProvider.notifier).state = read(primaryColorProvider);
   }
   read(headerSkinProvider.notifier).state = skinId;
@@ -672,22 +672,22 @@ void applyHeaderSkinWith(ProviderReader read, String skinId) {
   }
 }
 
-/// 把 header_decoration_style / compact_amount / show_transaction_time
-/// 的当前值打包推给 server 的 /profile/me。非 BeeCount Cloud 模式 provider
-/// 返回 null 直接跳过。fire-and-forget,失败只打 warning。
+/// Packages current values of header_decoration_style / compact_amount / show_transaction_time
+/// and pushes them to the server's /profile/me. Non-BeeCount Cloud mode providers
+/// returning null are skipped directly. Fire-and-forget, failures only log a warning.
 ///
-/// 用整包 PATCH 是故意的:三者属于同一组"外观",任何一个改动都重发全量,server
-/// 写入 appearance_json 整体替换,对端用 WS profile_change 事件拉 /profile/me
-/// 拿到最新 dict 应用。
+/// Using a full PATCH is intentional: the three belong to the same "appearance" group, any change resends the full amount, and the server
+/// writes appearance_json as a complete replacement. The peer uses WS profile_change events to pull /profile/me
+/// and apply the latest dict.
 ///
-/// **绑定主题色的皮肤要先把颜色推上去再推 appearance。** theme_color 和
-/// appearance 是 server 上两个字段、两次广播,各自触发对端一次 apply。如果
-/// appearance 先落地,对端会在「新皮肤 + server 上还是旧颜色」的组合下走一遍
-/// apply,颜色就会先跳旧色再跳回绑定色 —— 用户看到的就是两个主题色之间闪。
-/// 这里串行 await 保证对端收到 header_skin 变更时,server 上的颜色已经对齐。
+/// **Skins bound to theme colors must push the color up first before pushing appearance.** theme_color and
+/// appearance are two fields and two broadcasts on the server, each triggering one apply on the peer. If
+/// appearance lands first, the peer will go through apply under the combination of "new skin + still old color on server",
+/// causing the color to first jump to the old color and then jump back to the bound color — what the user sees is flashing between two theme colors.
+/// Serializing await here ensures that when the peer receives the header_skin change, the color on the server is already aligned.
 void _pushAppearanceToCloud(Ref ref) {
-  // 同步开窗口:皮肤和颜色都还没落到 server 的这段时间里,下行拿到的是旧值,
-  // 采信它就会闪一下(见 [beginThemePush])。
+  // Synchronously open window: during the time when neither skin nor color has landed on the server yet, downward receives the old value,
+  // and accepting it will cause a flash (see [beginThemePush]).
   final endPush = beginThemePush();
   unawaited(() async {
     try {
@@ -729,12 +729,12 @@ void _pushAppearanceToCloud(Ref ref) {
   }());
 }
 
-// 收支颜色方案Provider（默认红色收入、绿色支出）
-// true = 红色收入、绿色支出
-// false = 红色支出、绿色收入
+// Income/expense color scheme Provider (defaults to red income, green expense)
+// true = red income, green expense
+// false = red expense, green income
 final incomeExpenseColorSchemeProvider = StateProvider<bool>((ref) => true);
 
-// 收支颜色方案持久化初始化
+// Income/expense color scheme persistence initialization
 final incomeExpenseColorSchemeInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getBool('incomeExpenseColorScheme');
@@ -743,8 +743,8 @@ final incomeExpenseColorSchemeInitProvider = FutureProvider<void>((ref) async {
   }
   ref.listen<bool>(incomeExpenseColorSchemeProvider, (prev, next) async {
     await prefs.setBool('incomeExpenseColorScheme', next);
-    // BeeCount Cloud 模式下把配色偏好推给 server；web 端会通过 WS
-    // profile_change 事件实时刷新。非 Cloud 模式 provider 返回 null，跳过。
+    // Push color scheme preference to server under BeeCount Cloud mode; web client updates in real time via WS
+    // profile_change event. Non-Cloud mode provider returns null, skipped.
     unawaited(() async {
       try {
         final cloudProvider =
@@ -763,13 +763,13 @@ final incomeExpenseColorSchemeInitProvider = FutureProvider<void>((ref) async {
   });
 });
 
-// 用户显示名(昵称)。本地真值存 prefs 'displayName';BeeCount Cloud 模式下改动
-// 会推到 server,其余云模式 / 纯本地只存本地。空串 = 未设置。v1 不支持"清空已设
-// 昵称"——不会推空串给 server,因此无需改后端 / 包层(包层对空串本就 throw)。
+// User display name (nickname). Local truth stored in prefs 'displayName'; modifications under BeeCount Cloud mode
+// are pushed to the server, while other cloud modes / pure local store locally only. Empty string = unset. v1 does not support "clearing set
+// nickname" — will not push empty string to server, hence no need to modify backend / wrapper (wrapper throws on empty string anyway).
 final displayNameProvider = StateProvider<String>((ref) => '');
 
-// 显示名持久化初始化:启动加载 prefs + 监听变化写回本地,并在 cloud 模式下推送。
-// 完全照搬 themeMode / compactAmount 的写法。
+// Display name persistence initialization: load prefs on startup + listen to changes and write back locally, and push under cloud mode.
+// Completely mirrors the implementation of themeMode / compactAmount.
 final displayNameInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getString('displayName');
@@ -779,14 +779,14 @@ final displayNameInitProvider = FutureProvider<void>((ref) async {
   ref.listen<String>(displayNameProvider, (prev, next) async {
     final fromServer = isApplyingFromServer;
     await prefs.setString('displayName', next);
-    if (fromServer) return; // server 推下来的昵称不再推回去
+    if (fromServer) return; // Nickname pushed down from server is not pushed back
     _pushDisplayNameToCloud(ref, next);
   });
 });
 
-/// 把显示名推给 server 的 /profile/me(仅 BeeCount Cloud 模式)。非 cloud 模式
-/// provider 返回 null 直接跳过;空串不推(v1 不支持清空,且包层对空串会 throw)。
-/// fire-and-forget,失败只打 warning。
+/// Push display name to server's /profile/me (BeeCount Cloud mode only). Non-cloud mode
+/// providers return null and skip directly; empty string not pushed (v1 doesn't support clearing, and wrapper throws on empty string).
+/// Fire-and-forget, failures only log a warning.
 void _pushDisplayNameToCloud(Ref ref, String name) {
   final trimmed = name.trim();
   if (trimmed.isEmpty) return;

@@ -49,7 +49,7 @@ class NotificationBadgeTest {
                 .setContentIntent(click).setAutoCancel(false).setOngoing(ongoing).build()
             manager.notify(tag, id, n)
         }
-        // Android 17 会额外生成分组摘要；只按本轮合成通知的身份核对业务结果。
+        // Android 17 generates extra group summaries; check business results only by the identity of synthetic notifications generated in this round.
         fun ids() = manager.activeNotifications.map { it.id }.filter { it in 5571..5580 }.toSet()
         fun waitUntil(message: String, timeout: Long = 15000, ready: () -> Boolean) {
             val deadline = SystemClock.elapsedRealtime() + timeout

@@ -155,7 +155,7 @@ void main() {
     expect(chip('子类0').hitTestable(), findsOneWidget);
     expect(chip('父类00'), findsNothing);
     expect(t.widget<RecordingSubcategoryChip>(chip('禁用0')).onTap, isNull);
-    expect(t.getSemantics(chip('禁用0')).hasFlag(ui.SemanticsFlag.isEnabled),
+    expect(t.getSemantics(chip('禁用0')).flagsCollection.isEnabled == ui.Tristate.isTrue,
         isFalse);
     await t.tap(chip('禁用0'));
     await t.pumpAndSettle();
@@ -253,7 +253,7 @@ void main() {
     final handle = t.ensureSemantics();
     await open(t);
     final field = find.byType(EditableText);
-    expect(t.getSemantics(field).hasFlag(ui.SemanticsFlag.isTextField), isTrue);
+    expect(t.getSemantics(field).flagsCollection.isTextField, isTrue);
     expect(
         t
             .getSemantics(field)
@@ -262,7 +262,7 @@ void main() {
         isFalse);
     await t.tap(find.byType(TextField));
     await t.pumpAndSettle();
-    expect(t.getSemantics(field).hasFlag(ui.SemanticsFlag.isFocused), isTrue);
+    expect(t.getSemantics(field).flagsCollection.isFocused == ui.Tristate.isTrue, isTrue);
     expect(
         t
             .getSemantics(field)

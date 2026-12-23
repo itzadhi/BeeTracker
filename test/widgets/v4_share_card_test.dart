@@ -10,8 +10,6 @@ import 'package:beetracker/pages/report/share_card_page.dart';
 import 'package:beetracker/pages/report/share/bindings/share_card_controls.dart';
 import 'package:beetracker/pages/report/share/bindings/share_card_platform.dart';
 import 'package:beetracker/pages/report/share/bindings/share_card_renderer.dart';
-import 'package:beetracker/dev/component_gallery/bindings/share_card_preview.dart';
-import 'package:beetracker/dev/component_gallery/share_card_sample.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/services/export/share_poster_service.dart';
 import 'package:beetracker/services/export/share_poster_types.dart';
@@ -394,8 +392,7 @@ void main() {
     expect(renderer.calls.last, renderer.calls.first);
   });
   for (final locale in [const Locale('en'), const Locale('zh')]) {
-    check('${locale.languageCode} 320 140% dark error and sample fit',
-        (t) async {
+    check('${locale.languageCode} 320 140% dark error fit', (t) async {
       t.view.physicalSize = const Size(320, 568);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.resetPhysicalSize);
@@ -412,21 +409,8 @@ void main() {
       await t.tap(find.byKey(const ValueKey('share-card-save')));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
-      await host(t, const SingleChildScrollView(child: ShareCardSample()),
-          scale: 1.4, brightness: Brightness.dark, locale: locale);
-      await t.pumpAndSettle();
-      expect(t.takeException(), isNull);
     });
   }
-  check('read-only real preview disables save and system share', (t) async {
-    await host(t, const SingleChildScrollView(child: ShareCardPreview()));
-    await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const ValueKey('share-card-save')));
-    await t.tap(find.byKey(const ValueKey('share-card-save')));
-    await t.tap(find.byKey(const ValueKey('share-card-share')));
-    expect(platform.saves, 0);
-    expect(platform.shares, 0);
-  });
   for (final type in ['month', 'year', 'ledger', 'profile', 'app']) {
     check('real SQLite $type original template renders PNG', (t) async {
       final capture = _CaptureRenderer();

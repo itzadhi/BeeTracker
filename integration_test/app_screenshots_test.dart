@@ -15,7 +15,6 @@ import 'package:beetracker/pages/budget/budget_page.dart';
 import 'package:beetracker/pages/budget/overview/bindings/budget_overview.dart';
 import 'package:beetracker/pages/category/category_manage_page.dart';
 import 'package:beetracker/pages/cloud/cloud_service_page.dart';
-import 'package:beetracker/pages/ai/ai_chat_page.dart';
 import 'package:beetracker/pages/data/import_confirm_page.dart';
 import 'package:beetracker/pages/data/import_page.dart';
 import 'package:beetracker/pages/main/analytics_page.dart';
@@ -45,7 +44,7 @@ import 'package:flutter/foundation.dart'
 // ignore: depend_on_referenced_packages
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart'
     show BeeQuickAddFan;
 import 'package:beetracker/pages/attachment/attachment_preview_page.dart';
@@ -1627,66 +1626,6 @@ void main() {
           }
           await mediaHome();
           await mediaHome();
-          if (!_photoOnly) {
-            await clip('02-ai-chat', () async {
-              await tap(find.text('AI').first, hold: 450);
-              await waitFor(() => find.byType(AIChatPage).evaluate().isNotEmpty,
-                  'production AI chat page');
-              final field = find
-                  .descendant(
-                      of: find.byType(AIChatPage),
-                      matching: find.byType(TextField))
-                  .first;
-              await tap(field, hold: 450);
-              final editable = tester.state<EditableTextState>(find
-                  .descendant(of: field, matching: find.byType(EditableText))
-                  .first);
-              final question = fixture.copy
-                  .text('这个月我花了多少钱？', 'How much did I spend this month?');
-              var typed = '';
-              const rhythm = [150, 190, 130, 170];
-              var index = 0;
-              for (final letter in question.runes) {
-                typed += String.fromCharCode(letter);
-                editable.updateEditingValue(TextEditingValue(
-                    text: typed,
-                    selection: TextSelection.collapsed(offset: typed.length)));
-                await pace(rhythm[index % rhythm.length]);
-                index++;
-              }
-              await pace(400);
-              await tap(find.byKey(const ValueKey('ai-chat-send')), hold: 400);
-              // The agent runs real ledger tools against the live model; wait
-              // for the streamed answer and the composer to leave busy state.
-              await waitFor(
-                  () =>
-                      find
-                          .byWidgetPredicate((widget) =>
-                              widget.key is ValueKey &&
-                              '${(widget.key as ValueKey).value}'
-                                  .startsWith('agent-answer-'))
-                          .evaluate()
-                          .isNotEmpty &&
-                      find.byIcon(Icons.send).evaluate().isNotEmpty,
-                  'real AI assistant answer',
-                  tries: 600);
-              expect(find.textContaining(l.aiChatConfigWarning), findsNothing);
-              await pace(900);
-              debugPrint('QA_MEDIA_STILL_${language}_${mode.name}_13-aichat');
-              await pace(1200);
-              await mediaHome();
-              expect(find.byType(HomePage), findsOneWidget);
-              return {
-                'production_page': 'AIChatPage',
-                'assertions': [
-                  'Home header opened the production AI assistant',
-                  'The question was typed and sent through the real composer',
-                  'A real model answer rendered after live ledger tool runs',
-                  'No unconfigured-AI warning appeared'
-                ]
-              };
-            });
-          }
 
           await mediaHome();
           if (!_photoOnly) {

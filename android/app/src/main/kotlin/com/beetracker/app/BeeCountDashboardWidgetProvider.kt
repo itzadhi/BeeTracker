@@ -13,11 +13,11 @@ import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * 综合仪表盘小组件(仅大)。
+ * Comprehensive dashboard widget (large only).
  *
- * 对应 `lib/widget/widget_spec.dart` 的 `dashboardLarge`,渲染管线把图片
- * 写入固定 key `widget_dashboard_large`——只有一档尺寸,`onUpdate` 无需像
- * [BeeCountNetWorthWidgetProvider] 那样按 `getAppWidgetOptions` 分档。
+ * Corresponds to `dashboardLarge` in `lib/widget/widget_spec.dart`, rendering pipeline writes image
+ * to fixed key `widget_dashboard_large` -- only one size tier, `onUpdate` does not need to tier by
+ * `getAppWidgetOptions` like [BeeCountNetWorthWidgetProvider].
  */
 class BeeCountDashboardWidgetProvider : HomeWidgetProvider() {
     companion object {
@@ -39,9 +39,9 @@ class BeeCountDashboardWidgetProvider : HomeWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.dashboard_widget).apply {
                     setWidgetArtwork(context, widgetData, IMAGE_KEY)
 
-                    // 分区点击(2026-07 真机反馈:底部画着「记一笔」却整块跳
-                    // 明细,点记一笔进了洞察页):上部主体 → 明细,底部快捷
-                    // 记账行 → 记支出。
+                    // Partitioned click (2026-07 physical device feedback: bottom drawn with "Record" but whole block jumped
+                    // to details, tapping record went to insights page): upper main body -> details, bottom quick
+                    // bookkeeping row -> record expense.
                     try {
                         val detailIntent = createLaunchIntentWithDeepLink(context, "beetracker://open?page=detail")
                         val detailPending = PendingIntent.getActivity(
@@ -80,7 +80,7 @@ class BeeCountDashboardWidgetProvider : HomeWidgetProvider() {
     }
 
     private fun createLaunchIntentWithDeepLink(context: Context, url: String): Intent {
-        // 使用 launch intent 确保能打开 App，同时携带 deep link 数据
+        // Use launch intent to ensure App can be opened while carrying deep link data
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                 setPackage(context.packageName)

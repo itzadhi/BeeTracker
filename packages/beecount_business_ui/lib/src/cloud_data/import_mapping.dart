@@ -53,7 +53,7 @@ class BeeImportMapping extends StatelessWidget {
               Expanded(
                   flex: 3,
                   child: DropdownButtonFormField<String>(
-                      value: field.source,
+                      initialValue: field.source,
                       decoration: InputDecoration(
                           isDense: true, labelText: field.target),
                       isExpanded: true,

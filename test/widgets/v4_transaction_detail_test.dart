@@ -10,9 +10,7 @@ import 'package:beetracker/pages/transaction/category_detail_page.dart';
 import 'package:beetracker/pages/transaction/transaction_detail_page.dart';
 import 'package:beetracker/pages/transaction/transaction_editor_page.dart';
 import 'package:beetracker/pages/transaction/detail/bindings/transaction_detail_data.dart';
-import 'package:beetracker/dev/component_gallery/bindings/transaction_detail_preview.dart';
 import 'package:beetracker/pages/shared/transactions/bindings/transaction_tile.dart';
-import 'package:beetracker/dev/component_gallery/transaction_detail_sample.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/services/attachment_service.dart';
 import 'package:beetracker/pages/main/home/bindings/transaction_list.dart';
@@ -580,23 +578,6 @@ void main() {
     await t.tap(find.text(l.v4TransactionDetailTitle));
     await t.pumpAndSettle();
     expect(find.byType(TransactionDetailPage), findsOneWidget);
-  });
-
-  scenario('真实只读预览和局部样例不执行复制编辑分享或写入', (t) async {
-    final tx = await seed();
-    size(t);
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(child: TransactionDetailPreview()))));
-    await t.pumpAndSettle();
-    expect(detail(t).onEdit, isNull);
-    expect(detail(t).onCopy, isNull);
-    expect(detail(t).onReceipt, isNull);
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(child: TransactionDetailSample()))));
-    await t.pumpAndSettle();
-    await tapAction(t, 'copy');
-    expect(find.byType(TransactionEditorPage), findsNothing);
-    expect(await repo.getTransactionById(1), tx);
   });
 
   for (final appearance in Brightness.values) {

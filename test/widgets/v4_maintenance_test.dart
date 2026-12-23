@@ -12,8 +12,6 @@ import 'package:beetracker/pages/settings/storage_management_page.dart';
 import 'package:beetracker/pages/settings/widget_management_page.dart';
 import 'package:beetracker/pages/maintenance/orphan_cleanup_page.dart';
 import 'package:beetracker/pages/settings/data/bindings/maintenance_access.dart';
-import 'package:beetracker/dev/component_gallery/bindings/maintenance_preview.dart';
-import 'package:beetracker/dev/component_gallery/maintenance_sample.dart';
 import 'package:beetracker/providers/database_providers.dart';
 import 'package:beetracker/providers/maintenance_providers.dart';
 import 'package:beetracker/services/maintenance/orphan_scanner.dart';
@@ -473,9 +471,10 @@ void main() {
           }))));
       await t.pumpAndSettle();
       final debug = find.byKey(const ValueKey('controlled-DEBUG'));
-      expect(t.getSemantics(debug).hasFlag(ui.SemanticsFlag.isChecked), isTrue);
-      expect(
-          t.getSemantics(debug).hasFlag(ui.SemanticsFlag.isSelected), isFalse);
+      expect(t.getSemantics(debug).flagsCollection.isChecked,
+          ui.CheckedState.isTrue);
+      expect(t.getSemantics(debug).flagsCollection.isSelected,
+          isNot(ui.Tristate.isTrue));
       await t.tap(debug);
       await t.pump();
       expect(events, ['DEBUG=false']);
@@ -494,10 +493,8 @@ void main() {
       }
       expect(levels, isEmpty);
       expect(sources, isEmpty);
-      expect(t.getSemantics(debug).hasFlag(ui.SemanticsFlag.hasCheckedState),
-          isTrue);
-      expect(
-          t.getSemantics(debug).hasFlag(ui.SemanticsFlag.isChecked), isFalse);
+      expect(t.getSemantics(debug).flagsCollection.isChecked,
+          ui.CheckedState.isFalse);
       await t.tap(find.byKey(const ValueKey('controlled-INFO')));
       await t.pump();
       expect(levels, {'INFO'});
@@ -1032,21 +1029,6 @@ void main() {
       expect(await db.select(db.transactions).get(), hasLength(3));
     });
   }
-  scenario('真实只读preview不扫描文件或调用清理，样例本地受控', (t) async {
-    await show(t, const Scaffold(body: MaintenancePreview()));
-    expect(find.text('${l.logCenterTotal}: 12'), findsOneWidget);
-    expect(find.textContaining(l.maintenanceOrphanSummary(10)), findsOneWidget);
-    expect(scanner.scans, 0);
-    expect(cleaner.calls, 0);
-    expect(deletes, 0);
-    await t.pumpWidget(MaterialApp(
-        theme: beeTheme(),
-        home: const Scaffold(
-            body: SingleChildScrollView(child: MaintenanceSample()))));
-    await t.pumpAndSettle();
-    expect(find.byType(BeeMaintenanceLogFilters), findsOneWidget);
-    expect(cleaner.calls, 0);
-  });
   for (final brightness in Brightness.values) {
     for (final page in [
       const LogCenterPage(),

@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../utils/image_file_info.dart';
 
-/// 图片附件与 AI 识别图片分别管理，避免识别压缩损失附件原图。
+/// Image attachments and AI recognition images are managed separately to avoid losing original image quality due to recognition compression.
 class BillingImageFiles {
   final File attachment;
   final File recognition;
@@ -57,7 +57,7 @@ class BillingImageService {
     final width = info.width;
     final height = info.height;
     if (width == null || height == null) {
-      throw const FormatException('无法读取识别图片尺寸');
+      throw const FormatException('Unable to read recognition image dimensions');
     }
     final scale = math.min(1.0, maxDimension / math.max(width, height));
     final targetWidth = math.max(1, (width * scale).floor());
@@ -68,8 +68,8 @@ class BillingImageService {
     ui.Codec? codec;
     ui.Image? image;
     try {
-      // 先按最长边限制解码。压缩插件的 minWidth/minHeight 并非最大尺寸，
-      // 直接传 1920 会让窄长截图仍保留过大的高度。
+      // Decode based on the longest side limit first. The compression plugin's minWidth/minHeight are not the maximum sizes,
+      // and passing 1920 directly would still leave narrow/long screenshots with excessive height.
       codec = await ui.instantiateImageCodec(
         await file.readAsBytes(),
         targetWidth: targetWidth,
@@ -78,14 +78,14 @@ class BillingImageService {
       );
       image = (await codec.getNextFrame()).image;
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (png == null) throw StateError('无法生成识别图片');
+      if (png == null) throw StateError('Unable to generate recognition image');
       final compressed = await FlutterImageCompress.compressWithList(
         png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
         minWidth: targetWidth,
         minHeight: targetHeight,
         quality: quality,
       );
-      if (compressed.isEmpty) throw StateError('识别图片压缩失败');
+      if (compressed.isEmpty) throw StateError('Recognition image compression failed');
       final recognition = await File('${directory.path}/recognition.jpg')
           .writeAsBytes(compressed);
       return BillingImageFiles(file, recognition, directory);

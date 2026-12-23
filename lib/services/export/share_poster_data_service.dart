@@ -1,4 +1,4 @@
-/// 分享海报数据计算服务
+/// Share poster data calculation service
 library;
 
 import '../../data/category_rollup.dart';
@@ -9,7 +9,7 @@ import '../ui/avatar_service.dart';
 import '../../utils/app_localizations_resolver.dart';
 import 'share_poster_types.dart';
 
-/// 海报数据计算服务
+/// Poster data calculation service
 class SharePosterDataService {
   final BaseRepository repository;
 
@@ -24,27 +24,27 @@ class SharePosterDataService {
     return DateTime(now.year, now.month, now.day);
   }
 
-  /// 计算年度总结海报数据
+  /// Calculate annual summary poster data
   Future<YearSummaryPosterData> calculateYearSummary({
     required int ledgerId,
     required int year,
   }) async {
-    // 时间范围:年 = 12 个自定义周期(design D4),[start, end) 半开
+    // Time range: Year = 12 custom periods (design D4), [start, end) half-open
     final ledger = await repository.getLedgerById(ledgerId);
     final sd = (ledger?.monthStartDay ?? 1).clamp(1, 28);
     final yr = yearRangeFor(year, sd);
     final startDate = yr.start;
     final endDate = yr.end;
 
-    // 1. 获取指定年份的所有交易记录(用于计算天数和笔数)
+    // 1. Get all transaction records for the specified year (used to calculate days and count)
     final yearTransactions = await repository.getTransactionsByLedger(ledgerId);
 
-    // 筛选出当年(周期口径)的交易
+    // Filter transactions for the current year (period basis)
     final yearTxs = yearTransactions.where((tx) {
       return !tx.happenedAt.isBefore(startDate) && tx.happenedAt.isBefore(endDate);
     }).toList();
 
-    // 计算记账天数(按日期去重)
+    // Calculate recording days (deduplicated by date)
     final recordDays = yearTxs.map((tx) {
       final date = tx.happenedAt;
       return DateTime(date.year, date.month, date.day);
@@ -52,12 +52,12 @@ class SharePosterDataService {
 
     final recordCount = yearTxs.length;
 
-    // 2. 计算总收入和总支出
+    // 2. Calculate total income and total expense
     double totalIncome = 0.0;
     double totalExpense = 0.0;
     final Map<int, double> monthlyExpenses = {};
 
-    // 遍历12个月
+    // Iterate through 12 months
     for (int month = 1; month <= 12; month++) {
       final monthStart = DateTime(year, month, 1);
 
@@ -71,7 +71,7 @@ class SharePosterDataService {
       monthlyExpenses[month] = expense;
     }
 
-    // 3. 找出最高支出月份
+    // 3. Find the month with highest expenses
     int? maxExpenseMonth;
     double? maxExpenseAmount;
     if (monthlyExpenses.isNotEmpty) {
@@ -82,7 +82,7 @@ class SharePosterDataService {
       maxExpenseAmount = maxEntry.value;
     }
 
-    // 4. 计算TOP分类
+    // 4. Calculate top categories
     final expenseCategories = await repository.totalsByTopCategory(
       ledgerId: ledgerId,
       type: 'expense',
@@ -97,7 +97,7 @@ class SharePosterDataService {
       end: endDate,
     );
 
-    // 转换为CategoryTotal并计算占比
+    // Convert to CategoryTotal and calculate percentage
     final topExpenseCategories = _convertToCategoryTotals(
       expenseCategories.take(3).toList(),
       totalExpense,
@@ -108,7 +108,7 @@ class SharePosterDataService {
       totalIncome,
     );
 
-    // 5. 计算月均收支
+    // 5. Calculate average monthly income and expense
     final elapsedMonths = elapsedReportYearMonths(year,
         monthStartDay: sd, now: _today);
     final avgMonthlyExpense =
@@ -116,7 +116,7 @@ class SharePosterDataService {
     final avgMonthlyIncome =
         elapsedMonths > 0 ? totalIncome / elapsedMonths : 0.0;
 
-    // 6. 计算结余
+    // 6. Calculate balance
     final balance = totalIncome - totalExpense;
 
     return YearSummaryPosterData(
@@ -135,30 +135,30 @@ class SharePosterDataService {
     );
   }
 
-  /// 计算月度总结海报数据
+  /// Calculate monthly summary poster data
   Future<MonthSummaryPosterData> calculateMonthSummary({
     required int ledgerId,
     required int year,
     required int month,
   }) async {
-    // 时间范围:按账本起始日的记账周期 [当月sd日, 次月sd日)。
-    // startDate 的 year/month 与标签一致,可直接作 monthlyTotals 的标签参数。
+    // Time range: Accounting period based on ledger start day [current month sd day, next month sd day).
+    // startDate year/month matches the label, directly usable as monthlyTotals label parameter.
     final ledger = await repository.getLedgerById(ledgerId);
     final sd = (ledger?.monthStartDay ?? 1).clamp(1, 28);
     final range = periodForLabel(year, month, sd);
     final startDate = range.start;
     final endDate = range.end;
 
-    // 上月标签(用于计算环比,monthlyTotals 标签语义)
+    // Previous month label (used for month-over-month calculation, monthlyTotals label semantics)
     final prevMonthStart = DateTime(year, month - 1, 1);
 
-    // 1. 计算本月收入和支出
+    // 1. Calculate current month income and expense
     final (totalIncome, totalExpense) = await repository.monthlyTotals(
       ledgerId: ledgerId,
       month: startDate,
     );
 
-    // 2. 计算上月支出(用于环比)
+    // 2. Calculate previous month expense (for month-over-month comparison)
     double? expenseChangeRate;
     try {
       final (_, prevExpense) = await repository.monthlyTotals(
@@ -170,11 +170,11 @@ class SharePosterDataService {
         expenseChangeRate = (totalExpense - prevExpense) / prevExpense;
       }
     } catch (e) {
-      // 如果获取上月数据失败,忽略环比
+      // If fetching previous month data fails, ignore month-over-month comparison
       expenseChangeRate = null;
     }
 
-    // 3. 获取本月的记账笔数
+    // 3. Get transaction count for the current month
     final monthTransactions = await repository.getTransactionsByLedgerInRange(
       ledgerId: ledgerId,
       start: startDate,
@@ -182,7 +182,7 @@ class SharePosterDataService {
     );
     final recordCount = monthTransactions.length;
 
-    // 4. 计算TOP分类
+    // 4. Calculate top categories
     final expenseCategories = await repository.totalsByTopCategory(
       ledgerId: ledgerId,
       type: 'expense',
@@ -197,7 +197,7 @@ class SharePosterDataService {
       end: endDate,
     );
 
-    // 转换为CategoryTotal并计算占比
+    // Convert to CategoryTotal and calculate percentage
     final topExpenseCategories = _convertToCategoryTotals(
       expenseCategories.take(3).toList(),
       totalExpense,
@@ -208,11 +208,11 @@ class SharePosterDataService {
       totalIncome,
     );
 
-    // 5. 计算日均支出
+    // 5. Calculate average daily expense
     final elapsedDays = elapsedReportDays(range, now: _today);
     final avgDailyExpense = elapsedDays > 0 ? totalExpense / elapsedDays : 0.0;
 
-    // 6. 计算结余
+    // 6. Calculate balance
     final balance = totalIncome - totalExpense;
 
     return MonthSummaryPosterData(
@@ -229,7 +229,7 @@ class SharePosterDataService {
     );
   }
 
-  /// 计算自定义时间区间总结海报数据（[start], [endInclusive] 均为本地日期，含两端）
+  /// Calculate custom time range summary poster data ([start], [endInclusive] are both local dates, inclusive)
   Future<MonthSummaryPosterData> calculateCustomRangeSummary({
     required int ledgerId,
     required DateTime start,
@@ -298,29 +298,29 @@ class SharePosterDataService {
     );
   }
 
-  /// 计算账本总结海报数据
+  /// Calculate ledger summary poster data
   Future<LedgerSummaryPosterData> calculateLedgerSummary({
     required int ledgerId,
   }) async {
-    // 获取账本统计信息（包含余额和交易数）
+    // Get ledger statistics (including balance and transaction count)
     final ledgerStats = await repository.getLedgerStats(ledgerId: ledgerId);
     final recordCount = ledgerStats.transactionCount;
 
-    // 获取账本名称
+    // Get ledger name
     final ledger = await repository.getLedgerById(ledgerId);
     final ledgerName = ledger?.name ?? resolveAppLocalizations(null).sharePosterDefaultLedgerName;
 
-    // 使用年度序列来计算所有年份的收支
+    // Use year series to calculate income and expense for all years
     final yearSeries = await repository.totalsByYearSeries(
       ledgerId: ledgerId,
       type: 'expense',
     );
 
-    // 计算所有年份的收入和支出
+    // Calculate income and expense for all years
     double totalIncome = 0.0;
     double totalExpense = 0.0;
 
-    // 获取所有涉及的年份
+    // Get all involved years
     final Set<int> years = {};
     if (yearSeries.isNotEmpty) {
       for (final entry in yearSeries) {
@@ -328,7 +328,7 @@ class SharePosterDataService {
       }
     }
 
-    // 为每一年计算收入和支出
+    // Calculate income and expense for each year
     for (final year in years) {
       for (int month = 1; month <= 12; month++) {
         final monthStart = DateTime(year, month, 1);
@@ -341,13 +341,13 @@ class SharePosterDataService {
       }
     }
 
-    // 如果没有年份数据，说明没有交易记录
+    // If there is no year data, it means there are no transaction records
     if (years.isEmpty) {
       totalIncome = 0.0;
       totalExpense = 0.0;
     }
 
-    // 计算记账天数和日期范围
+    // Calculate recording days and date range
     int recordDays = 0;
     DateTime? firstRecordDate;
     DateTime? lastRecordDate;
@@ -355,7 +355,7 @@ class SharePosterDataService {
     final countsResult = await repository.getCountsForLedger(ledgerId: ledgerId);
     recordDays = countsResult.dayCount;
 
-    // 获取第一笔和最后一笔交易的时间
+    // Get timestamp of the first and last transaction
     if (recordCount > 0) {
       final firstTx = await repository.getFirstTransactionByLedger(ledgerId);
       final lastTx = await repository.getLastTransactionByLedger(ledgerId);
@@ -368,7 +368,7 @@ class SharePosterDataService {
       }
     }
 
-    // 计算TOP分类 (使用所有时间范围)
+    // Calculate top categories (using all time ranges)
     final startDate = DateTime(1970, 1, 1);
     final endDate = DateTime.now().add(const Duration(days: 1));
 
@@ -386,7 +386,7 @@ class SharePosterDataService {
       end: endDate,
     );
 
-    // 转换为CategoryTotal并计算占比
+    // Convert to CategoryTotal and calculate percentage
     final topExpenseCategories = _convertToCategoryTotals(
       expenseCategories.take(3).toList(),
       totalExpense,
@@ -397,7 +397,7 @@ class SharePosterDataService {
       totalIncome,
     );
 
-    // 计算结余
+    // Calculate balance
     final balance = totalIncome - totalExpense;
 
     return LedgerSummaryPosterData(
@@ -414,30 +414,30 @@ class SharePosterDataService {
     );
   }
 
-  /// 计算用户档案海报数据
+  /// Calculate user profile poster data
   Future<UserProfilePosterData> calculateUserProfile({
     required int ledgerId,
   }) async {
-    // 获取用户头像路径
+    // Get user avatar path
     final avatarPath = await AvatarService.getAvatarPath();
 
-    // 获取当前账本信息
+    // Get current ledger information
     final ledger = await repository.getLedgerById(ledgerId);
     final ledgerName = ledger?.name ?? resolveAppLocalizations(null).sharePosterDefaultLedgerName;
 
-    // 获取所有账本数量
+    // Get all ledgers count
     final allLedgers = await repository.getAllLedgers();
     final ledgerCount = allLedgers.length;
 
-    // 获取当前账本的统计数据
+    // Get statistics for the current ledger
     final countsResult = await repository.getCountsForLedger(ledgerId: ledgerId);
     final recordDays = countsResult.dayCount;
 
-    // 获取当前账本的交易总数
+    // Get total transaction count for the current ledger
     final ledgerStats = await repository.getLedgerStats(ledgerId: ledgerId);
     final recordCount = ledgerStats.transactionCount;
 
-    // 获取第一笔交易的时间
+    // Get timestamp of the first transaction
     DateTime? firstRecordDate;
     if (recordCount > 0) {
       final firstTx = await repository.getFirstTransactionByLedger(ledgerId);
@@ -456,7 +456,7 @@ class SharePosterDataService {
     );
   }
 
-  /// 将仓库数据转换为CategoryTotal列表
+  /// Convert repository data to a list of CategoryTotal
   List<CategoryTotal> _convertToCategoryTotals(
     List<({int? id, String name, String? icon, double total})> categories,
     double totalAmount,

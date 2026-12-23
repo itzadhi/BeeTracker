@@ -1,6 +1,6 @@
 import '../../data/db.dart';
 
-/// 智能分类匹配服务 - 根据商家名称或文本内容匹配分类
+/// Smart category matching service - matches categories based on merchant name or text content
 class CategoryMatcher {
   static final _han = RegExp(r'\p{Script=Han}+', unicode: true);
   static final _words =
@@ -21,24 +21,17 @@ class CategoryMatcher {
     'другое',
   };
   static const _genericClues = {
-    '支出',
-    '收入',
-    '金额',
-    '金額',
-    '费用',
-    '費用',
-    '消费',
-    '消費',
-    '账单',
-    '帳單',
+    'expense',
+    'income',
+    'amount',
+    'fee',
+    'spending',
+    'bill',
     'the',
     'and',
     'for',
-    'bill',
     'paid',
     'payment',
-    'expense',
-    'income',
     'cost',
   };
 
@@ -224,32 +217,32 @@ class CategoryMatcher {
     ],
   };
 
-  /// 根据文本匹配最合适的分类
-  /// 返回匹配的分类ID,如果没有匹配则返回null
+  /// Match the most appropriate category based on text
+  /// Returns the matched category ID, or null if no match is found
   static int? matchCategory(String text, List<Category> categories) {
     if (text.isEmpty || categories.isEmpty) return null;
 
     final textLower = text.toLowerCase();
 
-    // 记录每个分类的匹配分数
+    // Record the match score for each category
     final scores = <int, int>{};
 
     for (final category in categories) {
       final categoryName = category.name;
       int score = 0;
 
-      // 查找该分类的关键词列表
+      // Find the keyword list for this category
       final keywords = _categoryKeywords[categoryName] ?? [];
 
-      // 遍历关键词,计算匹配分数
+      // Iterate through keywords and calculate match score
       for (final keyword in keywords) {
         if (textLower.contains(keyword.toLowerCase())) {
-          // 完全匹配得2分,部分匹配得1分
+          // Exact match gets 2 points, partial match gets 1 point
           score += textLower == keyword.toLowerCase() ? 2 : 1;
         }
       }
 
-      // 如果分类名称本身出现在文本中,额外加分
+      // If the category name itself appears in the text, give extra points
       if (textLower.contains(categoryName.toLowerCase())) {
         score += 3;
       }
@@ -259,38 +252,38 @@ class CategoryMatcher {
       }
     }
 
-    // 找出得分最高的分类
+    // Find the category with the highest score
     if (scores.isEmpty) return null;
 
     final bestMatch = scores.entries.reduce((a, b) => a.value > b.value ? a : b);
     return bestMatch.key;
   }
 
-  /// 根据商家名称匹配分类
+  /// Match category based on merchant name
   static int? matchByMerchant(String? merchant, List<Category> categories) {
     if (merchant == null || merchant.isEmpty) return null;
     return matchCategory(merchant, categories);
   }
 
-  /// 根据完整的OCR文本匹配分类
+  /// Match category based on full OCR text
   static int? matchByFullText(String fullText, List<Category> categories) {
     if (fullText.isEmpty) return null;
     return matchCategory(fullText, categories);
   }
 
-  /// 综合匹配:先尝试商家名称,再尝试完整文本
+  /// Comprehensive match: try merchant name first, then full text
   static int? smartMatch({
     String? merchant,
     required String fullText,
     required List<Category> categories,
   }) {
-    // 优先使用商家名称匹配
+    // Prioritize merchant name matching
     if (merchant != null && merchant.isNotEmpty) {
       final merchantMatch = matchByMerchant(merchant, categories);
       if (merchantMatch != null) return merchantMatch;
     }
 
-    // 如果商家名称没有匹配到,使用完整文本
+    // If merchant name didn't match, use full text
     return matchByFullText(fullText, categories);
   }
 }

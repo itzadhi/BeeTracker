@@ -4,13 +4,13 @@ import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * 日志插件 - 将 Android 原生日志发送到 Flutter
+ * Logger Plugin - Sends Android native logs to Flutter
  */
 object LoggerPlugin {
     private const val TAG = "LoggerPlugin"
     private var channel: MethodChannel? = null
 
-    // 日志队列，用于在 Flutter 端未就绪时缓存日志
+    // Log queue, used to cache logs when Flutter side is not ready
     private val logQueue = mutableListOf<Map<String, Any>>()
     private const val MAX_QUEUE_SIZE = 100
 
@@ -21,7 +21,7 @@ object LoggerPlugin {
         Log.d(TAG, "Queue size: ${logQueue.size}")
 
         try {
-            // 发送队列中的日志
+            // Send queued logs
             flushQueue()
             Log.d(TAG, "========== LoggerPlugin setup SUCCESS ==========")
         } catch (e: Exception) {
@@ -30,10 +30,10 @@ object LoggerPlugin {
     }
 
     /**
-     * 发送日志到 Flutter
+     * Send log to Flutter
      */
     fun log(level: String, tag: String, message: String) {
-        // 先打印到 Android logcat，确保至少能看到
+        // Print to Android logcat first to ensure it is at least visible
         Log.d(TAG, "[$level] [$tag] $message")
 
         val logData = mapOf(
@@ -50,13 +50,13 @@ object LoggerPlugin {
                 channel?.invokeMethod("onNativeLog", logData)
                 Log.d(TAG, "Sent successfully")
             } catch (e: Exception) {
-                Log.e(TAG, "发送日志到Flutter失败: $e", e)
-                // 失败时加入队列
+                Log.e(TAG, "Failed to send log to Flutter: $e", e)
+                // Add to queue on failure
                 addToQueue(logData)
             }
         } else {
             Log.w(TAG, "Channel is null, adding to queue: $message")
-            // Channel 未就绪，加入队列
+            // Channel not ready, add to queue
             addToQueue(logData)
         }
     }
@@ -64,7 +64,7 @@ object LoggerPlugin {
     private fun addToQueue(logData: Map<String, Any>) {
         synchronized(logQueue) {
             if (logQueue.size >= MAX_QUEUE_SIZE) {
-                logQueue.removeAt(0) // 移除最旧的
+                logQueue.removeAt(0) // Remove the oldest
             }
             logQueue.add(logData)
         }
@@ -78,7 +78,7 @@ object LoggerPlugin {
                     try {
                         channel?.invokeMethod("onNativeLog", logData)
                     } catch (e: Exception) {
-                        Log.e(TAG, "发送队列日志失败: $e")
+                        Log.e(TAG, "Failed to send queued log: $e")
                     }
                 }
                 logQueue.clear()
@@ -86,7 +86,7 @@ object LoggerPlugin {
         }
     }
 
-    // 便捷方法
+    // Convenience methods
     fun debug(tag: String, message: String) = log("DEBUG", tag, message)
     fun info(tag: String, message: String) = log("INFO", tag, message)
     fun warning(tag: String, message: String) = log("WARNING", tag, message)

@@ -1,6 +1,6 @@
 # ☁️ Cloud Sync Configuration Guide
 
-> 🌐 [中文](cloud-setup.md)
+> 🌐 [Chinese](cloud-setup.md)
 
 BeeCount supports 5 cloud sync options. Choose based on your scenario.
 

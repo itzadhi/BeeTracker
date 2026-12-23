@@ -65,7 +65,7 @@ class RecordingProgressCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 24),
                   TickerMode(
-                      enabled: TickerMode.of(context) &&
+                      enabled: TickerMode.valuesOf(context).enabled &&
                           !MediaQuery.disableAnimationsOf(context),
                       child: LinearProgressIndicator(
                           minHeight: 3,

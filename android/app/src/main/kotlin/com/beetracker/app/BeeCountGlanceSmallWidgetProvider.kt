@@ -11,13 +11,13 @@ import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * 收支速览小组件·小号(1×1 方形,仅一档)。
+ * Income & Expense Glance widget - Small (1x1 square, single tier).
  *
- * 对应 `lib/widget/widget_spec.dart` 的 `glanceSmall`,渲染管线把图片写入
- * 固定 key `widget_glance_small`。之所以是独立 provider 而不是给历史的
- * [BeeCountWidgetProvider](中号)加尺寸分档:老 provider 承载着存量用户
- * 已放置的组件(D2 back-compat,零改动原则),小号作为补全新增单独成类,
- * 互不影响。
+ * Corresponds to `glanceSmall` in `lib/widget/widget_spec.dart`, rendering pipeline writes image
+ * to fixed key `widget_glance_small`. The reason this is an independent provider instead of adding size tiering
+ * to the historical [BeeCountWidgetProvider] (medium): old provider carries legacy users'
+ * placed widgets (D2 back-compat, zero-change principle), small is added as a new standalone class,
+ * mutually unaffected.
  */
 class BeeCountGlanceSmallWidgetProvider : HomeWidgetProvider() {
     companion object {
@@ -39,8 +39,8 @@ class BeeCountGlanceSmallWidgetProvider : HomeWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.glance_small_widget).apply {
                     setWidgetArtwork(context, widgetData, IMAGE_KEY)
 
-                    // 整块点击 → 记支出(小号主视觉是今日支出大数,没有中号的
-                    // 左右分区语义;与 iOS 小号 family 的整卡 Link 行为一致)。
+                    // Whole block click -> Record expense (small main visual is today's expense large number, lacks medium's
+                    // left/right partition semantics; consistent with iOS small family's full card link behavior).
                     try {
                         val intent = createLaunchIntentWithDeepLink(context, "beetracker://new?type=expense")
                         val pending = PendingIntent.getActivity(
@@ -63,7 +63,7 @@ class BeeCountGlanceSmallWidgetProvider : HomeWidgetProvider() {
     }
 
     private fun createLaunchIntentWithDeepLink(context: Context, url: String): Intent {
-        // 使用 launch intent 确保能打开 App，同时携带 deep link 数据
+        // Use launch intent to ensure App can be opened while carrying deep link data
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                 setPackage(context.packageName)

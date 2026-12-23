@@ -12,25 +12,25 @@ import 'package:beecount_business_ui/support.dart';
 import 'support_frame.dart';
 import 'support_platform.dart';
 
-/// 帮助中心 — 内嵌 WebView 打开文档站(embed 模式)。
+/// Help Center — Opens the documentation site in an embedded WebView (embed mode).
 ///
-/// - URL 带 embed=1(站点隐藏 navbar/footer 等外链 chrome,避免审核风险)
-///   + theme/primary(跟随 App 暗黑模式与主题色)+ 语言前缀(跟随 App 语言)
-/// - 缓存:走 WebView 默认 HTTP 缓存 —— 文档站静态资源带 content-hash 长缓存头,
-///   WKWebView(URLCache)与 Android WebView(LOAD_DEFAULT)都会落盘,无需自建
-/// - 域名白名单:仅放行官网域名,外链一律转系统浏览器(审核第二道防线)
-/// - 离线:加载失败显示兜底页,可重试或跳浏览器
+/// - URL with embed=1 (site hides external chrome like navbar/footer to avoid review risks)
+///   + theme/primary (follows App dark mode and theme color) + language prefix (follows App language)
+/// - Caching: Uses WebView's default HTTP caching — documentation site static resources have content-hash long cache headers,
+///   both WKWebView (URLCache) and Android WebView (LOAD_DEFAULT) persist to disk, no self-built caching needed
+/// - Domain whitelist: Only allows the official website domain, all external links are transferred to the system browser (second line of defense for review)
+/// - Offline: Shows fallback page on load failure, with options to retry or open in browser
 class SupportDocumentControls extends ConsumerStatefulWidget {
   const SupportDocumentControls(
       {super.key, this.initialUrl, this.title, this.privacy = false});
   final bool privacy;
 
-  /// 可选:指定初始打开的文档 URL(应为本站 embed 模式链接)。不传则打开文档
-  /// 首页(intro)。登录页「注册指引」用它按当前云后端直达对应文档。
+  /// Optional: Specify the initial document URL to open (should be an embed mode link for this site). If not passed, opens the document
+  /// home page (intro). The login page "Registration Guide" uses it to go directly to the corresponding document based on the current cloud backend.
   final String? initialUrl;
 
-  /// 可选:自定义页面标题(不传用「使用帮助」)。复用本页打开其它文档(如更新
-  /// 日志)时传对应标题。
+  /// Optional: Custom page title (defaults to "Help & Support" if not passed). When reusing this page to open other documents (such as release
+  /// logs), pass the corresponding title.
   final String? title;
 
   @override
@@ -44,10 +44,10 @@ class _SupportDocumentControlsState
   String _url = '';
   int _progress = 0;
   bool _failed = false;
-  // 仅 iOS 用:当前是否离开了文档首页(驱动动态 canPop)。
-  // 不能用 canGoBack() 判断 —— 真机实测回到文档首页后 WKWebView 历史栈里
-  // 仍有冗余条目(重定向/replaceState 噪音),canGoBack 永远 true,页面退不出去。
-  // 改为直接对比 URL 路径:人在文档首页 → 放行左滑退出;不在 → 让位网页回退。
+  // iOS only: Whether currently away from the document home page (drives dynamic canPop).
+  // Cannot use canGoBack() — real-device testing showed that after returning to the document home page, redundant entries remain
+  // in the WKWebView history stack (redirect/replaceState noise), making canGoBack permanently true and preventing page exit.
+  // Changed to directly compare URL path: user is at document home page → allow swipe-to-exit; not at home → yield to web page back.
   bool _awayFromHome = false;
 
   static String _hex(Color c) => [c.r, c.g, c.b]
@@ -69,7 +69,7 @@ class _SupportDocumentControlsState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // 初始化需要 context(locale / 暗黑 / 主题色),放 didChangeDependencies 首跑
+    // Initialization requires context (locale / dark mode / theme color), run on first didChangeDependencies call
     if (_controller != null) return;
     final locale = Localizations.localeOf(context);
     _url = widget.initialUrl ??
@@ -92,18 +92,18 @@ class _SupportDocumentControlsState
           if (mounted) setState(() => _progress = 100);
           _trackAwayFromHome(url);
         },
-        // SPA 的 pushState 跳转只有 onUrlChange 能跟踪到
-        // (iOS 端经 WKWebView.URL 的 KVO,原生左滑回退也触发)
+        // SPA's pushState navigation can only be tracked via onUrlChange
+        // (on iOS via WKWebView.URL KVO, native swipe-to-back also triggers it)
         onUrlChange: (change) => _trackAwayFromHome(change.url),
         onWebResourceError: (error) {
-          // 只有主文档加载失败才算失败(子资源 404 不影响阅读)
+          // Only main document load failure counts as a failure (sub-resource 404 does not affect reading)
           if (error.isForMainFrame == true && mounted) {
             setState(() => _failed = true);
           }
         },
         onNavigationRequest: (request) {
-          // 域名白名单:站内放行,外链转系统浏览器(防止内嵌页面漏出
-          // 下载/捐赠等外链,这是审核合规的第二道防线)
+          // Domain whitelist: allow on-site, transfer external links to system browser (prevent embedded pages from leaking
+          // external links like downloads/donations, which is the second line of defense for review compliance)
           final uri = Uri.tryParse(request.url);
           final host = uri?.host ?? '';
           if (host.isEmpty || host.endsWith('beejz.com')) {
@@ -127,8 +127,8 @@ class _SupportDocumentControlsState
       return;
     }
     final current = await _controller?.currentUrl();
-    // 外部打开用非 embed 的正常文档页:当前是 embed 链接(初始页或站内跳转)就
-    // 去掉 query 还原正常文档 URL;拿不到当前 URL 才兜底文档首页。
+    // External opening uses non-embed normal document page: if current is an embed link (initial page or on-site navigation),
+    // strip query to restore normal document URL; fallback to document home page only if current URL cannot be obtained.
     final String url;
     if (current == null) {
       url = WebsiteUrls.docs(locale);
@@ -145,14 +145,14 @@ class _SupportDocumentControlsState
     final l10n = AppLocalizations.of(context);
 
     return PopScope(
-      // 平台分流(都是真机踩坑后的结论):
-      // - Android:canPop 常 false + 回调里**实时**查询网页历史。不能用状态
-      //   同步方案 —— 手势开始那刻读 canPop 有竞态,会直接退出整页
-      // - iOS:动态 canPop。canPop=false 时 Flutter 路由手势让位,边缘左滑
-      //   落到 WKWebView 的原生回退手势上(网页历史内回退);历史空时
-      //   canPop=true,左滑正常退出页面。注意 Flutter 路由手势优先级高于
-      //   WKWebView 手势,所以 iOS 不能像 Android 一样常开拦截(左滑退不出页),
-      //   也不能常不拦截(左滑直接退整页)
+      // Platform diversion (conclusions after real-device trials and tribulations):
+      // - Android: canPop is often false + query web history **in real-time** in the callback. Cannot use state
+      //   synchronization scheme — reading canPop at the start of a gesture has a race condition, directly exiting the entire page
+      // - iOS: Dynamic canPop. When canPop=false, Flutter routing gestures yield, and edge swipe-to-back
+      //   falls back to WKWebView's native back gesture (back within web history); when history is empty,
+      //   canPop=true, swipe left exits the page normally. Note that Flutter routing gesture priority is higher than
+      //   WKWebView gesture, so iOS cannot keep interception enabled like Android (cannot swipe out of page),
+      //   nor can it keep interception disabled (swipe left exits the entire page directly)
       canPop: ref.watch(supportPlatformProvider).isIOS
           ? (widget.privacy || !_awayFromHome)
           : false,

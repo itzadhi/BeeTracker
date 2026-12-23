@@ -2,28 +2,33 @@ import '../../utils/currencies.dart';
 import '../../utils/currency_aliases.dart';
 import 'ai_extraction_context.dart';
 
-/// 模板占位符登记表的一项。
+/// An entry in the template placeholder registry.
 ///
-/// 存在的意义:自定义 prompt 是**整段替换**默认模板的(A7 方案 a,我们不覆盖
-/// 用户模板),所以默认模板新增占位符时,老自定义模板拿不到对应能力。把占位符
-/// 登记成数据,编辑页就能算出「用户模板缺哪些能力」并给出提示 —— 而不是每加
-/// 一个占位符就写一遍 bespoke 检测 + bespoke 文案。
+/// Purpose: Custom prompts **completely replace** the default template (A7 approach a,
+/// we do not overwrite the user's template). Therefore, when a new placeholder is added
+/// to the default template, old custom templates would miss the corresponding capability.
+/// By registering placeholders as data, the edit page can compute "which capabilities
+/// are missing from the user template" and provide hints — instead of writing bespoke
+/// detection + bespoke copy for every new placeholder.
 class PromptPlaceholder {
-  /// 占位符本体,如 `{{CURRENCIES}}`。
+  /// The placeholder itself, e.g., `{{CURRENCIES}}`.
   final String token;
 
-  /// 缺失时是否值得提示用户。
+  /// Whether it is worth notifying the user when missing.
   ///
-  /// `false` 给**纯观感**的占位符:少了它 prompt 只是措辞怪一点,能力不受影响
-  /// (`{{INPUT_SOURCE}}` 少个前缀、`{{CURRENT_DATE}}` 只出现在示例里)。
-  /// 这条区分很重要 —— 把「不影响能力的差异」也报成警告,自定义模板用户就会
-  /// 看到一条永远消不掉的黄条,然后学会无视它。
+  /// `false` for **purely cosmetic** placeholders: without it, the prompt just sounds
+  /// slightly odd, but capabilities are unaffected (`{{INPUT_SOURCE}}` missing a prefix,
+  /// `{{CURRENT_DATE}}` only appearing in examples).
+  /// This distinction is important — reporting "differences that do not affect capabilities"
+  /// as warnings would cause custom template users to see an unremovable yellow bar
+  /// and eventually learn to ignore it.
   final bool warnIfMissing;
 
-  /// 可**安全追加到模板末尾**的补丁片段;`null` = 位置有语义,不能自动插入。
+  /// A patch snippet that can be **safely appended to the end of the template**;
+  /// `null` = position is semantic and cannot be automatically inserted.
   ///
-  /// 例:`{{BILL_GUARD}}` 必须在最前面、`{{OCR_TEXT}}` 要在「文本:」之后,
-  /// 盲目追加会出错,这类只提示不代劳。
+  /// Example: `{{BILL_GUARD}}` must be at the very front, `{{OCR_TEXT}}` must be after "Text:",
+  /// blind appending would cause errors, so these only prompt without automating.
   final String? appendSnippet;
 
   const PromptPlaceholder(
@@ -33,114 +38,114 @@ class PromptPlaceholder {
   });
 }
 
-/// Prompt 模板拼装。纯函数,无副作用,易于单测。
+/// Prompt template assembly. Pure function, no side effects, easy to unit test.
 ///
-/// 默认模板要求 AI 返回 JSON 数组(单笔也包成 `[{...}]`),通过占位符
-/// `{{INPUT_SOURCE}}` / `{{CURRENT_TIME}}` / `{{OCR_TEXT}}` /
-/// `{{BILL_GUARD}}` / `{{CATEGORIES}}` / `{{ACCOUNTS}}` 注入运行时变量。
+/// The default template requires the AI to return a JSON array (even a single entry is wrapped in `[{...}]`),
+/// injecting runtime variables via placeholders `{{INPUT_SOURCE}}` / `{{CURRENT_TIME}}` / `{{OCR_TEXT}}` /
+/// `{{BILL_GUARD}}` / `{{CATEGORIES}}` / `{{ACCOUNTS}}`.
 class PromptBuilder {
   const PromptBuilder();
 
-  /// 默认模板。强制 JSON 数组 + 完整字段说明 + 多笔示例。
+  /// Default template. Forces JSON array + complete field descriptions + multiple examples.
   ///
-  /// 调用方可通过 [build] 的 [billGuard] 参数决定是否注入前置过滤段
-  /// （如 `[billGuardForImage]`），避免误伤聊天记账等主动输入路径。
+  /// Callers can use the [billGuard] parameter of [build] to decide whether to inject the prefix filter section
+  /// (such as `[billGuardForImage]`), avoiding false positives on active input paths like chat bookkeeping.
   static const String defaultTemplate =
-      '''{{BILL_GUARD}}{{INPUT_SOURCE}}提取记账信息，返回JSON数组。
+      '''{{BILL_GUARD}}{{INPUT_SOURCE}}Extract transaction information and return a JSON array.
 
-当前时间：{{CURRENT_TIME}}
+Current time: {{CURRENT_TIME}}
 
 {{OCR_TEXT}}
 
 {{CATEGORIES}}{{ACCOUNTS}}{{CURRENCIES}}
 
-输出格式：
-- 始终返回 JSON 数组，即使只有一笔，也包成 [{...}]
-- 识别到多笔独立消费/收入/转账时，数组中每笔一个对象，按时间先后顺序排列
-- 「拆开 AA」「拆开报销」「拼单」等场景，每个独立支付/收款都算一笔
-- 同一商家的多件商品如果是一次性支付，合并为一笔
+Output format:
+- Always return a JSON array, even if there is only a single entry, wrap it as [{...}]
+- When multiple independent expenses/incomes/transfers are recognized, represent each as an object in the array, ordered chronologically
+- For scenarios like "splitting AA", "splitting reimbursement", or "group buying", each independent payment/collection counts as one entry
+- Multiple items from the same merchant purchased in a single payment should be merged into one entry
 
-字段说明：
-1. amount: 金额（支出负数，收入正数）
-2. time: ISO8601格式，尽量推断时间：
-   - 明确时间（如"14:30"、"2025-11-25"）→直接使用
-   - 相对日期（昨天、前天、上周）→推算具体日期
-   - 时间段（早上、中午、晚上）→使用合理时刻（早上09:00、中午12:00、晚上19:00）
-   - 完全没提时间→使用当前时间
-3. note: 备注（必须≤15字，超过则精简），提取优先级：
-   - 商家/店铺名（如"星巴克"、"肯德基"）
-   - 商品名称（长标题需简化，如"2025春季新款黑色斜纹格纹半身裙"→"黑色半身裙"）
-   - 用户描述（如"给女儿买"）
-   - 没有则留空
-4. category: 从分类列表选择（转账可填"转账"）
-5. type: income、expense 或 transfer
-6. account: 支付账户（收入/支出可用）
-7. from_account: 转出账户（仅转账可用）
-8. to_account: 转入账户（仅转账可用）
-9. tag/tags: 标签（可选，单个字符串或字符串数组）
+Field descriptions:
+1. amount: Amount (negative for expense, positive for income)
+2. time: ISO8601 format, infer time as best as possible:
+   - Explicit time (e.g., "14:30", "2025-11-25") → use directly
+   - Relative date (yesterday, day before yesterday, last week) → calculate specific date
+   - Time of day (morning, noon, evening) → use reasonable times (morning 09:00, noon 12:00, evening 19:00)
+   - No time mentioned at all → use current time
+3. note: Remark (must be ≤15 characters, summarize if exceeded), extraction priority:
+   - Merchant/shop name (e.g., "Starbucks", "KFC")
+   - Product name (long titles should be simplified, e.g., "2025 Spring new black diagonal plaid midi skirt" → "black midi skirt")
+   - User description (e.g., "bought for daughter")
+   - Leave empty if none
+4. category: Choose from category list (transfers can be "Transfer")
+5. type: income, expense, or transfer
+6. account: Payment account (available for income/expense)
+7. from_account: Source account (transfer only)
+8. to_account: Destination account (transfer only)
+9. tag/tags: Tags (optional, single string or array of strings)
 $_currencyFieldSpec
 
-示例：
-单笔"昨天中午吃饭50" → [{"amount":-50,"time":"2025-11-24T12:00:00","category":"餐饮","type":"expense"}]
-单笔"早上在星巴克买咖啡30" → [{"amount":-30,"time":"{{CURRENT_DATE}}T09:00:00","note":"星巴克","category":"咖啡","type":"expense"}]
-单笔"商品:2025春季新款黑色半身裙 金额:￥299" → [{"amount":-299,"note":"黑色半身裙","category":"服装","type":"expense"}]
-转账"从建行转800到零钱包" → [{"amount":800,"category":"转账","type":"transfer","from_account":"建行","to_account":"零钱包","tag":"自己"}]
-外币"花了45美元" → [{"amount":-45,"currency":"USD","type":"expense"}]
-外币"在东京吃拉面1200日元" → [{"amount":-1200,"currency":"JPY","note":"拉面","category":"餐饮","type":"expense"}]
-外币"星巴克 \$6.5" → [{"amount":-6.5,"currency":"USD","note":"星巴克","category":"咖啡","type":"expense"}]
-外币"房租 1200 欧" → [{"amount":-1200,"currency":"EUR","note":"房租","category":"居家","type":"expense"}]
-多笔"早上地铁5元，中午吃饭40元，晚上买水果35元" → [{"amount":-5,"time":"{{CURRENT_DATE}}T09:00:00","note":"地铁","category":"交通","type":"expense"},{"amount":-40,"time":"{{CURRENT_DATE}}T12:00:00","category":"餐饮","type":"expense"},{"amount":-35,"time":"{{CURRENT_DATE}}T19:00:00","note":"水果","category":"购物","type":"expense"}]
+Examples:
+Single "yesterday noon meal 50" → [{"amount":-50,"time":"2025-11-24T12:00:00","category":"餐饮","type":"expense"}]
+Single "morning buy coffee at Starbucks 30" → [{"amount":-30,"time":"{{CURRENT_DATE}}T09:00:00","note":"Starbucks","category":"咖啡","type":"expense"}]
+Single "item:2025 Spring new black midi skirt amount:￥299" → [{"amount":-299,"note":"black midi skirt","category":"服装","type":"expense"}]
+Transfer "transfer 800 from CCB to purse" → [{"amount":800,"category":"转账","type":"transfer","from_account":"建行","to_account":"零钱包","tag":"自己"}]
+Foreign currency "spent 45 USD" → [{"amount":-45,"currency":"USD","type":"expense"}]
+Foreign currency "ate ramen in Tokyo 1200 JPY" → [{"amount":-1200,"currency":"JPY","note":"拉面","category":"餐饮","type":"expense"}]
+Foreign currency "Starbucks \$6.5" → [{"amount":-6.5,"currency":"USD","note":"Starbucks","category":"咖啡","type":"expense"}]
+Foreign currency "rent 1200 EUR" → [{"amount":-1200,"currency":"EUR","note":"房租","category":"居家","type":"expense"}]
+Multiple "morning subway 5 yuan, noon meal 40 yuan, evening buy fruit 35 yuan" → [{"amount":-5,"time":"{{CURRENT_DATE}}T09:00:00","note":"地铁","category":"交通","type":"expense"},{"amount":-40,"time":"{{CURRENT_DATE}}T12:00:00","category":"餐饮","type":"expense"},{"amount":-35,"time":"{{CURRENT_DATE}}T19:00:00","note":"水果","category":"购物","type":"expense"}]
 
-注意：只返回 JSON 数组（即使只有一笔也用数组包裹），尽量推断时间不要返回 null，note 必须 ≤15 字（长标题要精简）。外币的 currency 一律填 ISO 代码（USD，不是 \$ 或"美元"）''';
+Note: Only return a JSON array (wrapped in an array even if there is only one entry), infer time and do not return null, note must be ≤15 chars (long titles must be summarized). Foreign currency currency must always use ISO codes (USD, not \$ or Chinese name)''';
 
-  /// 币种字段说明。**默认模板与「插入币种段落」补丁共用同一份**,避免两处漂移。
+  /// Currency field description. **Shared between default template and "insert currency section" patch** to avoid drift between the two.
   ///
-  /// 写法上刻意做了三件事(2026-08-12 实测「日元能识别、美元不行」后调整):
-  /// 1. 显式列出中文名/符号 → ISO 代码的对应表 —— 只靠"填 ISO 代码"这句话,
-  ///    模型对没见过样例的币种容易漏填
-  /// 2. 明确禁止填符号或中文名 —— 原先字段说明里把 `\$45` 当输入例子写在紧邻
-  ///    位置,模型会直接把 `\$` 当**字段值**回来
-  /// 3. 强调"出现任何外币说法都要填",对冲其余示例(都没有 currency)带来的
-  ///    few-shot 偏置
+  /// Deliberately designed with three things in mind (adjusted after 2026-08-12 testing showed "JPY is recognized, USD is not"):
+  /// 1. Explicitly list Chinese name/symbol → ISO code mapping table — relying solely on "fill in ISO code"
+  ///    causes the model to miss currencies without seen examples.
+  /// 2. Explicitly forbid filling in symbols or Chinese names — previously the field description had `\$45`
+  ///    as an input example nearby, causing the model to directly return `\$` as the **field value**.
+  /// 3. Emphasize "fill in if any foreign currency phrasing appears", counteracting the few-shot bias
+  ///    from other examples (which lack currency).
   static const String _currencyFieldSpec =
-      '''10. currency: 币种，必须是 3 位大写 ISO 4217 代码，**不要填货币符号，也不要填中文名**
-    - 中文说法与代码的对应见上面的「币种对照」；符号同样算外币说法：
-      \$ → USD，€ → EUR，£ → GBP，₩ → KRW，฿ → THB
-    - 与账本主币种相同时**省略此字段**（主币种是 CNY 时，"花了50元"不要填 currency）
-    - 原文出现任何外币说法（中文名、符号、代码都算）就必须填，别漏''';
+      '''10. currency: Currency, must be a 3-letter uppercase ISO 4217 code, **do not fill in currency symbols or Chinese names**
+    - Refer to the "Currency Reference" above for Chinese phrasing to code mapping; symbols also count as foreign currency phrasing:
+      \$ → USD, € → EUR, £ → GBP, ₩ → KRW, ฿ → THB
+    - **Omit this field** when it matches the ledger's main currency (when main currency is CNY, "spent 50 yuan" should not have currency filled)
+    - Must be filled if any foreign currency phrasing appears in the original text (Chinese names, symbols, codes all count), do not omit''';
 
-  /// 币种段落(A7)。给**自定义模板用户**的「插入币种段落」一键补丁用 ——
-  /// 我们不覆盖用户模板(方案 a),但让他们一次点击就能把这个能力补进自己的
-  /// 模板。内容与默认模板共用 [_currencyFieldSpec],不会漂移。
+  /// Currency section (A7). Used for the "insert currency section" one-click patch for **custom template users** —
+  /// we do not overwrite user templates (approach a), but let them add this capability to their template
+  /// with a single click. Content shares [_currencyFieldSpec] with the default template and will not drift.
   static const String currencySectionSnippet = '$_currencyFieldSpec\n{{CURRENCIES}}';
 
-  /// 默认模板用到的全部占位符。**新增占位符必须在此登记** ——
-  /// [placeholdersMatchDefaultTemplate] 会双向校验,漏登记或登记了模板里没有的
-  /// 都会让单测红。
+  /// All placeholders used by the default template. **New placeholders must be registered here** —
+  /// [placeholdersMatchDefaultTemplate] performs bidirectional validation; missing registration or registering
+  /// something not in the template will cause unit tests to fail.
   static const List<PromptPlaceholder> placeholders = [
-    // 位置有语义(必须在最前),不能自动插入
+    // Position has semantics (must be at the very front), cannot be automatically inserted
     PromptPlaceholder('{{BILL_GUARD}}'),
-    // 纯观感:少了只是少个「从以下支付账单文本中」前缀
+    // Purely cosmetic: missing it only removes the "from the following payment bill text" prefix
     PromptPlaceholder('{{INPUT_SOURCE}}', warnIfMissing: false),
-    // 时间锚点:少了「昨天」「上周」这类相对日期会算错
+    // Time anchor: missing relative dates like "yesterday" or "last week" will cause calculation errors
     PromptPlaceholder('{{CURRENT_TIME}}'),
-    // 只出现在示例里,少了不影响能力
+    // Only appears in examples, missing does not affect capability
     PromptPlaceholder('{{CURRENT_DATE}}', warnIfMissing: false),
-    // 待识别文本本体:文本类路径少了它 AI 根本看不到内容
+    // Text body to be recognized: text path missing this means AI cannot see content at all
     PromptPlaceholder('{{OCR_TEXT}}'),
     PromptPlaceholder('{{CATEGORIES}}'),
     PromptPlaceholder('{{ACCOUNTS}}'),
     PromptPlaceholder('{{CURRENCIES}}', appendSnippet: currencySectionSnippet),
   ];
 
-  /// [template] 里缺失的、**值得提示**的占位符(即能力会失效的那些)。
-  /// 用默认模板调用应恒为空。
+  /// Missing, **worth-prompting** placeholders in [template] (i.e., those whose absence causes capability failure).
+  /// Calling with the default template should always be empty.
   static List<PromptPlaceholder> missingPlaceholdersIn(String template) =>
       placeholders
           .where((p) => p.warnIfMissing && !template.contains(p.token))
           .toList();
 
-  /// 登记表与默认模板是否一致(双向)。给单测当锁用。
+  /// Whether the registry matches the default template (bidirectional). Used as a lock for unit tests.
   static bool get placeholdersMatchDefaultTemplate {
     final inTemplate = RegExp(r'\{\{[A-Z_]+\}\}')
         .allMatches(defaultTemplate)
@@ -151,13 +156,13 @@ $_currencyFieldSpec
         registered.difference(inTemplate).isEmpty;
   }
 
-  /// 截图/自动路径使用的账单过滤段。
+  /// Bill filtering section used by screenshot/automatic paths.
   ///
-  /// 拼在默认模板最前面，让 AI 先判断输入是否为真实账单，非账单直接返回 []。
-  /// 聊天记账、语音记账等主动输入路径不应注入此段（传空字符串即可）。
-  static const String billGuardForImage = '请先判断输入图片是否为账单。'
-      '以下情况通常不属于账单（仅供参考，不仅限于此）：\n'
-      '- 电脑/手机桌面截图\n'
+  /// Pushed to the very front of the default template, letting AI first judge whether the input is a real bill, returning [] directly if not.
+  /// Active input paths like chat bookkeeping and voice bookkeeping should not inject this section (passing an empty string is sufficient).
+  static const String billGuardForImage = 'Please first determine whether the input image is a bill.'
+      'The following situations typically do not belong to bills (for reference only, not limited to these):\n'
+      '- Computer/mobile desktop screenshots\n'
       '- 聊天记录、朋友圈、微博等社交页面\n'
       '- 新闻、文章、网页浏览页\n'
       '- 照片、自拍、风景图\n'

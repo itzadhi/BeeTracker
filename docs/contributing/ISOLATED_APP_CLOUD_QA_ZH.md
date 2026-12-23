@@ -1,61 +1,61 @@
-# App 与 Cloud 隔离验收
+# App and Cloud Isolation Acceptance
 
-流程 skill 随项目维护在 `.agents/skills/isolated-app-cloud-qa`；Codex 与 Claude Code 项目安装见 [项目 skill](PROJECT_SKILLS_ZH.md)。不再需要 honeycomb 或全局安装。新 run 自动记录 skill 仓库 SHA、完整目录 hash 与版本，并保存私有源码副本；可用 `--skill-dir` 指定另一份源码。旧 `--skill-repo` 仅保留兼容，已存在 run 的 manifest 和数据不会迁移。
+The process skill is maintained with the project at `.agents/skills/isolated-app-cloud-qa`; for installation in Codex and Claude Code projects, see [Project Skills](PROJECT_SKILLS_ZH.md). Honeycomb or global installation is no longer required. New runs automatically record the skill repository SHA, complete directory hash, and version, and save a private source copy; `--skill-dir` can be used to specify another source. The old `--skill-repo` is kept for compatibility only; existing run manifests and data will not be migrated.
 
-先按改动范围选择验收：纯 App 改动默认只使用独立设备、本地合成数据和相关真实 UI，不需要启动 Cloud 测试环境；仅当修改 Cloud，或验收目标明确需要真实接口、同步链路和跨端往返时，才执行 App 与 Cloud 联调。是否启动 Cloud 不取决于 App 本身是否具有同步功能。
+First, select acceptance based on the scope of changes: pure App changes default to using only independent devices, local synthetic data, and relevant real UI, without needing to start the Cloud test environment; only execute App and Cloud joint debugging when modifying the Cloud, or when the acceptance target explicitly requires real APIs, synchronization links, and cross-platform round trips. Starting the Cloud does not depend on whether the App itself has synchronization functionality.
 
-仅 App 仍需独立包及共享容器、产物身份核验、新设备保护、正常入口重启、脱敏报告和完整清理。Cloud 身份、Web 交接及双向同步在报告中标记“不适用（仅 App）”，无需 Cloud checkout、服务端依赖或 pnpm。当前 `isolated_app_cloud.py prepare` 是会启动 Cloud 的联调入口，没有仅 App 开关；纯 App 验收使用实际独立 App 入口并复用适用的隔离核验，不能为了运行下面的联调用例而额外启动 Cloud。现有 iOS 角标脚本 `notification_badge_check.py` 依赖联调 fixture，按纯 App 场景使用前需改用本地可见断言，不能沿用 Cloud 探针。
+App-only still requires an independent package and shared container, artifact identity verification, new device protection, normal entry restart, desensitized reports, and complete cleanup. Cloud identity, Web handover, and bidirectional synchronization are marked as "Not Applicable (App-only)" in the report, requiring no Cloud checkout, server dependencies, or pnpm. The current `isolated_app_cloud.py prepare` is the joint debugging entry point that starts the Cloud, and there is no app-only switch; pure App acceptance uses the actual independent App entry and reuses applicable isolation verification, without additionally starting the Cloud just to run the following joint debugging test cases. The existing iOS badge script `notification_badge_check.py` relies on joint debugging fixtures and must be used with local visibility assertions instead of carrying over Cloud probes before use in pure App scenarios.
 
-Android 角标已有仅 App 入口 `scripts/qa/android_notification_badge.py`，提供 `prepare / build / run / review`。它创建私有 Android AVD 和独立 QA 包，使用正常入口 APK 验证实际桌面角标、点击通知、持续任务及未来提醒，不启动 Cloud。环境要求、命令与范围见 [Android 角标专项](../../.agents/skills/isolated-app-cloud-qa/references/beecount.md#android-角标专项)。交接后只使用 `review`，不重放 fixture。
+The Android badge already has an app-only entry `scripts/qa/android_notification_badge.py`, providing `prepare / build / run / review`. It creates a private Android AVD and independent QA package, using the normal entry APK to verify actual desktop badges, tapping notifications, background tasks, and future reminders without starting Cloud. For environment requirements, commands, and scope, see [Android Badge Special Topic](../../.agents/skills/isolated-app-cloud-qa/references/beecount.md#android-badge-special-topic). After handover, only use `review` and do not replay fixtures.
 
-以下环境和命令用于联调。当前支持首页复制交易、交易小票、父子分类改名同步、Web 交易图片、MCP 小票附件和账户金额可信度六种联调场景。单元/widget 测试与 fake-provider 同步测试仍是快速回归层，实服同步另行执行。
+The following environments and commands are used for joint debugging. Currently supported joint debugging scenarios include homepage transaction copying, transaction receipts, parent-child category rename synchronization, Web transaction images, MCP receipt attachments, and account balance trustworthiness. Unit/widget tests and fake-provider synchronization tests remain the rapid regression layer, while production server synchronization is executed separately.
 
-## 联调环境要求
+## Joint Debugging Environment Requirements
 
-- macOS、Xcode、已安装的 iOS runtime（默认 iOS 26.5）、项目支持的 Flutter；不得安装到现用模拟器。
-- Python 3.12+；Cloud checkout 已 fetch `origin/main`，其 `.venv/bin/python` 包含兼容该版本的依赖。验收只读取这套 Python 运行时，不切换 Cloud 当前分支，不修改已有环境文件。
-- Ruby 的 `xcodeproj`（项目 CocoaPods 已使用）：用于生成独立的 QA 原生 UI 测试工程，处理正常入口首次系统权限弹窗并断言主页交易可见。
-- Node.js 20+ 与 pnpm：人工 Cloud 验收前在本次源码副本构建 web 前端，API 使用同一 QA origin，不能连接默认开发端口或现用 Cloud。
-- QA 资源写入新建的系统临时目录，至少留出两个 App 构建及容器备份的空间。
+- macOS, Xcode, installed iOS runtime (default iOS 26.5), Flutter supported by the project; must not be installed to active simulators.
+- Python 3.12+; Cloud checkout has fetched `origin/main`, and its `.venv/bin/python` contains dependencies compatible with this version. Acceptance only reads this Python runtime, does not switch the current Cloud branch, and does not modify existing environment files.
+- Ruby's `xcodeproj` (already used by project CocoaPods): used to generate an independent QA native UI test project, handle normal entry initial system permission dialogs, and assert home page transactions are visible.
+- Node.js 20+ and pnpm: build the web frontend in this source copy before manual Cloud acceptance, API uses the same QA origin, and cannot connect to default development ports or active Cloud.
+- QA resources are written to a newly created system temporary directory, reserving at least enough space for two App builds and container backups.
 
-## 联调执行
+## Joint Debugging Execution
 
-先运行不接触设备/服务端数据的脚本保护测试及功能回归：
+First run protection tests and functional regressions using scripts that do not touch device/server data:
 
 ```sh
 python3 -m unittest discover -s scripts/qa -p 'test_*.py' -v
 flutter test test/utils/transaction_copy_test.dart test/widgets/transaction_copy_gesture_test.dart
 ```
 
-准备环境（以下为参数示例，按实际 checkout 路径替换）：
+Prepare the environment (the following are parameter examples, replace with actual checkout paths):
 
 ```sh
 git -C ../BeeCount-Cloud fetch origin main
 python3 scripts/qa/isolated_app_cloud.py prepare --cloud-repo ../BeeCount-Cloud
 ```
 
-默认场景为 `transaction-copy`；分类关联修复使用 `prepare --scenario category-parent`。分类场景在真实 App 分类管理页改名父分类，等待浏览器在同一 QA 账本将父分类改为「QA Web伙食」、子分类「QA早餐」改为「QA早饭」，再通过实际同步引擎拉回并核对父子身份。网页操作由浏览器实际执行，不能以直接写 API 替代这两项 Web UI 验收。
+The default scenario is `transaction-copy`; category association fixes use `prepare --scenario category-parent`. In category scenarios, rename the parent category in the real App category management page, wait for the browser to rename the parent category to 「QA Web伙食」、子分类「QA早餐」改为「QA早饭」 in the same QA ledger, then pull back via the actual synchronization engine and verify parent-child identity. Web operations are actually performed by the browser and cannot be replaced by direct API writes for these two Web UI acceptance tasks.
 
-分类删除使用 `prepare --scenario category-delete`。真实 App 编辑页删除无账单的父子分类，核对两条删除事件和 53/53 计数。隔离客户端再只发送父分类删除事件，复现 53/54。看到 `QA_STAGE_READY_CLOUD_CATEGORY_CLEANUP` 后，用这轮隔离管理员在数据清理页或真实管理 API 扫描并确认清理「QA旧版孤儿子分类」。App 核对收到子分类删除事件、计数恢复 53/53，以及保留交易和正常入口重启后的数据。
+Category deletion uses `prepare --scenario category-delete`. Delete billing-free parent-child categories in the real App editor page, verify two deletion events and the 53/53 count. The isolated client then sends only the parent category deletion event, reproducing 53/54. After seeing `QA_STAGE_READY_CLOUD_CATEGORY_CLEANUP`, use this round of isolated administrator in the data management page or real management API to scan and confirm cleaning 「QA旧版孤儿子分类」. The App verifies receiving child category deletion events, count recovery to 53/53, and retained transactions and data after normal entry restart.
 
-交易小票使用 `prepare --scenario transaction-receipt`。真实首页长按生成小票，核对字段开关及默认隐藏账户/账本；实际保存到相册、打开系统分享并由隔离原生 UI runner 取消，反复进入后检查原交易和 Cloud snapshot 未改变。覆盖美元收入原币金额、日元精度、转账双账户及暗色模式；经真实编辑器修改备注上传，再用真实 Cloud web 写 API 修改金额/备注并拉回，重新生成小票并核对。正常入口重启保留四笔交易和最终同步字段。系统分享取消不代表向外部联系人发送过图片；Android、真机、iPad 与相册权限拒绝需另行验收。
+Transaction receipts use `prepare --scenario transaction-receipt`. Long press the real home page to generate a receipt, verify field toggles and default hidden accounts/ledgers; actually save to album, open system share and cancel via isolated native UI runner, re-enter repeatedly to check that original transactions and Cloud snapshots remain unchanged. Covers US dollar income original currency amount, Japanese yen precision, transfer dual accounts, and dark mode; modify notes via real editor and upload, then modify amount/notes via real Cloud web write API and pull back, regenerate receipt and verify. Normal entry restart preserves four transactions and final sync fields. System sharing cancellation does not mean images were sent to external contacts; Android, real device, iPad, and album permission denials must be accepted separately.
 
-图片场景使用 `prepare --scenario web-transaction-images --cloud-ref <Cloud 功能提交 SHA>`。先通过 App 的实际附件服务保存合成图片并由真实引擎上传，再在同源 QA 网页完成新建、追加、单张移除后再追加、替换、删除全部和重新上传；每个阶段由 App 引擎拉回，核对附件身份、顺序和文件 SHA256，并打开生产预览页确认显示。App 预览页实际删除后，再核对 Web 附件为空。最终通过网页留下两张图片供人工验收，正常入口重启时再次核对元数据和文件内容。
+Image scenarios use `prepare --scenario web-transaction-images --cloud-ref <Cloud feature commit SHA>`. First save synthetic images via the App's actual attachment service and upload via the real engine, then complete creation, appending, single removal followed by appending, replacement, deleting all, and re-uploading on the same-origin QA webpage; each stage is pulled back by the App engine to verify attachment identity, order, and file SHA256, and open the production preview page to confirm display. After actual deletion on the App preview page, verify Web attachments are empty. Finally, leave two images via the webpage for manual acceptance, and re-verify metadata and file contents during normal entry restart.
 
-测试在日志中输出 `QA_STAGE_READY_WEB_*` 等待实际浏览器操作。禁止用直接写 API 替代 Web 上传、移除和替换的前端验收。初始 App 图片是通过实际附件服务建立的合成 fixture，不代表系统相册选择器已经测试；该范围必须在报告中明确。Web 的取消、非法文件、失败重试、重复图片及窄屏预览另由浏览器实际执行，证据进入本次独立报告。
+Tests output `QA_STAGE_READY_WEB_*` in logs and wait for actual browser operations. Direct write APIs are prohibited as a substitute for Web upload, removal, and replacement frontend acceptance. Initial App images are synthetic fixtures established through the actual attachment service, which does not mean the system photo selector has been tested; this scope must be explicitly stated in the report. Web cancellation, illegal files, failure retries, duplicate images, and narrow-screen previews are executed separately by the browser, with evidence entering this independent report.
 
-MCP 小票使用 `prepare --scenario mcp-receipt-attachments --cloud-ref <Cloud 功能提交 SHA>`。用新私有 PAT 经真实 Streamable HTTP 初始化、发现工具、上传两张同名合成小票并创建交易；由生产引擎拉回，实际打开 App 图片预览。覆盖不传/null 保留、重排、移除后追加、替换、清空、App 预览页删除上传、只读 PAT 与非法引用拒绝、重复同步和正常入口重启。此场景不等待 Web 操作；Web 查看与预览另由浏览器验收。
+MCP receipts use `prepare --scenario mcp-receipt-attachments --cloud-ref <Cloud feature commit SHA>`. Use a new private PAT via real Streamable HTTP initialization, discovery tools, upload two same-name synthetic receipt images and create transactions; pulled back by the production engine, actually open App image previews. Covers omission/null preservation, reordering, removal followed by appending, replacement, clearing, App preview page deletion upload, read-only PAT and illegal reference rejection, duplicate sync, and normal entry restart. This scenario does not wait for Web operations; Web viewing and preview are accepted separately by the browser.
 
-分类场景的正常入口检查断言主页合成交易可见，并读取 QA 数据库核对父分类名称、子分类稳定身份与本地 `parent_id` 关系。两种场景共用隔离措施，执行结果与截图仍只进入独立报告包。
+Normal entry checks for category scenarios assert home page synthetic transactions are visible, and read the QA database to verify parent category names, child category stable identities, and local `parent_id` relationships. Both scenarios share isolation measures, and execution results and screenshots still only go into the independent report package.
 
-账户金额可信度使用 `prepare --scenario account-balance-trust --cloud-ref <Cloud 功能提交 SHA>`。真实 App 页面创建欠款卡与溢缴卡、消费、超额还款、再次消费、检查普通账户全部流水及导入外币 CSV；上传后等待 `QA_STAGE_READY_WEB_ACCOUNT_TRUST`。在同一 QA 网页把「QA信用卡」改名为「QA Web信用卡」，并用正数 5000 创建欠款卡「QA Web欠款卡」，再由 App 拉回，核对账户身份、初始余额、交易关系、币种与重复同步。Web 首页另核验账户全局余额与当前账本交易排行。正常入口重启核验导入交易可见及最终账户字段持久化。
+Account balance trustworthiness uses `prepare --scenario account-balance-trust --cloud-ref <Cloud feature commit SHA>`. Create debt cards and overpaid cards in the real App page, spend, over-repay, spend again, check all ordinary account transaction history, and import foreign currency CSV; wait for `QA_STAGE_READY_WEB_ACCOUNT_TRUST` after upload. On the same QA webpage, rename 把「QA信用卡」改名为「QA Web信用卡」，并用正数 5000 创建欠款卡「QA Web欠款卡」, then pull back by the App, verifying account identity, initial balance, transaction relationship, currency, and duplicate sync. Home page on Web also verifies account global balance and current ledger transaction ranking. Normal entry restart verifies imported transactions are visible and final account fields are persisted.
 
-Cloud 默认取 `origin/main`；需要联调独立修复分支时，通过 `--cloud-ref <分支或 SHA>` 指定已提交的版本。manifest 记录解析后的实际 SHA，Cloud 当前 checkout 不切换。
+Cloud defaults to `origin/main`; when joint debugging an independent fix branch, specify the submitted version via `--cloud-ref <branch or SHA>`. The manifest records the resolved actual SHA, and the current Cloud checkout is not switched.
 
-命令打印本次私有 run 路径、新模拟器 UDID 和本地 Cloud origin。将打印的实际路径赋值给 `qa_run_dir`，不要引用旧 run：
+The command prints this private run path, new simulator UDID, and local Cloud origin. Assign the printed actual path to `qa_run_dir`, and do not reference old runs:
 
 ```sh
-qa_run_dir='/实际打印的/beecount-qa-随机目录'
+qa_run_dir='/actually/printed/beecount-qa-random-directory'
 python3 scripts/qa/isolated_app_cloud.py build --run "$qa_run_dir"
 python3 scripts/qa/isolated_app_cloud.py preflight --run "$qa_run_dir"
 python3 scripts/qa/isolated_app_cloud.py run --run "$qa_run_dir"
@@ -63,67 +63,67 @@ python3 scripts/qa/isolated_app_cloud.py restart-check --run "$qa_run_dir"
 python3 scripts/qa/isolated_app_cloud.py review --run "$qa_run_dir"
 ```
 
-通知角标回归（issue #557）在 `restart-check` 成功后，使用同一正常入口 QA App 执行：
+Notification badge regression (issue #557), after successful `restart-check`, execute using the same normal entry QA App:
 
 ```sh
 python3 scripts/qa/notification_badge_check.py --run "$qa_run_dir"
 ```
 
-原生 UI runner 核对新设备和正常入口二进制身份，向独立 QA 包注入合成 APNs 通知，实际读取主屏幕角标并验证冷启动、后台返回、前台横幅、点击通知和重复切换。该命令不重装 App，证据写入 `notification-badge.json` 和 `badge-*.png`；不将 APNs 注入写成本地定时提醒投递验收，也不代表 iOS 15 或真机已经验收。执行后运行 `review` 保留同一环境。
+The native UI runner verifies new device and normal entry binary identities, injects synthetic APNs notifications into the independent QA package, actually reads home screen badges and verifies cold start, return from background, foreground banners, tapping notifications, and repeated switching. This command does not reinstall the App, evidence is written to `notification-badge.json` and `badge-*.png`; APNs injection is not written as local scheduled reminder delivery acceptance, nor does it mean iOS 15 or real devices have been accepted. Run `review` afterwards to keep the same environment.
 
-`build` 对当前 tracked 文件与 QA 入口生成源码副本，构建后核验实际主包和扩展的 ID / 签名 entitlement。改代码后创建新 run，再构建；不要将旧 artifact 当作新代码已通过。
+`build` generates a source copy for currently tracked files and the QA entry, and verifies actual main package and extension ID / signing entitlements after building. Create a new run after modifying code, then build; do not treat old artifacts as new code passing.
 
-`run` 用 `flutter drive --use-application-binary` 安装已经检查的同一产物，并明确指定新 UDID。测试使用生产首页、编辑器、真实 Repository、真实运行时 provider、SyncEngine 和鉴权，fixture 为合成数据。测试用例不得在普通 `flutter test -d <现用设备>` 下运行。
+`run` uses `flutter drive --use-application-binary` to install the already checked same artifact, explicitly specifying the new UDID. Tests use the production home page, editor, real Repository, real runtime provider, `SyncEngine`, and authentication; fixtures use synthetic data. Test cases must not run under ordinary `flutter test -d <active device>`.
 
-`restart-check` 构建正常 `lib/main.dart` 入口，先私密备份 QA 容器，核验新产物后只在本次 QA 设备安装/启动。独立 `.qa.smoke.xctrunner` / `.qa.smoke` 原生测试产物先核验身份，再在同一新 UDID 处理系统权限弹窗、断言主页修改后的复制交易和 55.5 金额可见；读取 QA sandbox 确认持久化并截取实际 App 画面。原生测试不启用并行设备克隆，结果包仍为私有证据。
+`restart-check` builds the normal `lib/main.dart` entry, privately backs up the QA container first, verifies the new artifact, and installs/starts only on this QA device. Independent `.qa.smoke.xctrunner` / `.qa.smoke` native test artifacts verify identity first, then handle system permission dialogs on the same new UDID, assert modified copied transactions on the home page and 55.5 amount visibility; read the QA sandbox to confirm persistence and capture actual App screens. Native tests do not enable parallel device cloning, and result packages remain private evidence.
 
-`review` 是自动验收后的人工验收交接：核验当前安装的正常入口产物，启动本次 Cloud 和模拟器，打开 QA App，保持环境运行。复用同一数据库、凭证、origin 和现有 App；不执行迁移、重装、重新准备 fixture 或自动用例，不覆盖用户手工验收数据。旧 run 没有记录 Python 路径时加 `--cloud-repo <原 Cloud checkout>`。
+`review` is the manual acceptance handover after automated acceptance: verify the currently installed normal entry artifact, start this Cloud and simulator, open the QA App, and keep the environment running. Reuse the same database, credentials, origin, and existing App; do not execute migration, reinstallation, fixture preparation, or automated test cases, and do not overwrite user manual acceptance data. Add `--cloud-repo <original Cloud checkout>` when old runs did not record the Python path.
 
-交接前构建同一 Cloud SHA 的 web 前端，静态产物仅放到本次 `cloud-data/static`。构建子进程使用明确环境与同源 `/api/v1`，不继承现用 Vite API 设置。新环境启动 API 前就创建静态目录，保证网页路由已注册；QA 身份路由优先于 SPA fallback。已经交接的环境复用原网页产物，不重复安装或构建。
+Before handover, build the web frontend for the same Cloud SHA, placing static artifacts only into this run's `cloud-data/static`. Build child processes use a clear environment with same-origin `/api/v1`, not inheriting active Vite API settings. Create the static directory before starting the API in the new environment to ensure web routes are registered; QA identity routes take precedence over SPA fallback. Handed-over environments reuse original web artifacts and are not re-installed or rebuilt.
 
-打开 QA Cloud 的浏览器页面，使用本次私有凭证登录和 App 相同的 QA 账号，选中同一账本并展示交易列表。凭证只在内存与授权的 QA 登录表单中使用，不打印到聊天、日志或公开报告。保留登录页面供用户继续操作；自动验收、浏览器页面查看与用户人工验收分开记录。
+Open the QA Cloud browser page, log in using this private credential with the QA account identical to the App's, select the same ledger, and display the transaction list. Credentials are used only in memory and authorized QA login forms, and are not printed to chat, logs, or public reports. Keep login pages open for user continued operations; automated acceptance, browser page viewing, and user manual acceptance are logged separately.
 
-自动验收或报告打包完成后保持本地服务和模拟器运行。交付时说明 App 入口、Cloud 地址、run 身份及版本，并按 [PR 验收交接](../../.agents/skills/isolated-app-cloud-qa/references/pr-lifecycle.md) 保存本机轮次记录。接续合并时按 PR 查找记录，确认所有关联 PR 已合并后立即清理。用户提前结束验收或要求完整清理时也执行，明确要求继续保留环境时除外。
+Keep local services and simulators running after automated acceptance or report packaging is complete. When delivering, state the App entry, Cloud address, run identity, and version, and save local round records according to [PR Acceptance Handover](../../.agents/skills/isolated-app-cloud-qa/references/pr-lifecycle.md). When merging successively, look up records by PR, and clean up immediately after confirming all related PRs are merged. Also execute when the user ends acceptance early or requests complete cleanup, unless explicitly requested to keep the environment.
 
-以下命令只用于临时停止，不属于完整清理：
+The following commands are used only for temporary stopping and do not constitute complete cleanup:
 
 ```sh
 python3 scripts/qa/isolated_app_cloud.py stop --run "$qa_run_dir"
 ```
 
-`stop` 只停止 manifest 中 PID/启动时间/命令匹配的 QA 服务以及对应 QA 模拟器，保留数据和证据。验收结束时必须再按[完整清理说明](../../.agents/skills/isolated-app-cloud-qa/references/cleanup.md)删除本轮所有 run（含失败、重试和替代环境）的模拟器本身、数据库、附件、私有备份、源码副本、构建缓存和专用浏览器 profile。只保留 run 外已校验的独立报告、ZIP 和最小清理回执；已发布包不改写。结束聊天、创建 PR 或输出报告不触发清理。禁止使用全局 shutdown、默认 compose volume 清理或按进程名批量 kill。
+`stop` stops only QA services and corresponding QA simulators matching PID/start time/command in the manifest, retaining data and evidence. Upon finishing acceptance, you must follow the [Complete Cleanup Instructions](../../.agents/skills/isolated-app-cloud-qa/references/cleanup.md) to delete all runs of this round (including failures, retries, and alternative environments) including simulators, databases, attachments, private backups, source copies, build caches, and dedicated browser profiles. Only keep independent reports, ZIPs, and minimum cleanup receipts verified outside runs; published packages are not rewritten. Finishing chats, creating PRs, or outputting reports does not trigger cleanup. Global shutdowns, default compose volume cleanups, or bulk kills by process name are prohibited.
 
-## 隔离保证
+## Isolation Guarantees
 
-- 新模拟器名含 run ID，创建前全部已有 UDID 写入保护名单；所有设备操作都显式使用本次新 UDID。
-- QA 源码副本使用 `com.tntlikely.beecount.qa`、独立 extension、`group.com.tntlikely.beecount.qa`，移除正式 iCloud entitlements 与 Info 配置。正式 checkout 的 iOS 配置和 widget 代码不改写。
-- Cloud 固定为指定 ref 的源码快照；独立 cwd 无 `.env` / `.env.local`，子进程使用明确环境变量，新数据库、附件、备份、restore、RAG 与 rclone 路径都在 run 内。
-- Cloud 绑定随机 loopback 端口，App 测试先核对 QA 服务标记和真实 provider origin。凭证随机生成，管理员凭证预设，避免服务默认打印管理员密码。
-- 备份调度与 RAG 定时刷新关闭，汇率代理关闭；外币验收使用明确折算快照。
-- 集成测试前后备份 QA data 和 App Group 容器；原始日志、测试数据库、凭证及构建产物仅留在权限 `0700` 的 run 中。
+- New simulator names include run ID, all existing UDIDs are written to protection lists before creation; all device operations explicitly use this new UDID.
+- QA source copies use `com.tntlikely.beecount.qa`, independent extensions, and `group.com.tntlikely.beecount.qa`, removing official iCloud entitlements and Info configurations. Official checkout iOS configuration and widget code are not rewritten.
+- Cloud is fixed to a source snapshot of the specified ref; independent cwd has no `.env` / `.env.local`, child processes use explicit environment variables, and new databases, attachments, backups, restore, RAG, and rclone paths are all within the run.
+- Cloud binds to random loopback ports, App tests first verify QA service markers and real provider origin. Credentials are generated randomly, admin credentials preset, avoiding default printing of admin passwords.
+- Backup scheduling and RAG periodic refreshes are disabled, exchange rate proxies disabled; foreign currency acceptance uses explicit conversion snapshots.
+- QA data and App Group containers are backed up before and after integration tests; raw logs, test databases, credentials, and build artifacts remain only in runs with `0700` permissions.
 
-## 验收与证据
+## Acceptance and Evidence
 
-`evidence/acceptance.json` 记录实际执行的逐项结果与源/新交易 syncId；截图由 integration driver 生成。`cloud-projection.json` 读取新 Cloud 数据库的真实 projection；`environment.json` 记录源码/产物 hash 和环境身份；`restart-persistence.json` 与正常入口截图补充持久化结果。
+`evidence/acceptance.json` records individual execution results and source/new transaction syncIds; screenshots are generated by the integration driver. `cloud-projection.json` reads the real projection of the new Cloud database; `environment.json` records source/artifact hashes and environment identities; `restart-persistence.json` and normal entry screenshots supplement persistence results.
 
-核心流程：首页长按 → 预填 → 取消/编辑保存 → App 上传 → Cloud snapshot 与数据库核对 → 真实 web 写 API 修改 → App 拉回 → 多次同步不增笔数。补充收入、转账余额、外币和标记、附件/周期不继承、首页切换账本、共享 editor 身份及资源引用。
+Core flow: home page long press → prefill → cancel/edit save → App upload → Cloud snapshot and database check → real web write API modification → App pull back → multiple syncs do not increase transaction count. Supplement income, transfer balances, foreign currency and tags, attachment/cycle non-inheritance, home page ledger switching, shared editor identity, and resource references.
 
-服务不可用场景由私有 QA wrapper 对 `/api/*` 返回 503，再恢复实际服务；这是 Cloud 故障模拟，不宣称设备飞行模式已测试。现用宿主机网络不受影响。
+Service unavailable scenarios are handled by a private QA wrapper returning 503 for `/api/*`, then restoring the actual service; this is Cloud fault simulation, not claiming device airplane mode has been tested. Current host network is unaffected.
 
-权限阻断用例只修改 QA 本地已知角色与资源镜像。先让 QA 服务返回 503，并等待已有同步结束，再构造缓存，避免背景刷新覆盖 fixture；用例结束后恢复真实服务与本地镜像。Cloud 当前支持 owner/editor，不得将本地 viewer 阻断写成服务端 viewer 或撤销成员验收。
+Permission blocking test cases modify only QA locally known roles and resource mirrors. First have the QA service return 503, wait for existing syncs to finish, then construct caches to avoid background refreshes overwriting fixtures; restore real services and local mirrors after test cases end. Cloud currently supports owner/editor, and local viewer blocking must not be written as server-side viewer or revoke member acceptance.
 
-### 独立报告交付
+### Independent Report Delivery
 
-执行结果、截图和 JSON 留在忽略目录或仓库外；不加入功能分支的提交。项目维护测试源码、runner 和本流程说明。
+Execution results, screenshots, and JSON remain in ignored directories or outside the repository; not included in feature branch commits. Project maintains test source code, runners, and this process description.
 
-将检查后的证据整理为离线 HTML 报告，按“界面效果 → 操作闭环 → App/Cloud 数据对照 → 场景分组结果 → 范围与限制”组织。默认展示人能读懂的结论、关键数值与截图；SHA、设备身份、命令及完整 JSON 放在折叠技术附录中。截图可查看原图，手机宽度下仍可阅读。
+Organize checked evidence into an offline HTML report, organized by "UI Effects → Operation Loop → App/Cloud Data Comparison → Scenario Grouping Results → Scope and Limitations". Default to showing human-readable conclusions, key numerical values, and screenshots; SHAs, device identities, commands, and complete JSON are placed in a collapsed technical appendix. Screenshots support viewing original images and remain readable at mobile widths.
 
-报告逐项标记 `PASS / FAIL / 未执行`，注明实际 App/Cloud/skill SHA、命令和退出码。不能将计划、fake 测试或接口 200 当作实服同步通过；需要核对交易身份、笔数、业务字段与原交易未改变。区分真实权限与本地缓存 fixture、Cloud 写 API 与 web 前端、503 与实际断网。
+Reports mark items as `PASS / FAIL / NOT EXECUTED`, noting actual App/Cloud/skill SHAs, commands, and exit codes. Plans, fake tests, or HTTP 200 responses cannot be claimed as production server sync passes; transaction identities, count, business fields, and unchanged original transactions must be verified. Distinguish between real permissions and local cache fixtures, Cloud write APIs and web frontends, 503 and actual network disconnection.
 
-完整包包含 `index.html`、打开说明、合成数据截图、脱敏 JSON、文件 manifest 与 SHA256 校验表，压缩为独立 ZIP。打包前检查凭证、token、私人绝对路径与文件清单，解压后核验校验表并检查报告布局。不要将原始 run manifest 直接复制到公开包，其中包含私有路径。
+Complete packages include `index.html`, opening instructions, synthetic data screenshots, desensitized JSON, file manifest, and SHA256 checksum tables, compressed into an independent ZIP. Check credentials, tokens, private absolute paths, and file lists before packaging, verify checksum tables and check report layout after extraction. Do not copy raw run manifests directly into public packages, as they contain private paths.
 
-报告是自动验收时的证据快照，人工验收后的数据可能变化。报告中单列当前环境交接状态；生成 ZIP 不要求先停止服务，也不能将正在运行的环境写成已清理。
+Reports are evidence snapshots at the time of automated acceptance; data after manual acceptance may change. Reports list current environment handover status separately; generating ZIPs does not require stopping services beforehand, nor can running environments be written as cleaned up.
 
-已经授权交付目标 PR 时，使用 [BeeCount PR 验收证据 skill](../../.agents/skills/beecount-pr-qa-evidence/SKILL.md) 发布完整 Markdown，附原版 HTML 和 ZIP 并回下载核验。跨仓联调共用一份报告，其他关联 PR 写本仓验收摘要、覆盖范围和依赖，并链接到报告所在的 PR。
+When target PR delivery is authorized, publish complete Markdown using [BeeCount PR Acceptance Evidence Skill](../../.agents/skills/beecount-pr-qa-evidence/SKILL.md), attaching original HTML and ZIP, and verify by downloading back. Cross-repo joint debugging shares a single report, while other related PRs write their own repo acceptance summary, coverage scope, and dependencies, linking to the PR where the report resides.
 
-原始 credential/env 文件、完整日志、App 二进制、数据库和私人备份不得提交。公开报告不含测试密码、token 或私人绝对路径；截图只含本次合成数据。
+Raw credential/env files, complete logs, App binaries, databases, and private backups must not be committed. Public reports contain no test passwords, tokens, or private absolute paths; screenshots contain only this round's synthetic data.

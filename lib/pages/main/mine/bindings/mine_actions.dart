@@ -8,19 +8,19 @@ import '../../../../services/system/logger_service.dart';
 
 Future<bool> tryOpenMineUrl(Uri url) async {
   try {
-    // 方式1: 默认外部应用打开
+    // Mode 1: Open in default external app
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
       return true;
     }
 
-    // 方式2: 浏览器内打开
+    // Mode 2: Open in browser
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalNonBrowserApplication);
       return true;
     }
 
-    // 方式3: 平台默认方式
+    // Mode 3: Platform default method
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.platformDefault);
       return true;
@@ -59,7 +59,7 @@ void showMineGitHubStarGuide(BuildContext context) {
                 ),
               ),
               const SizedBox(height: 16),
-              // 引导图片
+              // Guide image
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.asset(
@@ -96,19 +96,19 @@ Future<void> rateMineApp(BuildContext context) async {
   try {
     final InAppReview inAppReview = InAppReview.instance;
 
-    // 直接打开应用商店评分页面（更可靠，不受系统限制）
+    // Open app store rating page directly (more reliable, not restricted by system)
     if (Platform.isIOS) {
       await inAppReview.openStoreListing(
         appStoreId: '6754611670', // BeeCount的App Store ID
       );
       logger.info('MinePage', '已打开App Store评分页面');
     } else {
-      // Android会自动打开Google Play（如果已上架）
+      // Android will automatically open Google Play (if published)
       await inAppReview.openStoreListing();
       logger.info('MinePage', '已打开Google Play评分页面');
     }
   } catch (e) {
     logger.error('MinePage', '打开评分失败', e);
-    // 失败时不显示错误提示，静默失败
+    // Fail silently without showing error prompt
   }
 }

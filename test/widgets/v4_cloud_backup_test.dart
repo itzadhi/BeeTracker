@@ -10,8 +10,6 @@ import 'package:beetracker/l10n/app_localizations_en.dart';
 import 'package:beetracker/pages/cloud/cloud_sync_page.dart';
 import 'package:beetracker/pages/auth/login_page.dart';
 import 'package:beetracker/pages/cloud/backup/bindings/cloud_backup_controls.dart';
-import 'package:beetracker/dev/component_gallery/bindings/cloud_backup_preview.dart';
-import 'package:beetracker/dev/component_gallery/cloud_backup_sample.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beecount_business_ui/cloud_backup.dart';
 import 'package:beecount_ui/beecount_ui.dart';
@@ -612,19 +610,5 @@ void main() {
     await show(t);
     expect(storage.requests.single.method, 'DELETE');
     expect(find.textContaining('Delete backup'), findsNothing);
-  });
-  scenario('画廊示例和真实缓存预览不查询认证或远端', (t) async {
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(
-            child: CloudBackupSample(liveData: LiveCloudBackupPreview())))));
-    await flush(t);
-    expect(auth.reads, 0);
-    expect(sync.statusCalls, 0);
-    await t.ensureVisible(find.text(l.mineAutoSyncTitle));
-    await t.tap(find.byType(SwitchListTile));
-    await flush(t);
-    expect(sync.uploads, 0);
-    expect(
-        (await SharedPreferences.getInstance()).getBool('auto_sync'), isNull);
   });
 }

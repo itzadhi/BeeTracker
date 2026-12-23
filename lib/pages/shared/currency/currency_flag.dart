@@ -6,11 +6,10 @@ import 'package:jovial_svg/jovial_svg.dart';
 import '../../../styles/tokens.dart';
 import '../../../utils/currencies.dart';
 
-/// 币种国旗(统一入口:币种选择弹窗 + 记账币种标共用)。
-/// - 普通币种:CountryFlag.fromCountryCode(码前两位派生的国家)
-/// - 欧元:country_flags 的国家码表无 'EU',但包内有 eu.si 资源 —— 直接照
-///   country_flags 内部方式用 jovial_svg 渲染欧盟旗
-/// - 区域货币(无国家码,如 XAF/XDR):币种符号占位圆
+/// Currency flag (unified entry: currency selection dialog + bookkeeping currency indicator shared).
+/// - Regular currencies: CountryFlag.fromCountryCode (country derived from first two characters of code)
+/// - Euro: country_flags country code table lacks 'EU', but package has eu.si resource — render EU flag using jovial_svg directly following country_flags' internal method
+/// - Regional currencies (no country code, e.g., XAF/XDR): currency symbol placeholder circle
 Widget currencyFlag(
   BuildContext context,
   String currencyCode, {

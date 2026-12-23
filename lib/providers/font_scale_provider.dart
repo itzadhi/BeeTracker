@@ -5,68 +5,68 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/ui/ui_scale_service.dart';
 import '../services/system/logger_service.dart';
 
-/// 字体缩放档位：-3~4 八档调整
+/// Font scale levels: -3 to 4, 8-level adjustment
 final fontScaleLevelProvider =
     StateProvider<int>((ref) => 0); // 允许 -3,-2,-1,0,1,2,3,4
 
-/// 自定义缩放系数 (0.7~1.5)
+/// Custom scaling factor (0.7~1.5)
 final customFontScaleProvider = StateProvider<double>((ref) => 1.0);
 
-/// 实际缩放系数：档位缩放 或 自定义缩放
+/// Actual scaling factor: level scaling or custom scaling
 final effectiveFontScaleProvider = Provider<double>((ref) {
   final level = ref.watch(fontScaleLevelProvider);
   final customScale = ref.watch(customFontScaleProvider);
 
-  // 如果自定义缩放不是1.0，优先使用自定义缩放
+  // If custom scale is not 1.0, prioritize using custom scale
   if ((customScale - 1.0).abs() > 0.01) {
     return customScale;
   }
 
-  // 否则使用档位缩放
+  // Otherwise use level scaling
   switch (level) {
     case -3:
-      return 0.80; // 极小
+      return 0.80; // Extra small
     case -2:
-      return 0.86; // 很小
+      return 0.86; // Very small
     case -1:
-      return 0.92; // 较小
+      return 0.92; // Small
     case 1:
-      return 1.08; // 较大
+      return 1.08; // Larger
     case 2:
-      return 1.16; // 大
+      return 1.16; // Large
     case 3:
-      return 1.24; // 很大
+      return 1.24; // Very large
     case 4:
-      return 1.32; // 极大
+      return 1.32; // Extra large
     default:
-      return 1.0; // 标准
+      return 1.0; // Standard
   }
 });
 
-/// UI缩放Provider - 基于设备自适应 + 用户偏好
+/// UI scaling Provider - based on device adaptation + user preferences
 final uiScaleProvider = Provider.family<double, BuildContext>((ref, context) {
   final userScale = ref.watch(effectiveFontScaleProvider);
   return UIScaleService.getFinalScaleFactor(context, userScale);
 });
 
-/// UI缩放调试信息Provider
+/// UI scaling debug info Provider
 final uiScaleDebugProvider =
     Provider.family<Map<String, double>, BuildContext>((ref, context) {
   final userScale = ref.watch(effectiveFontScaleProvider);
   return UIScaleService.getDebugInfo(context, userScale);
 });
 
-/// 初始化: 读取并监听写回
+/// Initialization: read and listen for write-back
 final fontScaleInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
 
-  // 读取档位设置
+  // Read level settings
   final savedLevel = prefs.getInt('fontScaleLevel');
   if (savedLevel != null) {
     ref.read(fontScaleLevelProvider.notifier).state = savedLevel.clamp(-3, 4);
   }
 
-  // 读取自定义缩放设置
+  // Read custom scaling settings
   final savedCustom = prefs.getDouble('customFontScale');
   if (savedCustom != null) {
     ref.read(customFontScaleProvider.notifier).state =
@@ -87,7 +87,7 @@ final fontScaleInitProvider = FutureProvider<void>((ref) async {
 
     writes = (writes?.then((_) => commit()) ?? commit())
         .catchError((Object error, StackTrace stack) {
-      logger.error('FontScale', '保存显示缩放失败', error, stack);
+      logger.error('FontScale', 'Failed to save display scaling', error, stack);
     });
     unawaited(writes);
   }

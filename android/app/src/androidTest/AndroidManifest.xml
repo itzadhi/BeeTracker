@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- Flutter 3.27 的 AndroidX Test Core 未声明 Android 12+ 必需的 exported。 -->
+        <!-- Flutter 3.27 AndroidX Test Core did not declare the exported attribute required for Android 12+. -->
         <activity android:name="androidx.test.core.app.InstrumentationActivityInvoker$BootstrapActivity"
             android:exported="false" />
         <activity android:name="androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity"

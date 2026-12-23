@@ -6,18 +6,18 @@ import '../../utils/app_localizations_resolver.dart';
 
 import '../system/logger_service.dart';
 
-/// 公网汇率源链(.docs/multi-currency/04-exchange-rate-sources.md §④A;server 源由
-/// currency_providers 的协调层在链前尝试,本服务只管公网):
-/// fastly → gcore → testingcf → cdn.jsdelivr → pages.dev → frankfurter v1。
-/// 每源 4s 超时;成功后记住源 index,下次从它起跳(自适应国内/海外网络)。
-/// 返回方向:1 base = x quote(落库前由调用方 invertRate 取倒数)。
+/// Public exchange rate source chain (.docs/multi-currency/04-exchange-rate-sources.md §④A; server source
+/// coordination layer tries before the chain, this service only handles public net):
+/// fastly → gcore → testingcf → cdn.jsdelivr → pages.dev → frankfurter v1.
+/// 4s timeout per source; remembers source index on success, starts from it next time (adaptive domestic/overseas network).
+/// Return direction: 1 base = x quote (invertRate is called by caller to take reciprocal before saving).
 ///
-/// 成功源会被记住并优先重试 —— frankfurter(末位,~30 币)成功后会粘住直到它失败
-/// 才回落 fawaz 族(200+ 币);这是"自适应收敛"的有意取舍,覆盖面换稳定性。
+/// Successful sources are remembered and prioritized for retry — frankfurter (last, ~30 currencies) sticks until it fails
+/// before falling back to the fawaz family (200+ currencies); this is an intentional tradeoff of "adaptive convergence", trading coverage for stability.
 class RateFetchResult {
   final String rateDate;
   final String source;
-  final Map<String, String> ratesBaseToQuote; // quote 大写 -> 字符串
+  final Map<String, String> ratesBaseToQuote; // quote uppercase -> string
   const RateFetchResult({
     required this.rateDate,
     required this.source,
@@ -46,8 +46,8 @@ class ExchangeRateService {
   static const _prefKeyLastSource = 'rateSourceIndex';
   static const _timeout = Duration(seconds: 4);
 
-  /// 源列表顺序即优先级;成功源会被 SharedPreferences 记住并优先重试(见 fetch)。
-  /// frankfurter 为末位兜底:~30 币覆盖面窄,但稳定;fawaz 族 200+ 币但 CDN 可能抖动。
+  /// Source list order is priority; successful sources are remembered by SharedPreferences and prioritized for retry (see fetch).
+  /// frankfurter is the last resort fallback: ~30 currencies, narrow coverage but stable; fawaz family 200+ currencies but CDN may jitter.
   static final List<RateSource> sources = [
     RateSource(
         'fastly.jsdelivr.net', (b) => _fawazPath('fastly.jsdelivr.net', b)),
@@ -69,7 +69,7 @@ class ExchangeRateService {
 
   final Dio _dio;
 
-  /// 并发去抖表:key = base 大写。不同 base 各自独立,互不复用。
+  /// Concurrent debounce table: key = uppercase base. Different bases are independent and not reused.
   final Map<String, Future<RateFetchResult>> _inflight = {};
 
   ExchangeRateService({Dio? dio}) : _dio = dio ?? Dio() {
@@ -77,15 +77,15 @@ class ExchangeRateService {
     _dio.options.receiveTimeout = _timeout;
   }
 
-  /// 并发去抖:同 base 进行中的请求直接复用(不同 base 各自独立)。
+  /// Concurrent debounce: ongoing requests for the same base are directly reused (different bases are independent).
   ///
-  /// 调用方须为后台静默刷新场景;6 源 × 4s 串行最坏 ~24s,勿在 UI 同步路径 await。
+  /// Callers must be in background silent refresh scenarios; 6 sources × 4s sequential is worst case ~24s, do not await in UI synchronous paths.
   Future<RateFetchResult> fetch(String base) {
     final key = base.toUpperCase();
     final inflight = _inflight[key];
     if (inflight != null) return inflight;
     final f = _fetchChain(base).whenComplete(() {
-      _inflight.remove(key); // 丢弃返回值;Map.remove 返回 Future<V?>,若作为 whenComplete 返回值会造成循环等待。
+      _inflight.remove(key); // Discard return value; Map.remove returns Future<V?>, returning it as whenComplete result causes circular wait.
     });
     _inflight[key] = f;
     return f;
@@ -109,19 +109,19 @@ class ExchangeRateService {
         await prefs.setInt(_prefKeyLastSource, idx);
         logger.info(
             'ExchangeRate',
-            '汇率获取成功 source=${src.id} date=${result.rateDate} '
+            'Rate fetch successful source=${src.id} date=${result.rateDate} '
                 'quotes=${result.ratesBaseToQuote.length}');
         return result;
       } catch (e) {
         errors.add('${src.id}: $e');
-        logger.warning('ExchangeRate', '源失败,下滑: ${src.id}: $e');
+        logger.warning('ExchangeRate', 'Source failed, falling back: ${src.id}: $e');
       }
     }
     throw RateFetchException(resolveAppLocalizations(null)
         .rateFetchAllSourcesFailed(errors.join('; ')));
   }
 
-  /// fawazahmed0:{"date":"2026-06-10","cny":{"usd":0.1477,...}} —— 键小写。
+  /// fawazahmed0:{"date":"2026-06-10","cny":{"usd":0.1477,...}} —— keys lowercase.
   static RateFetchResult parseFawaz(String base, Map<String, dynamic> data,
       {String source = 'fawazahmed0'}) {
     final date = data['date']?.toString() ?? '';
@@ -138,7 +138,7 @@ class ExchangeRateService {
     return RateFetchResult(rateDate: date, source: source, ratesBaseToQuote: rates);
   }
 
-  /// frankfurter v1:{"base":"USD","date":"...","rates":{"CNY":6.77,...}} —— 键大写。
+  /// frankfurter v1:{"base":"USD","date":"...","rates":{"CNY":6.77,...}} —— keys uppercase.
   static RateFetchResult parseFrankfurter(
       String base, Map<String, dynamic> data) {
     final date = data['date']?.toString() ?? '';

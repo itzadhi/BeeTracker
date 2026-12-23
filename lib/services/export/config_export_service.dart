@@ -13,11 +13,11 @@ import '../../ai/providers/ai_constants.dart';
 import '../../ai/providers/ai_provider_config.dart';
 import '../../ai/providers/ai_provider_manager.dart';
 
-// 导入 OrderingTerm
+// Import OrderingTerm
 typedef OrderingTerm = d.OrderingTerm;
 
-/// 递归转换 Map 为 `Map<String, dynamic>`
-/// YAML 解析后的 Map 可能是 YamlMap，键可能不是 String 类型
+/// Recursively convert Map to `Map<String, dynamic>`
+/// Maps parsed from YAML may be YamlMap where keys might not be of String type
 Map<String, dynamic> _convertToStringDynamicMap(Map map) {
   return map.map((key, value) {
     final stringKey = key.toString();
@@ -35,7 +35,7 @@ Map<String, dynamic> _convertToStringDynamicMap(Map map) {
   });
 }
 
-/// 导出选项 - 控制导出哪些内容
+/// Export options - control what content to export
 class ExportOptions {
   final bool ledgers;
   final bool categories;
@@ -43,11 +43,11 @@ class ExportOptions {
   final bool tags;
   final bool recurringTransactions;
   final bool budgets;
-  final bool appSettings; // 包含云服务配置等
-  final bool ai; // AI 服务商配置、能力绑定等
-  /// 是否把 BeeCount Cloud 的登录态（access/refresh token）一起导出。
-  /// 默认 false —— 只导出 base_url + email，密码 / token 不写进 yaml。
-  /// 测试或跨设备快速登录时显式勾选。
+  final bool appSettings; // Includes cloud service configuration, etc.
+  final bool ai; // AI provider configuration, capability bindings, etc.
+  /// Whether to export BeeCount Cloud login state (access/refresh tokens) together.
+  /// Default is false - only export base_url + email, passwords / tokens are not written to yaml.
+  /// Explicitly check this when testing or logging in quickly across devices.
   final bool beecountCloudCredentials;
 
   const ExportOptions({
@@ -62,10 +62,10 @@ class ExportOptions {
     this.beecountCloudCredentials = false,
   });
 
-  /// 全选
+  /// Select all
   static const all = ExportOptions();
 
-  /// 全不选
+  /// Deselect all
   static const none = ExportOptions(
     ledgers: false,
     categories: false,
@@ -78,7 +78,7 @@ class ExportOptions {
   );
 }
 
-/// 应用配置模型
+/// Application configuration model
 class AppConfig {
   final SupabaseConfig? supabase;
   final WebdavConfig? webdav;
@@ -215,7 +215,7 @@ class AppConfig {
   }
 }
 
-/// Supabase配置
+/// Supabase configuration
 class SupabaseConfig {
   final String url;
   final String anonKey;
@@ -257,13 +257,14 @@ class SupabaseConfig {
       );
 }
 
-/// BeeCount Cloud 配置（自部署 FastAPI 后端的 base URL + 可选登录态）
+/// BeeCount Cloud configuration (base URL of self-hosted FastAPI backend + optional login state)
 ///
-/// 多设备同步测试的便利入口：A 设备导出配置，B 设备导入就能直接进入 Cloud 模式
-/// 而不用再手动敲 server URL / 登录。
+/// Convenient entry point for multi-device sync testing: Device A exports configuration,
+/// Device B imports it to enter Cloud mode directly without manually typing the server URL or logging in.
 ///
-/// 安全：accessToken / refreshToken 是登录态，导出的 yaml 文件要当作密钥级别
-/// 保管。导出 UI 应默认不带 token，只有显式勾选"包含登录态"才会写进来。
+/// Security: accessToken / refreshToken represent login state, and exported yaml files must be kept
+/// at a secret level. The export UI should not include tokens by default, and they will only be written
+/// when "Include login state" is explicitly checked.
 class BeeCountCloudConfig {
   final String baseUrl;
   final String? email;
@@ -308,7 +309,7 @@ class BeeCountCloudConfig {
       );
 }
 
-/// WebDAV配置
+/// WebDAV configuration
 class WebdavConfig {
   final String url;
   final String username;
@@ -342,7 +343,7 @@ class WebdavConfig {
       );
 }
 
-/// S3配置
+/// S3 configuration
 class S3Config {
   final String endpoint;
   final String region;
@@ -390,9 +391,9 @@ class S3Config {
       );
 }
 
-/// AI配置
+/// AI configuration
 class AIConfig {
-  // 基础设置（向后兼容）
+  // Basic settings (backward compatible)
   final String? glmApiKey;
   final String? glmModel;
   final String? glmVisionModel;
@@ -400,10 +401,10 @@ class AIConfig {
   final bool? enabled;
   final bool? useVision;
 
-  // 新增：服务商列表
+  // New: Provider list
   final List<AIServiceProviderConfig>? providers;
 
-  // 新增：能力绑定
+  // New: Capability bindings
   final AICapabilityBinding? capabilityBinding;
 
   const AIConfig({
@@ -420,7 +421,7 @@ class AIConfig {
   Map<String, dynamic> toMap() {
     final map = <String, dynamic>{};
 
-    // 基础设置（向后兼容）
+    // Basic settings (backward compatible)
     if (glmApiKey != null && glmApiKey!.isNotEmpty) {
       map[AIConstants.keyGlmApiKey] = glmApiKey;
     }
@@ -491,46 +492,46 @@ class AIConfig {
   }
 }
 
-/// 应用设置配置
+/// App settings configuration
 class AppSettingsConfig {
-  // 账户管理
+  // Account management
   final bool? accountFeatureEnabled;
-  final String? defaultIncomeAccountName; // 默认收入账户名称（用于导出/导入匹配）
-  final String? defaultExpenseAccountName; // 默认支出账户名称（用于导出/导入匹配）
+  final String? defaultIncomeAccountName; // Default income account name (for export/import matching)
+  final String? defaultExpenseAccountName; // Default expense account name (for export/import matching)
 
-  // 记账提醒
+  // Expense reminders
   final bool? reminderEnabled;
   final int? reminderHour;
   final int? reminderMinute;
 
-  // 语言设置
+  // Language settings
   final String? languageCode;
   final String? countryCode;
 
-  // 个性化设置
+  // Personalization settings
   final int? primaryColor;
   final int? fontScaleLevel;
   final double? customFontScale;
 
-  // 外观设置
+  // Appearance settings
   final String? themeMode;
   final String? darkModePatternStyle;
-  final String? headerSkin; // 头部皮肤
+  final String? headerSkin; // Header skin
   final double? skinCardOpacity;
   final double? skinCardBlur;
   final bool? compactAmount;
   final bool? showTransactionTime;
-  final String? noteDisplayMode; // 备注显示方式:'category' | 'note'
-  final String? noteHistoryScope; // 历史备注范围:'allCategories' | 'currentCategory'
-  final String? noteHistorySort; // 历史备注排序:'frequency' | 'recent'
-  final int? noteHistoryLimit; // 历史备注展示数量
-  final bool? incomeExpenseColorScheme; // 收支颜色方案：true=红色收入/绿色支出，false=红色支出/绿色收入
+  final String? noteDisplayMode; // Note display mode: 'category' | 'note'
+  final String? noteHistoryScope; // Note history scope: 'allCategories' | 'currentCategory'
+  final String? noteHistorySort; // Note history sort: 'frequency' | 'recent'
+  final int? noteHistoryLimit; // Note history display limit
+  final bool? incomeExpenseColorScheme; // Income/expense color scheme
 
-  // 云服务选择
+  // Cloud service selection
   final String? cloudServiceType;
-  final bool? autoSync; // 自动同步
+  final bool? autoSync; // Auto sync
 
-  // 自动记账功能
+  // Auto-bookkeeping feature
   final bool? autoScreenshotEnabled;
   final bool? shortcutPreferCamera;
 
@@ -2370,7 +2371,7 @@ class ConfigExportService {
 
     // 导入AI配置
     if (options.ai && config.ai != null) {
-      // 基础设置（向后兼容）
+      // Basic settings (backward compatible)
       if (config.ai!.glmApiKey != null) {
         await prefs.setString(AIConstants.keyGlmApiKey, config.ai!.glmApiKey!);
       }
@@ -2447,7 +2448,7 @@ class ConfigExportService {
     if (options.appSettings && config.appSettings != null) {
       final settings = config.appSettings!;
 
-      // 账户管理
+      // Account management
       if (settings.accountFeatureEnabled != null) {
         await prefs.setBool('account_feature_enabled', settings.accountFeatureEnabled!);
       }
@@ -2455,7 +2456,7 @@ class ConfigExportService {
       pendingDefaultIncomeAccountName = settings.defaultIncomeAccountName;
       pendingDefaultExpenseAccountName = settings.defaultExpenseAccountName;
 
-      // 记账提醒
+      // Expense reminders
       if (settings.reminderEnabled != null) {
         await prefs.setBool('reminder_enabled', settings.reminderEnabled!);
       }
@@ -2466,7 +2467,7 @@ class ConfigExportService {
         await prefs.setInt('reminder_minute', settings.reminderMinute!);
       }
 
-      // 语言设置
+      // Language settings
       if (settings.languageCode != null) {
         await prefs.setString('selected_language', settings.languageCode!);
       }
@@ -2474,7 +2475,7 @@ class ConfigExportService {
         await prefs.setString('selected_language_country', settings.countryCode!);
       }
 
-      // 个性化设置
+      // Personalization settings
       if (settings.primaryColor != null) {
         await prefs.setInt('primaryColor', settings.primaryColor!);
       }
@@ -2485,7 +2486,7 @@ class ConfigExportService {
         await prefs.setDouble('customFontScale', settings.customFontScale!);
       }
 
-      // 外观设置
+      // Appearance settings
       if (settings.themeMode != null) {
         await prefs.setString('themeMode', settings.themeMode!);
       }

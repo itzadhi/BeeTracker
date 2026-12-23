@@ -1,93 +1,93 @@
-/// 分享海报类型和数据模型
+/// Share poster types and data models
 library;
 
-/// 海报类型枚举
+/// Poster type enumeration
 enum PosterType {
-  /// 年度账单总结
+  /// Annual bill summary
   yearSummary,
 
-  /// 月度账单总结
+  /// Monthly bill summary
   monthSummary,
 
-  /// 账本总结
+  /// Ledger summary
   ledgerSummary,
 
-  /// 应用推广海报
+  /// App promo poster
   appPromo,
 
-  /// 用户档案海报
+  /// User profile poster
   userProfile,
 }
 
-/// 海报类型扩展 - 用于UI展示
+/// Poster type extension - used for UI display
 extension PosterTypeExtension on PosterType {
   String get displayName {
     switch (this) {
       case PosterType.yearSummary:
-        return '年度总结';
+        return 'Annual Summary';
       case PosterType.monthSummary:
-        return '月度总结';
+        return 'Monthly Summary';
       case PosterType.ledgerSummary:
-        return '账本总结';
+        return 'Ledger Summary';
       case PosterType.appPromo:
-        return '分享应用';
+        return 'Share App';
       case PosterType.userProfile:
-        return '我的档案';
+        return 'My Profile';
     }
   }
 
   String get description {
     switch (this) {
       case PosterType.yearSummary:
-        return '分享你的年度记账成就';
+        return 'Share your annual bookkeeping achievements';
       case PosterType.monthSummary:
-        return '分享你的月度财务报告';
+        return 'Share your monthly financial report';
       case PosterType.ledgerSummary:
-        return '分享你的账本统计';
+        return 'Share your ledger statistics';
       case PosterType.appPromo:
-        return '推荐蜜蜂记账给好友';
+        return 'Recommend Beecount to friends';
       case PosterType.userProfile:
-        return '分享你的记账档案';
+        return 'Share your bookkeeping profile';
     }
   }
 }
 
-/// 年度总结海报数据
+/// Annual summary poster data
 class YearSummaryPosterData {
-  /// 年份
+  /// Year
   final int year;
 
-  /// 记账天数
+  /// Record days
   final int recordDays;
 
-  /// 记账笔数
+  /// Record count
   final int recordCount;
 
-  /// 总收入
+  /// Total income
   final double totalIncome;
 
-  /// 总支出
+  /// Total expense
   final double totalExpense;
 
-  /// TOP 3 支出分类
+  /// TOP 3 expense categories
   final List<CategoryTotal> topExpenseCategories;
 
-  /// TOP 3 收入分类
+  /// TOP 3 income categories
   final List<CategoryTotal> topIncomeCategories;
 
-  /// 月均支出
+  /// Average monthly expense
   final double avgMonthlyExpense;
 
-  /// 月均收入
+  /// Average monthly income
   final double avgMonthlyIncome;
 
-  /// 最高支出月份 (1-12)
+  /// Highest expense month (1-12)
   final int? maxExpenseMonth;
 
-  /// 最高支出金额
+  /// Highest expense amount
   final double? maxExpenseAmount;
 
-  /// 结余
+  /// Balance
   final double balance;
 
   const YearSummaryPosterData({
@@ -106,39 +106,39 @@ class YearSummaryPosterData {
   });
 }
 
-/// 月度总结海报数据
+/// Monthly summary poster data
 class MonthSummaryPosterData {
-  /// 年份
+  /// Year
   final int year;
 
-  /// 月份 (1-12)
+  /// Month (1-12)
   final int month;
 
-  /// 记账笔数
+  /// Record count
   final int recordCount;
 
-  /// 总收入
+  /// Total income
   final double totalIncome;
 
-  /// 总支出
+  /// Total expense
   final double totalExpense;
 
-  /// TOP 3 支出分类
+  /// TOP 3 expense categories
   final List<CategoryTotal> topExpenseCategories;
 
-  /// TOP 3 收入分类
+  /// TOP 3 income categories
   final List<CategoryTotal> topIncomeCategories;
 
-  /// 日均支出
+  /// Average daily expense
   final double avgDailyExpense;
 
-  /// 结余
+  /// Balance
   final double balance;
 
-  /// 同比上月支出变化率 (-1.0 到 1.0,如 0.1 表示增长10%)
+  /// Expense change rate compared to last month (-1.0 to 1.0, e.g. 0.1 means 10% increase)
   final double? expenseChangeRate;
 
-  /// 自定义时间区间标题（非空时以自定义区间模式展示）
+  /// Custom time range title (displayed in custom range mode when non-empty)
   final String? customTitle;
 
   const MonthSummaryPosterData({
@@ -156,36 +156,36 @@ class MonthSummaryPosterData {
   });
 }
 
-/// 账本总结海报数据
+/// Ledger summary poster data
 class LedgerSummaryPosterData {
-  /// 账本名称
+  /// Ledger name
   final String ledgerName;
 
-  /// 记账天数
+  /// Record days
   final int recordDays;
 
-  /// 记账笔数
+  /// Record count
   final int recordCount;
 
-  /// 总收入
+  /// Total income
   final double totalIncome;
 
-  /// 总支出
+  /// Total expense
   final double totalExpense;
 
-  /// TOP 3 支出分类
+  /// TOP 3 expense categories
   final List<CategoryTotal> topExpenseCategories;
 
-  /// TOP 3 收入分类
+  /// TOP 3 income categories
   final List<CategoryTotal> topIncomeCategories;
 
-  /// 最早记账日期
+  /// Earliest record date
   final DateTime? firstRecordDate;
 
-  /// 最晚记账日期
+  /// Latest record date
   final DateTime? lastRecordDate;
 
-  /// 结余
+  /// Balance
   final double balance;
 
   const LedgerSummaryPosterData({
@@ -202,21 +202,21 @@ class LedgerSummaryPosterData {
   });
 }
 
-/// 分类汇总数据
+/// Category summary data
 class CategoryTotal {
-  /// 分类ID (可能为null,表示未分类)
+  /// Category ID (may be null, indicating uncategorized)
   final int? id;
 
-  /// 分类名称
+  /// Category name
   final String name;
 
-  /// 分类图标
+  /// Category icon
   final String? icon;
 
-  /// 总金额
+  /// Total amount
   final double total;
 
-  /// 占比 (0.0 到 1.0)
+  /// Percentage (0.0 to 1.0)
   final double percentage;
 
   const CategoryTotal({
@@ -228,24 +228,24 @@ class CategoryTotal {
   });
 }
 
-/// 用户档案海报数据
+/// User profile poster data
 class UserProfilePosterData {
-  /// 用户头像路径 (可为null,表示使用默认头像)
+  /// User avatar path (can be null, indicating default avatar)
   final String? avatarPath;
 
-  /// 记账天数
+  /// Record days
   final int recordDays;
 
-  /// 记账笔数
+  /// Record count
   final int recordCount;
 
-  /// 账本数量
+  /// Ledger count
   final int ledgerCount;
 
-  /// 当前账本名称
+  /// Current ledger name
   final String ledgerName;
 
-  /// 开始记账日期
+  /// Start bookkeeping date
   final DateTime? firstRecordDate;
 
   const UserProfilePosterData({

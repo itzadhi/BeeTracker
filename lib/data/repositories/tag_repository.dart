@@ -1,15 +1,15 @@
 import '../db.dart';
 
-/// 标签Repository接口
-/// 定义标签相关的所有数据操作
+/// Tag Repository interface
+/// Defines all data operations related to tags
 abstract class TagRepository {
   // ============================================
-  // 基础 CRUD 操作
+  // Basic CRUD operations
   // ============================================
 
-  /// 创建标签。撞同名抛 [DuplicateNameException](name 全局唯一)。
-  /// 静默路径(import / 自动记账等)请用 [upsertTag](get-or-create 语义)。
-  /// [syncId] 可选:seed 类路径显式塞确定性 id,UI 不传走 auto v4。
+  /// Create tag. Throws [DuplicateNameException] on name collision (name is globally unique).
+  /// For silent paths (import / auto-bookkeeping, etc.), use [upsertTag] (get-or-create semantics).
+  /// [syncId] Optional: explicitly set a deterministic id for seed paths; UI omits it and uses auto v4.
   Future<int> createTag({
     required String name,
     String? color,
@@ -17,14 +17,14 @@ abstract class TagRepository {
     String? syncId,
   });
 
-  /// 按 name 取标签;不存在则建一条。给 import / 自动记账等 get-or-create
-  /// 语义的静默路径用 —— 不会抛 [DuplicateNameException]。
+  /// Get tag by name; creates one if it doesn't exist. Used for silent paths with get-or-create
+  /// semantics like import / auto-bookkeeping — will not throw [DuplicateNameException].
   Future<int> upsertTag({
     required String name,
     String? color,
   });
 
-  /// 更新标签
+  /// Update tag
   Future<void> updateTag(
     int id, {
     String? name,
@@ -32,80 +32,80 @@ abstract class TagRepository {
     int? sortOrder,
   });
 
-  /// 删除标签
+  /// Delete tag
   Future<void> deleteTag(int id);
 
-  /// 根据ID获取标签
+  /// Get tag by ID
   Future<Tag?> getTagById(int id);
 
-  /// 根据名称获取标签
+  /// Get tag by name
   Future<Tag?> getTagByName(String name);
 
-  /// 获取所有标签
+  /// Get all tags
   Future<List<Tag>> getAllTags();
 
-  /// 批量插入标签
+  /// Batch insert tags
   Future<void> batchInsertTags(List<TagsCompanion> tags);
 
   // ============================================
-  // 交易-标签关联操作
+  // Transaction-Tag association operations
   // ============================================
 
-  /// 为交易添加标签
+  /// Add tag to transaction
   Future<void> addTagToTransaction({
     required int transactionId,
     required int tagId,
   });
 
-  /// 为交易添加多个标签
+  /// Add multiple tags to transaction
   Future<void> addTagsToTransaction({
     required int transactionId,
     required List<int> tagIds,
   });
 
-  /// 从交易移除标签
+  /// Remove tag from transaction
   Future<void> removeTagFromTransaction({
     required int transactionId,
     required int tagId,
   });
 
-  /// 移除交易的所有标签
+  /// Remove all tags from transaction
   Future<void> removeAllTagsFromTransaction(int transactionId);
 
-  /// 更新交易的标签（先删除再添加）
+  /// Update transaction tags (delete then add)
   Future<void> updateTransactionTags({
     required int transactionId,
     required List<int> tagIds,
   });
 
-  /// 获取交易关联的所有标签
+  /// Get all tags associated with a transaction
   Future<List<Tag>> getTagsForTransaction(int transactionId);
 
-  /// 批量获取多个交易的标签
+  /// Batch get tags for multiple transactions
   Future<Map<int, List<Tag>>> getTagsForTransactions(List<int> transactionIds);
 
-  /// 获取标签关联的交易ID列表
+  /// Get transaction ID list associated with a tag
   Future<List<int>> getTransactionIdsByTag(int tagId);
 
   // ============================================
-  // 统计查询
+  // Statistical queries
   // ============================================
 
-  /// 获取标签的交易数量
+  /// Get transaction count for a tag
   Future<int> getTransactionCountByTag(int tagId);
 
-  /// 获取所有标签的交易数量
+  /// Get transaction counts for all tags
   Future<Map<int, int>> getAllTagTransactionCounts();
 
-  /// 获取标签统计信息（总笔数、总支出、总收入）。
-  /// [start]/[end] 可选,半开区间 [start, end) 过滤 happenedAt;不传 = 全部历史。
+  /// Get tag statistics (total count, total expense, total income).
+  /// [start]/[end] Optional, half-open interval [start, end) filters happenedAt; omitted = all history.
   Future<({int count, double expense, double income})> getTagStats(int tagId,
       {int? ledgerId, DateTime? start, DateTime? end});
 
-  /// 获取标签下的所有交易
+  /// Get all transactions under a tag
   Future<List<Transaction>> getTransactionsByTag(int tagId);
 
-  /// 获取标签下指定时间范围的交易
+  /// Get transactions under a tag within a specified time range
   Future<List<Transaction>> getTransactionsByTagInRange({
     required int tagId,
     required DateTime start,
@@ -113,39 +113,39 @@ abstract class TagRepository {
   });
 
   // ============================================
-  // 响应式监听
+  // Responsive listeners
   // ============================================
 
-  /// 监听所有标签
+  /// Watch all tags
   Stream<List<Tag>> watchAllTags();
 
-  /// 监听所有标签（带统计）
+  /// Watch all tags (with statistics)
   Stream<List<({Tag tag, int transactionCount})>> watchTagsWithStats();
 
-  /// 监听标签详情
+  /// Watch tag details
   Stream<Tag?> watchTag(int tagId);
 
-  /// 监听交易的标签
+  /// Watch tags for a transaction
   Stream<List<Tag>> watchTagsForTransaction(int transactionId);
 
-  /// 监听标签下的交易。
-  /// [start]/[end] 可选,半开区间 [start, end) 过滤 happenedAt;不传 = 全部历史。
+  /// Watch transactions under a tag.
+  /// [start]/[end] Optional, half-open interval [start, end) filters happenedAt; omitted = all history.
   Stream<List<Transaction>> watchTransactionsByTag(int tagId,
       {int? ledgerId, DateTime? start, DateTime? end});
 
   // ============================================
-  // 辅助方法
+  // Helper methods
   // ============================================
 
-  /// 检查标签名是否重复
+  /// Check if tag name is duplicate
   Future<bool> isTagNameDuplicate({
     required String name,
     int? excludeId,
   });
 
-  /// 批量更新标签排序
+  /// Batch update tag sort orders
   Future<void> updateTagSortOrders(List<({int id, int sortOrder})> updates);
 
-  /// 获取最近使用的标签
+  /// Get recently used tags
   Future<List<Tag>> getRecentlyUsedTags({int limit = 10});
 }

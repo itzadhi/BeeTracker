@@ -10,8 +10,6 @@ import 'package:beetracker/pages/data/export_page.dart';
 import 'package:beetracker/pages/shared/pickers/wheel_date_picker.dart';
 import 'package:beetracker/services/export/transaction_csv_export.dart';
 import 'package:beetracker/pages/data/export/bindings/export_platform.dart';
-import 'package:beetracker/dev/component_gallery/bindings/export_preview.dart';
-import 'package:beetracker/dev/component_gallery/export_sample.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beecount_business_ui/transaction_export.dart';
 import 'package:beecount_ui/beecount_ui.dart';
@@ -587,30 +585,6 @@ void main() {
     await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)));
     await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-  });
-
-  scenario('只读真实预览与受控样例均不调用平台导出', (t) async {
-    screen(t, const Size(398, 1000));
-    final platform = _Platform();
-    await t.pumpWidget(host(platform,
-        page: const Scaffold(
-            body: SingleChildScrollView(child: ExportPreview()))));
-    await t.pumpAndSettle();
-    expect(find.text('QA current ledger'), findsOneWidget);
-    expect(
-        t
-            .widget<BeeTransactionExport>(find.byType(BeeTransactionExport))
-            .onExport,
-        isNull);
-    await t.pumpWidget(host(platform,
-        page: const Scaffold(
-            body: SingleChildScrollView(child: ExportSample()))));
-    await t.pumpAndSettle();
-    await startExport(t);
-    await t.pumpAndSettle();
-    expect(platform.writes, 0);
-    expect(platform.sharedPath, isNull);
     expect(t.takeException(), isNull);
   });
 }

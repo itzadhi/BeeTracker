@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// 导入任务进度：用于显示"后台导入中"状态与进度
+// Import task progress: used to display "background importing" status and progress
 class ImportProgress {
   final bool running;
   final int total;
   final int done;
   final int ok;
   final int fail;
-  final int? ledgerId; // 关联的账本ID，用于导入完成后触发刷新
-  final int skipped; // 跳过的记录数
-  final Map<String, int> skippedTypes; // 跳过的类型及数量
+  final int? ledgerId; // Associated ledger ID, used to trigger refresh after import completion
+  final int skipped; // Number of skipped records
+  final Map<String, int> skippedTypes; // Skipped types and quantities
 
   const ImportProgress({
     required this.running,
@@ -43,7 +43,7 @@ class ImportProgress {
         skippedTypes: skippedTypes ?? this.skippedTypes,
       );
 
-  /// 判断是否刚完成导入（从运行中变为完成状态）
+  /// Determine if import has just completed (changed from running to completed state)
   bool get isJustCompleted => !running && total > 0;
 
   static const empty =
@@ -53,14 +53,14 @@ class ImportProgress {
 final importProgressProvider =
     StateProvider<ImportProgress>((ref) => ImportProgress.empty);
 
-// 云端恢复进度（登录后的一键恢复）
+// Cloud restore progress (one-click restore after login)
 class CloudRestoreProgress {
   final bool running;
   final int totalLedgers;
   final int currentIndex; // 1-based
   final String? currentLedgerName;
-  final int currentTotal; // 当前账本总记录数
-  final int currentDone; // 当前账本已处理条数
+  final int currentTotal; // Total records of current ledger
+  final int currentDone; // Processed count of current ledger
   const CloudRestoreProgress({
     required this.running,
     required this.totalLedgers,
@@ -97,13 +97,13 @@ class CloudRestoreProgress {
 final cloudRestoreProgressProvider =
     StateProvider<CloudRestoreProgress>((ref) => CloudRestoreProgress.empty);
 
-// 云端恢复完成摘要
+// Cloud restore completion summary
 class CloudRestoreSummary {
   final int totalLedgers;
   final int successLedgers;
   final int failedLedgers;
-  final int totalImported; // 累计导入（含跳过）
-  final List<String> failedDetails; // 每个失败账本的原因摘要
+  final int totalImported; // Cumulative imported (including skipped)
+  final List<String> failedDetails; // Reason summary for each failed ledger
   const CloudRestoreSummary({
     required this.totalLedgers,
     required this.successLedgers,
@@ -116,6 +116,6 @@ class CloudRestoreSummary {
 final cloudRestoreSummaryProvider =
     StateProvider<CloudRestoreSummary?>((ref) => null);
 
-// 云端恢复日志（仅 UI 展示用途，保留最近若干行）
+// Cloud restore log (UI display purpose only, keeps recent lines)
 final cloudRestoreLogProvider =
     StateProvider<List<String>>((ref) => const <String>[]);

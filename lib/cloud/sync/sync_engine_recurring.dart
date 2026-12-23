@@ -22,7 +22,7 @@ extension RecurringHandoffSync on SyncEngine {
         }
       }
     } catch (e, st) {
-      logger.error('SyncEngine', '周期规则等待下次同步', e, st);
+      logger.error('SyncEngine', 'Recurring rule waiting for next sync', e, st);
     }
   }
 
@@ -49,7 +49,7 @@ extension RecurringHandoffSync on SyncEngine {
       } catch (e, st) {
         // An older Cloud, expired session or outage must not block unrelated manual entries.
         logger.warning('SyncEngine',
-            '周期规则等待同步 ledger=${ledger.id} (${e.runtimeType})', st);
+            'Recurring rule waiting for sync ledger=${ledger.id} (${e.runtimeType})', st);
       } finally {
         if (identical(_recurringInFlight[ledger.id], work)) {
           _recurringInFlight.remove(ledger.id);

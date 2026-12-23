@@ -54,15 +54,15 @@ class MaintenanceWidgetsControls extends ConsumerWidget {
                 ],
                 SizedBox(height: 20.0.scaled(context, ref)),
 
-                // 添加指引
+                // Add guide
                 _buildAddGuideSection(context, ref, l10n),
                 SizedBox(height: 16.0.scaled(context, ref)),
 
-                // 快捷记账说明
+                // Quick bookkeeping guide
                 _buildQuickEntrySection(context, ref, l10n),
                 SizedBox(height: 16.0.scaled(context, ref)),
 
-                // 说明文字
+                // Description text
                 _buildDescriptionSection(context, ref, l10n),
               ],
             ),
@@ -73,7 +73,7 @@ class MaintenanceWidgetsControls extends ConsumerWidget {
   }
 
   // -------------------------------------------------------------------
-  // 组件库画廊
+  // Component library gallery
   // -------------------------------------------------------------------
 
   Widget _buildGalleryHeader(

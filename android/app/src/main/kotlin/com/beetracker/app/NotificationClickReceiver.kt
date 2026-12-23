@@ -7,16 +7,16 @@ import android.util.Log
 
 class NotificationClickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Log.d("NotificationClickReceiver", "收到通知点击广播: ${intent.action}")
+        Log.d("NotificationClickReceiver", "Received notification click broadcast: ${intent.action}")
 
         val notificationId = intent.getIntExtra("notification_id", -1)
         val title = intent.getStringExtra("title") ?: ""
 
-        Log.d("NotificationClickReceiver", "通知ID: $notificationId")
-        Log.d("NotificationClickReceiver", "标题: $title")
+        Log.d("NotificationClickReceiver", "Notification ID: $notificationId")
+        Log.d("NotificationClickReceiver", "Title: $title")
 
         try {
-            // 创建启动MainActivity的Intent
+            // Create Intent to start MainActivity
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra("from_notification_click", true)
@@ -25,12 +25,12 @@ class NotificationClickReceiver : BroadcastReceiver() {
                 putExtra("click_timestamp", System.currentTimeMillis())
             }
 
-            Log.d("NotificationClickReceiver", "启动MainActivity: $launchIntent")
+            Log.d("NotificationClickReceiver", "Starting MainActivity: $launchIntent")
             context.startActivity(launchIntent)
-            Log.d("NotificationClickReceiver", "✅ MainActivity启动成功")
+            Log.d("NotificationClickReceiver", "✅ MainActivity started successfully")
 
         } catch (e: Exception) {
-            Log.e("NotificationClickReceiver", "❌ 启动MainActivity失败: $e")
+            Log.e("NotificationClickReceiver", "❌ Failed to start MainActivity: $e")
         }
     }
 }

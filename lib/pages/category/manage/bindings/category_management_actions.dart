@@ -11,10 +11,10 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
         builder: (_) => CategoryEditPage(kind: categoryKind),
       ),
     );
-    // 无需手动刷新，Repository 层会自动处理
+    // No manual refresh needed, Repository layer handles it automatically
   }
 
-  /// 构建美化的更多菜单
+  /// Build stylized more menu
   Widget _buildMoreMenu(
           BuildContext context, AppLocalizations l10n, Color primaryColor,
           {bool guide = false}) =>
@@ -165,11 +165,11 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
     }
   }
 
-  /// 分享分类
+  /// Share categories
   Future<void> _shareCategories() async {
     final l10n = AppLocalizations.of(context);
 
-    // 选择分享范围
+    // Select share scope
     final scope = await showDialog<String>(
       context: context,
       builder: (context) => BeeDialog(
@@ -205,13 +205,13 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
     try {
       final repo = ref.read(repositoryProvider);
 
-      // 确定过滤类型
+      // Determine filter type
       String? filterKind;
       if (scope == 'current') {
         filterKind = _tabController.index == 0 ? 'expense' : 'income';
       }
 
-      // 生成文件名
+      // Generate file name
       final timestamp = DateTime.now()
           .toIso8601String()
           .replaceAll(':', '-')
@@ -232,7 +232,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
         outputPath = '${tempDir.path}/$fileName';
       }
 
-      // 导出分类包
+      // Export category package
       await CategoryPackageService.exportPackage(
         repository: repo,
         outputPath: outputPath,
@@ -260,12 +260,12 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
     }
   }
 
-  /// 导入分类
+  /// Import categories
   Future<void> _importCategories() async {
     final l10n = AppLocalizations.of(context);
 
     try {
-      // 选择文件
+      // Select file
       FilePickerResult? result;
       try {
         result = await FilePicker.platform.pickFiles(
@@ -284,7 +284,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
         return;
       }
 
-      // 验证文件扩展名
+      // Verify file extension
       final fileName = filePath.toLowerCase();
       if (!fileName.endsWith('.zip')) {
         showBeeToast(context, l10n.categoryImportInvalidFile,
@@ -294,7 +294,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
 
       if (!mounted) return;
 
-      // 选择导入模式
+      // Select import mode
       final mode = await showDialog<String>(
         context: context,
         builder: (context) => BeeDialog(
@@ -327,12 +327,12 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
 
       if (mode == null || !mounted) return;
 
-      // 执行导入
+      // Execute import
       final repo = ref.read(repositoryProvider);
 
       if (mode == 'overwrite') {
-        // 覆盖模式：先清空未使用的分类
-        // 注意：有交易记录的分类不会被删除
+        // Overwrite mode: clear unused categories first
+        // Note: categories with transaction records will not be deleted
         await _clearUnusedCategoriesSilent();
       }
 
@@ -361,13 +361,13 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
     }
   }
 
-  /// 清空未使用的分类
+  /// Clear unused categories
   Future<void> _clearUnusedCategories() async {
     final l10n = AppLocalizations.of(context);
     final categoriesWithCount =
         ref.read(categoriesWithCountProvider).valueOrNull ?? [];
 
-    // 找出交易数为0的分类（统计已包含子分类交易数）
+    // Find categories with 0 transactions (stats already include subcategory transaction counts)
     final unusedCategories = categoriesWithCount
         .where((item) => item.transactionCount == 0)
         .toList();
@@ -377,14 +377,14 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
       return;
     }
 
-    // 收集将被删除的分类信息（包括子分类）
+    // Collect category info to be deleted (including subcategories)
     final toDeleteList = <String>[];
     for (final item in unusedCategories) {
       final categoryName =
           CategoryUtils.getDisplayName(item.category.name, context);
       toDeleteList.add(categoryName);
 
-      // 如果是父分类，添加其所有将被删除的子分类
+      // If parent category, add all its subcategories to be deleted
       if (item.category.level == 1) {
         final children = unusedCategories
             .where((c) => c.category.parentId == item.category.id)
@@ -397,7 +397,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
       }
     }
 
-    // 确认对话框
+    // Confirmation dialog
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => BeeDialog(
@@ -439,7 +439,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
       final ids = unusedCategories.map((item) => item.category.id).toList();
       await repo.deleteCategoriesByIds(ids);
 
-      // 把批量删除推到服务端（分类是 user-scoped ledgerId=0 变更）。
+      // Push batch deletion to server (categories are user-scoped ledgerId=0 changes).
       final activeLedgerId = ref.read(currentLedgerIdProvider);
       if (activeLedgerId > 0) {
         unawaited(PostProcessor.sync(ref, ledgerId: activeLedgerId));
@@ -459,7 +459,7 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
     }
   }
 
-  /// 静默清空未使用的分类（用于覆盖导入）
+  /// Silently clear unused categories (for overwrite import)
   Future<void> _clearUnusedCategoriesSilent() async {
     final categoriesWithCount =
         ref.read(categoriesWithCountProvider).valueOrNull ?? [];
@@ -473,16 +473,16 @@ mixin _CategoryManagementActions on ConsumerState<CategoryManagePage> {
     final ids = unusedCategories.map((item) => item.category.id).toList();
     await repo.deleteCategoriesByIds(ids);
 
-    // 跟非 silent 版本对齐:显式 sync 触发,user-global category:delete change
-    // 才能跨设备 push 到 server。覆盖导入流程后续也会再触发一次 sync,这里
-    // 重复 trigger 也无害(SyncEngine 单飞 + 2s debounce 自动合并)。
+    // Aligned with non-silent version: explicit sync trigger, user-global category:delete change
+    // is required to push to server across devices. Overwrite import flow will trigger another sync later,
+    // so duplicate trigger is harmless (SyncEngine singleton + 2s debounce auto-merge).
     final activeLedgerId = ref.read(currentLedgerIdProvider);
     if (activeLedgerId > 0) {
       unawaited(PostProcessor.sync(ref, ledgerId: activeLedgerId));
     }
   }
 
-  /// 构建转账图标设置区域
+  /// Build transfer icon settings section
   Future<db.Category>? _transferCategoryFuture;
 
   Widget _buildTransferIconSetting(

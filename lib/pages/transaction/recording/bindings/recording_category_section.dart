@@ -50,7 +50,7 @@ final _categoryUsageProvider = FutureProvider.autoDispose
     return await db.loadRecordingCategoryUsage(
         ledgerId: draft.ledgerId, kind: draft.kind);
   } catch (error) {
-    logger.warning('Recording', '读取分类排序数据失败', error);
+    logger.warning('Recording', 'Failed to load category sorting data', error);
     return const [];
   }
 });

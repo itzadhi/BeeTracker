@@ -1,4 +1,3 @@
-import 'dart:ui' show SemanticsFlag;
 import 'package:beetracker/data/db.dart';
 import 'package:beetracker/data/repositories/local/local_repository.dart';
 import 'package:beetracker/l10n/app_localizations.dart';
@@ -140,7 +139,7 @@ void main() {
       try {
         final close = find.byKey(const ValueKey('receipt-close'));
         expect(
-            tester.getSemantics(close).hasFlag(SemanticsFlag.isButton), isTrue);
+            tester.getSemantics(close).flagsCollection.isButton, isTrue);
         expect(tester.getSemantics(close).label, '关闭');
         await tester.tap(close);
         await tester.pumpAndSettle();

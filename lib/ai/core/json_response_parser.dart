@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../../services/system/logger_service.dart';
 import 'bill_info.dart';
 
-/// AI 响应 JSON 解析器。
+/// AI response JSON parser.
 ///
 /// 容错策略(应对 AI 实际吐出的各种花样):
 /// - **JSON 数组**:`[{...}, {...}]` 是默认 prompt 期望的格式
@@ -22,7 +22,7 @@ class JsonResponseParser {
 
   /// 解析 AI 响应文本为 `List<BillInfo>`。返回空 list 表示无有效账单。
   List<BillInfo> parse(String response) {
-    logger.debug(_tag, '原始响应: $response');
+    logger.debug(_tag, 'Raw response: $response');
 
     // 数组路径优先 —— 新默认 prompt 期望此格式
     final arrayBlock = _extractBalancedBlock(response, '[', ']');
@@ -34,7 +34,7 @@ class JsonResponseParser {
           for (var i = 0; i < decoded.length; i++) {
             final item = decoded[i];
             if (item is! Map<String, dynamic>) {
-              logger.warning(_tag, '数组第 ${i + 1} 项不是对象,跳过: $item');
+              logger.warning(_tag, 'Array item ${i + 1} is not an object, skipping: $item');
               continue;
             }
             try {
@@ -43,30 +43,30 @@ class JsonResponseParser {
               final sanitized = _sanitize(raw);
               if (sanitized == null) {
                 logger
-                    .warning(_tag, '数组第 ${i + 1} 项金额无效,跳过: ${raw.toJson()}');
+                    .warning(_tag, 'Array item ${i + 1} amount is invalid, skipping: ${raw.toJson()}');
                 continue;
               }
               bills.add(sanitized);
             } catch (e) {
-              logger.warning(_tag, '数组第 ${i + 1} 项解析失败,跳过: $e');
+              logger.warning(_tag, 'Array item ${i + 1} parsing failed, skipping: $e');
             }
           }
           if (bills.isNotEmpty) {
-            logger.info(_tag, '账单提取成功(数组): ${bills.length} 笔');
+            logger.info(_tag, 'Bill extraction successful (array): ${bills.length} items');
             return bills;
           }
-          logger.warning(_tag, '数组中没有有效账单项');
+          logger.warning(_tag, 'No valid bill items in array');
           // 不直接 return,fallback 到单对象路径(防 AI 把单笔写成 `[]` 又附 `{...}`)
         }
       } catch (e) {
-        logger.warning(_tag, '数组 JSON 解析失败,尝试单对象 fallback: $e');
+        logger.warning(_tag, 'Array JSON parsing failed, trying single-object fallback: $e');
       }
     }
 
     // Fallback: 单对象(旧格式 / 用户自定义老 prompt)
     final objectBlock = _extractBalancedBlock(response, '{', '}');
     if (objectBlock == null) {
-      logger.warning(_tag, '响应中没有找到 JSON: $response');
+      logger.warning(_tag, 'No JSON found in response: $response');
       return const [];
     }
     try {
@@ -75,13 +75,13 @@ class JsonResponseParser {
       _warnIfCurrencyDropped(json, raw);
       final sanitized = _sanitize(raw);
       if (sanitized == null) {
-        logger.warning(_tag, '单对象金额无效: ${raw.toJson()}');
+        logger.warning(_tag, 'Single-object amount is invalid: ${raw.toJson()}');
         return const [];
       }
-      logger.info(_tag, '账单提取成功(单对象): $sanitized');
+      logger.info(_tag, 'Bill extraction successful (single object): $sanitized');
       return [sanitized];
     } catch (e) {
-      logger.warning(_tag, '单对象 JSON 解析失败: $e');
+      logger.warning(_tag, 'Single-object JSON parsing failed: $e');
       return const [];
     }
   }
@@ -97,7 +97,7 @@ class JsonResponseParser {
     final raw = json['currency'] ?? json['currency_code'] ?? json['currencyCode'];
     if (raw == null || (raw is String && raw.trim().isEmpty)) return;
     logger.warning(
-        _tag, '币种「$raw」无法解析成 ISO 代码,本笔按账本本位币入账');
+        _tag, 'Currency "$raw" could not be parsed into an ISO code, recording with ledger base currency');
   }
 
   /// 单笔统一校验 + 兜底。

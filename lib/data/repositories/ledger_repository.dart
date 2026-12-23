@@ -1,51 +1,51 @@
 import '../db.dart';
 
-/// 账本Repository接口
-/// 定义账本相关的所有数据操作
+/// Ledger repository interface
+/// Defines all ledger-related data operations
 abstract class LedgerRepository {
-  /// 监听所有账本列表
+  /// Watch all ledger lists
   Stream<List<Ledger>> watchLedgers();
 
-  /// 获取所有账本列表（一次性查询）
+  /// Get all ledger lists (one-time query)
   Future<List<Ledger>> getAllLedgers();
 
-  /// 根据ID获取单个账本
+  /// Get a single ledger by ID
   Future<Ledger?> getLedgerById(int id);
 
-  /// 获取账本数量
+  /// Get ledger count
   Future<int> getLedgerCount();
 
-  /// 获取账本数量（别名方法）
+  /// Get ledger count (alias method)
   Future<int> ledgerCount();
 
-  /// 获取指定账本的统计信息（记账天数、交易笔数）
+  /// Get statistics for the specified ledger (number of bookkeeping days, number of transactions)
   Future<({int dayCount, int txCount})> getCountsForLedger({
     required int ledgerId,
   });
 
-  /// 获取所有账本的聚合统计（记账天数、交易笔数）
+  /// Get aggregate statistics for all ledgers (number of bookkeeping days, number of transactions)
   Future<({int dayCount, int txCount})> getCountsAll();
 
-  /// 获取账本统计信息（余额、交易数等）
+  /// Get ledger statistics (balance, transaction count, etc.)
   Future<({double balance, int transactionCount})> getLedgerStats({
     required int ledgerId,
     bool accountFeatureEnabled = true,
     List<Transaction>? transactions,
   });
 
-  /// 创建账本
+  /// Create a ledger
   Future<int> createLedger({
     required String name,
     String currency = 'INR',
   });
 
-  /// 更新账本名称
+  /// Update ledger name
   Future<void> updateLedgerName({
     required int id,
     required String name,
   });
 
-  /// 更新账本信息
+  /// Update ledger information
   Future<void> updateLedger({
     required int id,
     String? name,
@@ -53,27 +53,27 @@ abstract class LedgerRepository {
     int? monthStartDay,
   });
 
-  /// 监听单个账本(sync pull 改了 ledger 行时自动通知 watcher)
+  /// Watch a single ledger (automatically notifies watcher when sync pull modifies ledger row)
   Stream<Ledger?> watchLedger(int id);
 
-  /// 删除账本（同时删除关联的所有交易）
+  /// Delete ledger (and all associated transactions simultaneously)
   Future<void> deleteLedger(int id);
 
-  /// 获取当前最大账本ID
+  /// Get the current maximum ledger ID
   Future<int> getMaxLedgerId();
 
-  /// 获取下一个未占用的账本ID
+  /// Get the next unoccupied ledger ID
   Future<int> getNextFreeLedgerId();
 
-  /// 将账本ID从 fromId 迁移到 toId（同时更新关联的 accounts/transactions）
+  /// Migrate ledger ID from fromId to toId (updating associated accounts/transactions simultaneously)
   Future<void> reassignLedgerId({
     required int fromId,
     required int toId,
   });
 
-  /// 清空指定账本的所有交易记录，返回删除的条数
+  /// Clear all transaction records for the specified ledger and return the number of deleted items
   Future<int> clearLedgerTransactions(int ledgerId);
 
-  /// 获取指定账本的所有账户初始资金总额
+  /// Get the total initial funds of all accounts in the specified ledger
   Future<double> getTotalInitialBalance(int ledgerId);
 }

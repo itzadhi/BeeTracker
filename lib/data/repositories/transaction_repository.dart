@@ -1,7 +1,7 @@
 import '../db.dart';
 import '../../models/note_history.dart';
 
-/// 批量按 syncId 更新交易时的单条 update payload。
+/// Single update payload when updating transactions in batch by syncId.
 class TransactionUpdateBySyncIdData {
   final String syncId;
   final String type;
@@ -24,8 +24,9 @@ class TransactionUpdateBySyncIdData {
   });
 }
 
-/// 批量插入交易时附带的附件元数据。交易行还没插入,txId 未知,
-/// repo 内部按 batch 内 index 找到刚插入的 txId 再组装 AttachmentsCompanion。
+/// Attachment metadata included when batch inserting transactions. Since transaction
+/// rows are not yet inserted and txId is unknown, the repo finds the newly inserted
+/// txId by index within the batch and assembles AttachmentsCompanion.
 class BatchAttachmentData {
   final String fileName;
   final String? originalName;
@@ -51,26 +52,27 @@ class BatchAttachmentData {
 /// Local calendar selection expressed as two instants with an exclusive end.
 typedef TransactionDateRange = ({DateTime start, DateTime endExclusive});
 
-/// 交易Repository接口
-/// 定义交易相关的所有数据操作
+/// Transaction Repository interface
+/// Defines all data operations related to transactions
 abstract class TransactionRepository {
-  /// 获取最近的交易记录
+  /// Get recent transaction records
   Stream<List<Transaction>> watchRecentTransactions({
     required int ledgerId,
     int limit = 20,
   });
 
-  /// 获取指定月份的交易记录
+  /// Get transaction records for the specified month
   ///
-  /// [month] 为周期标签,约定传 DateTime(year, month, 1);实际范围由账本
-  /// monthStartDay 决定:[y-m-起始日, y-(m+1)-起始日)。
+  /// [month] is the cycle label, conventionally passed as DateTime(year, month, 1);
+  /// the actual range is determined by the ledger's monthStartDay:
+  /// [y-m-start_day, y-(m+1)-start_day).
   Stream<List<Transaction>> watchTransactionsInMonth({
     required int ledgerId,
     required DateTime month,
   });
 
-  /// 获取所有交易记录（带分类信息）
-  /// [ledgerId] 可选，不传则获取所有账本的交易
+  /// Get all transaction records (with category info)
+  /// [ledgerId] Optional, if not passed, gets transactions for all ledgers
   Stream<
       List<
           ({
@@ -82,8 +84,8 @@ abstract class TransactionRepository {
     int? ledgerId,
   });
 
-  /// 获取所有交易记录（带分类信息）- 非 Stream 版本
-  /// [ledgerId] 可选，不传则获取所有账本的交易
+  /// Get all transaction records (with category info) - Non-Stream version
+  /// [ledgerId] Optional, if not passed, gets transactions for all ledgers
   Stream<
       List<
           ({
@@ -95,7 +97,7 @@ abstract class TransactionRepository {
     int? ledgerId,
   });
 
-  /// 获取最近的交易记录（带分类信息）- 用于预加载
+  /// Get recent transaction records (with category info) - For preloading
   Future<
       List<
           ({
@@ -114,9 +116,9 @@ abstract class TransactionRepository {
     TransactionDateRange? range,
   });
 
-  /// 获取 [start, end) 内的交易及其分类、转出/转入账户。
+  /// Get transactions within [start, end) along with their category, source/destination accounts.
   ///
-  /// 共享账本会按 override 回填 synthetic 分类和账户，调用方无需另行处理。
+  /// Shared ledgers will backfill synthetic categories and accounts via overrides; callers do not need to handle this separately.
   Future<
       List<
           ({
@@ -130,9 +132,9 @@ abstract class TransactionRepository {
     required DateTime end,
   });
 
-  /// 根据交易 ID 批量读取交易及关联分类、账户。
+  /// Batch read transactions and associated categories and accounts by transaction ID.
   ///
-  /// 结果不保证与 [transactionIds] 的输入顺序一致；调用方应按 ID 映射。
+  /// Results are not guaranteed to match the input order of [transactionIds]; callers should map by ID.
   Future<
       List<
           ({
@@ -145,10 +147,10 @@ abstract class TransactionRepository {
     required List<int> transactionIds,
   });
 
-  /// 聚合指定账本的历史备注。
+  /// Aggregate historical notes for the specified ledger.
   ///
-  /// [categoryId] 和 [categorySyncId] 都为空时查询账本全部分类；共享账本中
-  /// Owner 分类没有本地 ID 时，调用方传入 [categorySyncId] 精确匹配 override。
+  /// When both [categoryId] and [categorySyncId] are empty, query all categories in the ledger;
+  /// in shared ledgers, when an Owner category has no local ID, the caller passes [categorySyncId] to precisely match the override.
   Future<List<NoteHistoryEntry>> getNoteHistory({
     required int ledgerId,
     int? categoryId,
@@ -157,13 +159,14 @@ abstract class TransactionRepository {
     int limit = 20,
   });
 
-  /// 根据ID获取单条交易
+  /// Get a single transaction by ID
   Future<Transaction?> getTransactionById(int id);
 
-  /// 获取指定月份的交易记录（带分类信息）
+  /// Get transaction records for the specified month (with category info)
   ///
-  /// [month] 为周期标签,约定传 DateTime(year, month, 1);实际范围由账本
-  /// monthStartDay 决定:[y-m-起始日, y-(m+1)-起始日)。
+  /// [month] is the cycle label, conventionally passed as DateTime(year, month, 1);
+  /// the actual range is determined by the ledger's monthStartDay:
+  /// [y-m-start_day, y-(m+1)-start_day).
   Stream<
       List<
           ({
@@ -176,7 +179,7 @@ abstract class TransactionRepository {
     required DateTime month,
   });
 
-  /// 获取指定年份的交易记录（带分类信息）
+  /// Get transaction records for the specified year (with category info)
   Stream<
       List<
           ({
@@ -189,7 +192,7 @@ abstract class TransactionRepository {
     required int year,
   });
 
-  /// 获取指定分类和时间范围的交易记录（带分类信息）
+  /// Get transaction records for the specified category and time range (with category info)
   Stream<
       List<
           ({
@@ -205,11 +208,11 @@ abstract class TransactionRepository {
     required String type,
   });
 
-  /// 添加交易
+  /// Add transaction
   ///
-  /// §7 v25 共享账本:Editor 选 Owner 的 SharedLedger* 行时,categoryId /
-  /// accountId / toAccountId 留 null,改填 *SyncIdOverride 字符串。
-  /// Owner / 单人账本场景:走 categoryId int(老路径),override 留 null。
+  /// §7 v25 Shared Ledger: When the editor selects an Owner's SharedLedger* row,
+  /// leave categoryId / accountId / toAccountId null, and fill in the *SyncIdOverride string instead.
+  /// Owner / single-user ledger scenario: use categoryId int (old path), leave override null.
   Future<int> addTransaction({
     required int ledgerId,
     required String type,
@@ -226,42 +229,42 @@ abstract class TransactionRepository {
     bool excludeFromStats = false,
     bool excludeFromBudget = false,
     int? recurringId,
-    // v30 交易级多币种:未传时聚合层兜底(currencyCode=账户币种/本位币;
-    // nativeAmount 外币先按有效汇率折算,取不到才 =amount,详设计 02 §六)。
+    // v30 Transaction-level multi-currency: when not passed, aggregation layer falls back (currencyCode=account currency/base currency;
+    // nativeAmount foreign currency is first converted at effective rate, if not available then =amount, see design 02 §6).
     String? currencyCode,
     double? nativeAmount,
   });
 
-  /// 批量新增交易，单事务内插入，返回插入条数。
+  /// Batch insert transactions, inserted within a single transaction, returns the number of inserted rows.
   ///
-  /// [recordChanges] 默认 true,会逐条登记 changeTracker.recordLedgerChange。
-  /// FullPull 路径需要传 false 避免"从云端拉下来的数据又被反向 push 回去"。
+  /// [recordChanges] defaults to true, which will register changeTracker.recordLedgerChange one by one.
+  /// FullPull path needs to pass false to avoid "data pulled from cloud being pushed back in reverse".
   Future<int> insertTransactionsBatch(
     List<TransactionsCompanion> items, {
     bool recordChanges = true,
   });
 
-  /// 插入单条交易（使用 Companion 对象）
+  /// Insert a single transaction (using Companion object)
   ///
-  /// [recordChanges] 同 [insertTransactionsBatch]。
+  /// [recordChanges] Same as [insertTransactionsBatch].
   Future<int> insertTransactionCompanion(
     TransactionsCompanion item, {
     bool recordChanges = true,
   });
 
-  /// 批量插入交易 + 关联数据(tag / attachment),全部在单事务内完成。
+  /// Batch insert transactions + related data (tags / attachments), all completed within a single transaction.
   ///
-  /// 用于带标签 / 带附件的 import 路径 — 原本的"单条 insert + 单条
-  /// updateTransactionTags + 单条 createAttachment"会引发 N+1 + 嵌套事务,
-  /// 1 万条带标签数据耗时数十分钟;本方法把 N 次单条事务折叠成 1 次,
-  /// 并用 `db.batch` 合并 tag / attachment / local_changes 的 INSERT。
+  /// Used for import paths with tags / attachments — the original "single insert + single
+  /// updateTransactionTags + single createAttachment" would cause N+1 + nested transactions,
+  /// taking tens of minutes for 10,000 tagged records; this method collapses N single transactions into 1,
+  /// and uses `db.batch` to merge INSERTs for tags / attachments / local_changes.
   ///
-  /// [tagIdsByIndex] - 批次内 index → tagId 列表。调用方需保证 tagIds 去重
-  ///   (TransactionTags 表无 UNIQUE 约束,本方法不做 select 防重)。
-  /// [attachmentsByIndex] - 批次内 index → 附件元数据列表。
-  /// [recordChanges] - 同 [insertTransactionsBatch]。
+  /// [tagIdsByIndex] - index within batch → list of tagIds. Callers must ensure tagIds are deduplicated
+  ///   (TransactionTags table has no UNIQUE constraint, this method does not do select-based deduplication).
+  /// [attachmentsByIndex] - index within batch → list of attachment metadata.
+  /// [recordChanges] - Same as [insertTransactionsBatch].
   ///
-  /// 返回插入的 tx id 列表,顺序跟 [transactions] 输入对齐。
+  /// Returns the list of inserted tx IDs, aligned in order with the [transactions] input.
   Future<List<int>> insertTransactionsBatchWithRelations({
     required List<TransactionsCompanion> transactions,
     Map<int, List<int>> tagIdsByIndex = const {},
@@ -269,7 +272,7 @@ abstract class TransactionRepository {
     bool recordChanges = true,
   });
 
-  /// 更新交易
+  /// Update transaction
   Future<void> updateTransaction({
     required int id,
     required String type,
@@ -283,16 +286,16 @@ abstract class TransactionRepository {
     String? toAccountSyncIdOverride,
     bool? excludeFromStats,
     bool? excludeFromBudget,
-    // v30 交易级多币种:未传(null)= 不改动既有值;聚合层对 amount/账户变化
-    // 做折算兜底。
+    // v30 Transaction-level multi-currency: not passed (null) = do not change existing value; aggregation layer handles amount/account changes
+    // with conversion fallback.
     String? currencyCode,
     double? nativeAmount,
   });
 
-  /// 删除交易
+  /// Delete transaction
   Future<void> deleteTransaction(int id);
 
-  /// 获取指定类型和时间范围内的交易数量
+  /// Get the number of transactions for the specified type and time range
   Future<int> countByTypeInRange({
     required int ledgerId,
     required String type,
@@ -300,36 +303,36 @@ abstract class TransactionRepository {
     required DateTime end,
   });
 
-  /// 获取账本的所有交易记录
+  /// Get all transaction records for the ledger
   Future<List<Transaction>> getTransactionsByLedger(int ledgerId);
 
-  /// 获取账本在指定时间范围内的交易记录
+  /// Get transaction records for the ledger within the specified time range
   Future<List<Transaction>> getTransactionsByLedgerInRange({
     required int ledgerId,
     required DateTime start,
     required DateTime end,
   });
 
-  /// 最近 [limit] 笔交易(按 happenedAt 降序),纯 [Transaction] 行、无分类/账户
-  /// join、不做任何 exclude 过滤。
+  /// Recent [limit] transactions (sorted by happenedAt descending), pure [Transaction] rows, no category/account
+  /// joins, no exclude filtering.
   ///
-  /// 供桌面小组件「最近交易」类型取数用(`WidgetDataService.gatherRecent`,
-  /// `.docs/home-widget/plan.md` §一.3)。需要分类名/图标/账户名时由调用方
-  /// 按交易的 categoryId / accountId 自行查 CategoryRepository.getCategoryById /
-  /// AccountRepository.getAccount —— 与 [getRecentTransactionsWithCategory] 的
-  /// 区别:后者额外做了共享账本 override 的 synthetic 分类/账户 hydration,
-  /// 语义更重,小组件场景不需要。
+  /// For desktop widget "recent transactions" type fetching (`WidgetDataService.gatherRecent`,
+  /// `.docs/home-widget/plan.md` §1.3). When category name/icon/account name is needed, the caller
+  /// queries CategoryRepository.getCategoryById / AccountRepository.getAccount themselves by the transaction's
+  /// categoryId / accountId — unlike [getRecentTransactionsWithCategory]: the latter additionally performs
+  /// synthetic category/account hydration for shared ledger overrides, having a heavier semantics
+  /// which is unnecessary for widget scenarios.
   Future<List<Transaction>> getRecentTransactions(
     int ledgerId, {
     int limit = 10,
   });
 
-  /// 仅更新明确传入的交易字段，不重写金额、汇率快照或其他关联。
-  /// writeNote / writeCategory 为 true 时，null 表示清空；否则保持原值。
-  /// accountId / toAccountId 接 dynamic:dart `null` = absent(不更新);
-  /// `d.Value<int?>(null)` = 显式清空;`int` = 写值。共享账本 Editor 写
-  /// synthetic 账户时,accountId 写 null,通过 writeAccountSyncIdOverride
-  /// + accountSyncIdOverride 写 Owner 账户的 syncId override。
+  /// Only updates explicitly passed transaction fields, does not rewrite amount, exchange rate snapshot, or other associations.
+  /// When writeNote / writeCategory are true, null means clearing; otherwise preserves original value.
+  /// accountId / toAccountId take dynamic:dart `null` = absent (do not update);
+  /// `d.Value<int?>(null)` = explicitly clear; `int` = write value. When shared ledger editor writes
+  /// synthetic accounts, accountId is written as null, writing the Owner account's syncId override via writeAccountSyncIdOverride
+  /// + accountSyncIdOverride.
   Future<void> updateTransactionFields({
     required int id,
     dynamic accountId,
@@ -345,26 +348,26 @@ abstract class TransactionRepository {
     bool writeNote,
   });
 
-  /// 获取账本的首笔交易（按时间排序）
+  /// Get the ledger's first transaction (sorted by time)
   Future<Transaction?> getFirstTransactionByLedger(int ledgerId);
 
-  /// 获取账本的末笔交易（按时间排序）
+  /// Get the ledger's last transaction (sorted by time)
   Future<Transaction?> getLastTransactionByLedger(int ledgerId);
 
-  /// 全局最早一笔交易的发生时间（不限账本，用于净值趋势「全部」范围的起点）。无交易返回 null。
+  /// The occurrence time of the globally earliest transaction (unlimited ledger, used as the start point for net worth trend "all" range). Returns null if no transactions.
   Future<DateTime?> getEarliestTransactionDate();
 
-  // ==================== 日历功能相关 ====================
+  // ==================== Calendar Feature Related ====================
 
-  /// 获取指定月份的每日交易统计
-  /// 返回 Map<日期字符串, (收入, 支出)>
-  /// 例: {"2025-01-15": (500.0, 1200.0), ...}
+  /// Get daily transaction statistics for the specified month
+  /// Returns `Map<Date string, (income, expense)>`
+  /// Example: {"2025-01-15": (500.0, 1200.0), ...}
   Future<Map<String, (double income, double expense)>> getDailyTotalsByMonth({
     required int ledgerId,
     required DateTime month,
   });
 
-  /// 获取指定日期的所有交易（含分类、标签、附件、账户）
+  /// Get all transactions for the specified date (including category, tags, attachments, account)
   Future<
       List<
           ({
@@ -378,7 +381,7 @@ abstract class TransactionRepository {
     required DateTime date,
   });
 
-  /// 获取指定时间范围的交易列表（用于日历当月列表）
+  /// Get transaction list for the specified time range (used for calendar current month list)
   Future<
       List<
           ({
@@ -393,17 +396,17 @@ abstract class TransactionRepository {
     required DateTime endDate,
   });
 
-  /// 获取指定月份所有有交易的日期列表
-  /// 返回 ["2025-01-15", "2025-01-16", ...]
+  /// Get list of all dates with transactions in the specified month
+  /// Returns ["2025-01-15", "2025-01-16", ...]
   Future<List<String>> getTransactionDatesByMonth({
     required int ledgerId,
     required DateTime month,
   });
 
-  /// 根据 syncId 获取交易
+  /// Get transaction by syncId
   Future<Transaction?> getTransactionBySyncId(String syncId);
 
-  /// 根据 syncId 更新交易的全部字段
+  /// Update all fields of a transaction by syncId
   Future<void> updateTransactionBySyncId({
     required String syncId,
     required String type,
@@ -415,25 +418,25 @@ abstract class TransactionRepository {
     String? note,
   });
 
-  /// 根据 syncId 删除交易
+  /// Delete transaction by syncId
   Future<void> deleteTransactionBySyncId(String syncId);
 
-  /// 批量按 syncId 删除交易(WebDAV/Supabase 同步从远端拉账本时,如果本地有
-  /// 旧账本 + 用户选择"以远端为准"覆盖,N 条 delete by syncId 单条 await 会
-  /// 跑几分钟;本方法用单条 `DELETE WHERE syncId IN (...)` 一次性删除)。
+  /// Batch delete transactions by syncId (when WebDAV/Supabase sync pulls ledgers from remote, if local has
+  /// an old ledger + user chooses "prefer remote" to overwrite, N individual delete by syncId awaits would
+  /// run for several minutes; this method uses a single `DELETE WHERE syncId IN (...)` to delete at once).
   ///
-  /// [recordChanges] 默认 true,wrapper 会批量补 transaction:delete change log。
-  /// 返回实际删除的条数。
+  /// [recordChanges] defaults to true, wrapper will batch add transaction:delete change logs.
+  /// Returns the actual number of deleted rows.
   Future<int> deleteTransactionsBatchBySyncIds(
     List<String> syncIds, {
     bool recordChanges = true,
   });
 
-  /// 批量按 syncId 更新交易主表字段。同事务内逐条 UPDATE,N 次跨 isolate
-  /// boundary 但 BEGIN/COMMIT 只跑一次。
+  /// Batch update main table fields of transactions by syncId. Individual UPDATEs within the same transaction, N cross-isolate
+  /// boundaries but BEGIN/COMMIT runs only once.
   ///
-  /// **不涉及 tag 更新** — caller 拿到 returned `Map<syncId, txId>` 后自己批量
-  /// 调 `updateTransactionTags`(或者更高效的 batch 接口,如果将来加的话)。
+  /// **Does not involve tag updates** — caller gets the returned `Map<syncId, txId>` and then batch
+  /// calls `updateTransactionTags` themselves (or a more efficient batch interface if added in the future).
   Future<Map<String, int>> updateTransactionsBatchBySyncId(
     List<TransactionUpdateBySyncIdData> updates, {
     bool recordChanges = true,

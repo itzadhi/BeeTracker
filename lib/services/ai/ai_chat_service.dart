@@ -42,13 +42,13 @@ class AIChatService {
       AICapabilityType.text,
     );
     if (config == null) {
-      return AIConfigValidationResult.invalid('未配置文本对话服务商');
+      return AIConfigValidationResult.invalid('Text chat service provider not configured');
     }
     if (!config.isValid) {
-      return AIConfigValidationResult.invalid('未配置 API Key');
+      return AIConfigValidationResult.invalid('API Key not configured');
     }
     if (!config.supportsText) {
-      return AIConfigValidationResult.invalid('未配置文本模型');
+      return AIConfigValidationResult.invalid('Text model not configured');
     }
     return AIConfigValidationResult.valid();
   }
@@ -76,7 +76,7 @@ class AIChatService {
       );
       return result.response;
     } catch (error, stackTrace) {
-      logger.error('AIChat', '处理失败', error, stackTrace);
+      logger.error('AIChat', 'Processing failed', error, stackTrace);
       return AIResponse.error(l10n?.aiChatGenericFailure ??
           resolveAppLocalizations(null).aiChatGenericFailure);
     }
@@ -177,13 +177,13 @@ class AIChatService {
         return true;
       });
     } catch (error, stackTrace) {
-      logger.error('AIChat', '撤销失败', error, stackTrace);
+      logger.error('AIChat', 'Undo failed', error, stackTrace);
       return false;
     }
   }
 }
 
-/// AI 配置验证结果
+/// AI configuration validation result
 class AIConfigValidationResult {
   final bool isValid;
   final String? errorMessage;
@@ -202,7 +202,7 @@ class AIConfigValidationResult {
   }
 }
 
-/// AI 对话响应模型
+/// AI dialogue response model
 enum AIResponseAction { openProviderSettings }
 
 class AIResponse {
@@ -210,10 +210,10 @@ class AIResponse {
   final String text;
   final bool wasStopped;
 
-  /// 所有识别到的账单(单笔/多笔都用 list)
+  /// All recognized bills (uses list for both single and multiple entries)
   final List<BillInfo> bills;
 
-  /// 与 [bills] 一一对应的交易 ID
+  /// Transaction ID in 1-to-1 correspondence with [bills]
   final List<int> transactionIds;
   final AIResponseAction? action;
   final List<AgentPromptSuggestion> followUpSuggestions;
@@ -238,10 +238,10 @@ class AIResponse {
     this.receiptMessageId,
   });
 
-  /// 首个 BillInfo(兼容写入 messages.transactionId 列)
+  /// First BillInfo (compatible with writing to messages.transactionId column)
   BillInfo? get billInfo => bills.isNotEmpty ? bills.first : null;
 
-  /// 首个交易 ID
+  /// First transaction ID
   int? get transactionId =>
       transactionIds.isNotEmpty ? transactionIds.first : null;
 
@@ -271,13 +271,13 @@ class AIResponse {
           allowPromptSuggestions: allowPromptSuggestions,
           followUpSuggestions: List.unmodifiable(suggestions));
 
-  /// 多笔/单笔统一入口。bills 与 txIds 必须等长且非空。
+  /// Unified entry point for multiple/single entries. bills and txIds must be of equal length and non-empty.
   ///
-  /// [note] 附加在成功文案后的一行提示(目前用于多币种「缺汇率按 1:1 暂记」)。
+  /// [note] A hint line appended after the success text (currently used for multi-currency "missing exchange rate recorded temporarily at 1:1").
   factory AIResponse.billCards(List<BillInfo> bills, List<int> txIds,
       {String? note, AppLocalizations? l10n, int? receiptMessageId}) {
     assert(bills.length == txIds.length && bills.isNotEmpty,
-        'bills/txIds 必须等长且非空');
+        'bills/txIds must be of equal length and non-empty');
     final n = bills.length;
     final l10nEff = l10n ?? resolveAppLocalizations(null);
     final base = n == 1

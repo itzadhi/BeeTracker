@@ -50,10 +50,10 @@ class SupportPlatform {
         await launchUrl(url, mode: LaunchMode.platformDefault);
         return true;
       }
-      logger.error('AboutPage', '无法打开URL: $url');
+      logger.error('AboutPage', 'Failed to open URL: $url');
       return false;
     } catch (e) {
-      logger.error('AboutPage', '打开URL失败: $url', e);
+      logger.error('AboutPage', 'Failed to open URL: $url', e);
       return false;
     }
   }

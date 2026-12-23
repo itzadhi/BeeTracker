@@ -1,18 +1,18 @@
 import '../../data/repositories/base_repository.dart';
 import '../../models/note_history.dart';
 
-/// 备注历史记录服务
-/// 从交易记录聚合备注，提供可按范围和排序规则筛选的历史列表。
+/// Note history service
+/// Aggregates notes from transaction records, providing a history list filterable by scope and sorting rules.
 class NoteHistoryService {
-  /// 获取历史备注列表。
+  /// Gets the list of historical notes.
   ///
-  /// [repository] 仓库实例
-  /// [ledgerId] 账本ID
-  /// [scope] 查询范围
-  /// [sort] 排序规则
-  /// [categoryId] 当前本地分类ID
-  /// [categorySyncId] 当前共享账本分类的同步ID
-  /// [limit] 限制返回数量
+  /// [repository] Repository instance
+  /// [ledgerId] Ledger ID
+  /// [scope] Query scope
+  /// [sort] Sorting rule
+  /// [categoryId] Current local category ID
+  /// [categorySyncId] Current shared ledger category sync ID
+  /// [limit] Return count limit
   static Future<List<NoteHistoryEntry>> getHistoryNotes({
     required BaseRepository repository,
     required int ledgerId,
@@ -22,7 +22,7 @@ class NoteHistoryService {
     String? categorySyncId,
     int limit = 20,
   }) async {
-    // 当前分类模式没有有效分类时退回全部分类，避免转账等场景得到空结果。
+    // Fall back to all categories when the current category mode has no valid category, avoiding empty results in scenarios like transfers.
     final shouldFilterByCategory = scope == NoteHistoryScope.currentCategory &&
         (categoryId != null || (categorySyncId?.isNotEmpty ?? false));
     return repository.getNoteHistory(
@@ -34,9 +34,9 @@ class NoteHistoryService {
     );
   }
 
-  /// 保存备注到历史记录（兼容旧代码，实际不再需要）
-  @Deprecated('备注已从数据库交易记录中统计，无需单独保存')
+  /// Saves a note to history (legacy code compatibility, no longer actually needed)
+  @Deprecated('Notes are now aggregated from database transaction records and no longer need to be saved separately')
   static Future<void> saveNote(String note) async {
-    // 空实现，保留接口兼容性
+    // Empty implementation to preserve interface compatibility
   }
 }

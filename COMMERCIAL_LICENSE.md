@@ -1,40 +1,40 @@
-# BeeCount 商业授权 / Commercial License
+# BeeCount Commercial License
 
-中文 | [English](#english)
+[English](#english)
 
-BeeCount 及 [BeeCount-Cloud](https://github.com/TNT-Likely/BeeCount-Cloud) 对个人使用、学习研究免费（见 [LICENSE](LICENSE)）。**任何商业使用均需购买商业授权**，包括：作为产品或服务提供给客户、在盈利性组织中使用、基于源码开发商业产品、集成进商业软件、提供付费云服务（SaaS）。
+BeeCount and [BeeCount-Cloud](https://github.com/TNT-Likely/BeeCount-Cloud) are free for personal use, learning, and research (see [LICENSE](LICENSE)). **Any commercial use requires purchasing a commercial license**, including: providing it to customers as a product or service, using it within a for-profit organization, developing commercial products based on the source code, integrating it into commercial software, or offering a paid cloud service (SaaS).
 
-## 授权模式
+## Licensing Models
 
-一次性买断指定版本（git tag）源码，针对已交付版本**永久有效**；按现状（AS IS）交付、自行维护。版本更新、技术支持、部署协助、定制开发等为可选增值服务，价格随报价单提供。
+One-time buyout of the source code for a specified version (git tag), **permanently valid** for the delivered version; delivered AS IS and self-maintained. Version updates, technical support, deployment assistance, custom development, etc., are optional value-added services, with pricing provided upon quotation.
 
-## 定价
+## Pricing
 
-| 档位 | 适用场景 | 价格（一次性） |
+| Tier | Applicable Scenario | Price (One-time) |
 |---|---|---|
-| **内部使用授权** | 一个组织内部使用（含自部署云端），不对外提供 | **¥1,999** |
-| **商业产品授权（单产品）** | 发布 1 款自有品牌商业 App（可闭源、可上架、可收费），含配套云端 | **¥9,999** |
-| **SaaS / OEM / 多产品** | 付费云服务、白标转售、多产品线复用 | **¥29,999 起**，面谈 |
+| **Internal Use License** | Internal use within a single organization (including self-deployed cloud), not provided externally | **¥1,999** |
+| **Commercial Product License (Single Product)** | Publish 1 self-branded commercial App (can be closed-source, listed, paid), including companion cloud | **¥9,999** |
+| **SaaS / OEM / Multi-Product** | Paid cloud services, white-label resale, multi-product line reuse | **¥29,999 starting**, negotiable |
 
-## 商业授权包含什么
+## What's Included in the Commercial License
 
-- ✅ 指定版本完整源码（App + Cloud），一次交付、永久使用
-- ✅ 商业使用权（按档位范围）
-- ✅ 闭源权：豁免「修改版必须开源」义务
-- ✅ 以自有品牌发布二进制产物（App Store / Google Play / 国内商店）
-- ❌ 不含版本更新与技术支持——可作为增值服务单独购买
-- ❌ 不含「BeeCount / 蜜蜂记账」名称、图标与商标——需更名换标发布
-- ❌ 不含源码转售 / 再许可权
-- ℹ️ 第三方开源依赖按其各自协议授权（见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）
+- ✅ Complete source code for the specified version (App + Cloud), delivered once, permanent use
+- ✅ Commercial usage rights (within the tier scope)
+- ✅ Closed-source rights: exemption from the obligation that "modified versions must be open source"
+- ✅ Publish binary artifacts under your own brand (App Store / Google Play / domestic stores)
+-❌ Excludes version updates and technical support — can be purchased separately as value-added services
+- ❌ Excludes the "BeeCount / 蜜蜂记账" name, icon, and trademark — rebranding and renaming required for release
+- ❌ Excludes source code resale / sub-licensing rights
+- ℹ️ Third-party open-source dependencies are licensed under their respective terms (see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md))
 
-## 购买流程
+## Purchasing Process
 
-1. 邮件联系 **sunxiaoyes@outlook.com**，说明使用场景（内部使用 / 发布产品 / SaaS）与主体信息；
-2. 收到正式报价单（含增值服务价目，30 天有效）→ 电子签署《软件商业授权许可合同》；
-3. 付款后 3 个工作日内交付：指定版本源码包（zip + SHA256）+ 授权证书 + 第三方组件清单；
-4. 可开具发票。
+1. Contact via email at **sunxiaoyes@outlook.com**, describing your use case (internal use / product release / SaaS) and entity information;
+2. Receive the official quotation (including value-added service pricing, valid for 30 days) → electronically sign the "Software Commercial License Agreement";
+3. Delivery within 3 workdays after payment: specified version source code package (zip + SHA256) + license certificate + third-party component list;
+4. Invoicing available.
 
-> 价格可能随版本演进调整，以邮件报价单为准；已签约客户不受影响。
+> Prices may be adjusted with version evolution; email quotations prevail; already contracted clients are unaffected.
 
 ---
 

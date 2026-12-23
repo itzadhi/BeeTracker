@@ -1,4 +1,3 @@
-import 'dart:ui' show SemanticsFlag;
 import 'package:beecount_business_ui/beecount_business_ui.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,11 +52,11 @@ void main() {
     expect(
         tester
             .getSemantics(find.byType(BeeLedgerCard))
-            .hasFlag(SemanticsFlag.isImage),
+            .flagsCollection.isImage,
         isFalse);
     final menu = find.byType(BeeIconButton);
-    expect(tester.getSemantics(menu).hasFlag(SemanticsFlag.isButton), isTrue);
-    expect(tester.getSemantics(menu).hasFlag(SemanticsFlag.isImage), isFalse);
+    expect(tester.getSemantics(menu).flagsCollection.isButton, isTrue);
+    expect(tester.getSemantics(menu).flagsCollection.isImage, isFalse);
     await tester.tap(menu);
     expect(menus, 1);
     expect(selects, 0);

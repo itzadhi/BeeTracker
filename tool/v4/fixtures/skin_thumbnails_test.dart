@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/styles/header_skins.dart';
 import 'package:beetracker/theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,7 +66,7 @@ void main() {
         });
         File('${output.path}/${item.id}-${dark ? 'dark' : 'light'}.png')
             .writeAsBytesSync(bytes!);
-        if (!dark)
+        if (!dark) {
           result.add({
             'id': item.id,
             'name': skin?.nameOf(l) ?? l.headerSkinNone,
@@ -78,8 +78,9 @@ void main() {
             'badge': skin?.badge,
             'bound': skin?.boundPrimary == null
                 ? null
-                : skin!.boundPrimary!.value.toRadixString(16)
+                : skin!.boundPrimary!.toARGB32().toRadixString(16)
           });
+        }
       }
     }
     File('${output.path}/registry.json').writeAsStringSync(jsonEncode(result));

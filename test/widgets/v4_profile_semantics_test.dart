@@ -1,7 +1,6 @@
 import 'package:beecount_business_ui/beecount_business_ui.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -31,8 +30,8 @@ void main() {
       final name = find.bySemanticsLabel(RegExp(r'^设置昵称')).first;
       final avatarNode = tester.getSemantics(avatar),
           nameNode = tester.getSemantics(name);
-      expect(avatarNode.hasFlag(SemanticsFlag.isButton), isTrue);
-      expect(avatarNode.hasFlag(SemanticsFlag.isImage), isFalse);
+      expect(avatarNode.flagsCollection.isButton, isTrue);
+      expect(avatarNode.flagsCollection.isImage, isFalse);
       expect(nameNode.label, contains('小满'));
       expect(nameNode.label, isNot(contains('账本结余')));
       expect(nameNode.rect.height, lessThan(80));

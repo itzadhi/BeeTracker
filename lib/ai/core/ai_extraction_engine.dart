@@ -7,43 +7,43 @@ import 'bill_info.dart';
 import 'json_response_parser.dart';
 import 'prompt_builder.dart';
 
-/// AI 多模态记账底座 · 提取引擎。
+/// AI multimodal bookkeeping foundation · Extraction engine.
 ///
-/// 把 text / image / audio 输入 + [AiExtractionContext] 转换成
-/// `List<BillInfo>`。这一层是 Layer 1 底座的对外契约,不依赖 Repository /
-/// Riverpod / UI,可以独立单测。
+/// Converts text / image / audio input + [AiExtractionContext] into
+/// `List<BillInfo>`. This layer is the external contract of Layer 1 foundation, independent of Repository /
+/// Riverpod / UI, and can be independently unit tested.
 abstract class AiExtractionEngine {
-  /// 从文本提取账单信息。空 list 表示失败或无有效账单。
+  /// Extract bill information from text. Empty list indicates failure or no valid bills.
   ///
-  /// [billGuard] 前置过滤段，截图/自动路径传入 [PromptBuilder.billGuardForImage]，
-  /// 聊天等主动输入传空字符串。
+  /// [billGuard] Pre-filtering segment, passed as [PromptBuilder.billGuardForImage] for screenshot/auto paths,
+  /// and empty string for active inputs like chat.
   Future<List<BillInfo>> extractFromText(
     String text,
     AiExtractionContext context, {
     String billGuard = '',
   });
 
-  /// 从图片提取账单信息。空 list 表示失败或无有效账单。
+  /// Extract bill information from image. Empty list indicates failure or no valid bills.
   ///
-  /// [billGuard] 前置过滤段，截图/自动路径传入 [PromptBuilder.billGuardForImage]，
-  /// 手动选图等主动输入传空字符串。
+  /// [billGuard] Pre-filtering segment, passed as [PromptBuilder.billGuardForImage] for screenshot/auto paths,
+  /// and empty string for active inputs like manual image selection.
   Future<List<BillInfo>> extractFromImage(
     File image,
     AiExtractionContext context, {
     String billGuard = '',
   });
 
-  /// 从音频提取账单信息(语音转文字 → 文本提取)。
+  /// Extract bill information from audio (speech-to-text → text extraction).
   Future<AudioExtractionResult> extractFromAudio(
     File audio,
     AiExtractionContext context,
   );
 
-  /// 仅语音转文字,不提取账单。
+  /// Speech-to-text only, do not extract bills.
   Future<String?> speechToText(File audio);
 }
 
-/// 音频提取结果(同时返回识别出的原始文本,便于 UI 展示)
+/// Audio extraction result (also returns the recognized raw text for easy UI display)
 class AudioExtractionResult {
   final List<BillInfo> bills;
   final String? recognizedText;
@@ -54,7 +54,7 @@ class AudioExtractionResult {
   });
 }
 
-/// 默认实现:`PromptBuilder` + `AIProviderFactory` + `JsonResponseParser`。
+/// Default implementation: `PromptBuilder` + `AIProviderFactory` + `JsonResponseParser`.
 class DefaultAiExtractionEngine implements AiExtractionEngine {
   static const String _tag = 'AiExtraction';
 
@@ -74,18 +74,18 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
     String billGuard = '',
   }) async {
     if (text.trim().isEmpty) {
-      logger.warning(_tag, '输入文本为空');
+      logger.warning(_tag, 'Input text is empty');
       return const [];
     }
     try {
       final prompt = _promptBuilder.build(
         context: context,
-        inputSource: '从以下支付账单文本中',
+        inputSource: 'From the following payment bill text',
         billGuard: billGuard,
         ocrText: text,
       );
-      logger.debug(_tag, '文本 prompt 长度: ${prompt.length}');
-      logger.debug(_tag, '完整 prompt:\n$prompt');
+      logger.debug(_tag, 'Text prompt length: ${prompt.length}');
+      logger.debug(_tag, 'Full prompt:\n$prompt');
 
       final response = await AIProviderFactory.chat(
         prompt,
@@ -94,10 +94,10 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
       );
       return _parser.parse(response);
     } on AIException catch (e) {
-      logger.warning(_tag, '文本账单提取失败: ${e.message}');
+      logger.warning(_tag, 'Text bill extraction failed: ${e.message}');
       return const [];
     } catch (e, st) {
-      logger.error(_tag, '文本账单提取异常', e, st);
+      logger.error(_tag, 'Text bill extraction exception', e, st);
       return const [];
     }
   }
@@ -109,17 +109,17 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
     String billGuard = '',
   }) async {
     if (!await image.exists()) {
-      logger.warning(_tag, '图片文件不存在');
+      logger.warning(_tag, 'Image file does not exist');
       return const [];
     }
     try {
       final prompt = _promptBuilder.build(
         context: context,
-        inputSource: '分析支付账单截图，从中',
+        inputSource: 'Analyze payment bill screenshot, from it',
         billGuard: billGuard,
       );
-      logger.debug(_tag, '图片 prompt 长度: ${prompt.length}');
-      logger.debug(_tag, '完整 prompt:\n$prompt');
+      logger.debug(_tag, 'Image prompt length: ${prompt.length}');
+      logger.debug(_tag, 'Full prompt:\n$prompt');
 
       final response = await AIProviderFactory.vision(
         image,
@@ -128,10 +128,10 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
       );
       return _parser.parse(response);
     } on AIException catch (e) {
-      logger.warning(_tag, '图片账单提取失败: ${e.message}');
+      logger.warning(_tag, 'Image bill extraction failed: ${e.message}');
       rethrow;
     } catch (e, st) {
-      logger.error(_tag, '图片账单提取异常', e, st);
+      logger.error(_tag, 'Image bill extraction exception', e, st);
       rethrow;
     }
   }
@@ -142,32 +142,32 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
     AiExtractionContext context,
   ) async {
     if (!await audio.exists()) {
-      logger.warning(_tag, '音频文件不存在');
+      logger.warning(_tag, 'Audio file does not exist');
       return const AudioExtractionResult();
     }
     try {
-      logger.info(_tag, '步骤1: 语音转文字');
+      logger.info(_tag, 'Step 1: Speech to text');
       final recognizedText = await AIProviderFactory.speechToText(
         audio,
         logTag: _tag,
       );
-      logger.info(_tag, '识别结果: $recognizedText');
+      logger.info(_tag, 'Recognition result: $recognizedText');
       if (recognizedText.trim().isEmpty) {
-        logger.warning(_tag, '语音识别结果为空');
+        logger.warning(_tag, 'Speech recognition result is empty');
         return const AudioExtractionResult();
       }
 
-      logger.info(_tag, '步骤2: 提取账单信息');
+      logger.info(_tag, 'Step 2: Extract bill information');
       final bills = await extractFromText(recognizedText, context);
       return AudioExtractionResult(
         bills: bills,
         recognizedText: recognizedText,
       );
     } on AIException catch (e) {
-      logger.warning(_tag, '语音账单提取失败: ${e.message}');
+      logger.warning(_tag, 'Audio bill extraction failed: ${e.message}');
       return const AudioExtractionResult();
     } catch (e, st) {
-      logger.error(_tag, '语音账单提取异常', e, st);
+      logger.error(_tag, 'Audio bill extraction exception', e, st);
       return const AudioExtractionResult();
     }
   }
@@ -175,17 +175,17 @@ class DefaultAiExtractionEngine implements AiExtractionEngine {
   @override
   Future<String?> speechToText(File audio) async {
     if (!await audio.exists()) {
-      logger.warning(_tag, '音频文件不存在');
+      logger.warning(_tag, 'Audio file does not exist');
       return null;
     }
     try {
       final text = await AIProviderFactory.speechToText(audio, logTag: _tag);
       return text.trim().isEmpty ? null : text;
     } on AIException catch (e) {
-      logger.warning(_tag, '语音转文字失败: ${e.message}');
+      logger.warning(_tag, 'Speech to text failed: ${e.message}');
       return null;
     } catch (e, st) {
-      logger.error(_tag, '语音转文字异常', e, st);
+      logger.error(_tag, 'Speech to text exception', e, st);
       return null;
     }
   }

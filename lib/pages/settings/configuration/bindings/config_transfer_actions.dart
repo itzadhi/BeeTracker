@@ -5,10 +5,10 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
   bool _isImporting = false;
   String? _lastExportedFilePath;
 
-  /// 获取配置导出目录
+  /// Get configuration export directory
   Future<Directory> _getExportDirectory() async {
     if (Platform.isAndroid) {
-      // Android: 保存到公共 Download/BeeCount 目录
+      // Android: Save to public Download/BeeCount directory
       final downloadPath = '/storage/emulated/0/Download/BeeCount';
       final dir = Directory(downloadPath);
       if (!await dir.exists()) {
@@ -16,13 +16,13 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
       }
       return dir;
     } else {
-      // iOS: 使用分享功能
+      // iOS: Use sharing functionality
       return await getTemporaryDirectory();
     }
   }
 
   Future<void> _exportConfig() async {
-    // Step 1: 显示选择导出内容对话框
+    // Step 1: Show select export content dialog
     final options = await showDialog<ExportOptions>(
       context: context,
       builder: (context) => _ExportOptionsDialog(ref: ref),
@@ -36,11 +36,11 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
     });
 
     try {
-      // 获取仓库和当前账本ID
+      // Get repository and current ledger ID
       final repo = ref.read(repositoryProvider);
       final ledgerId = ref.read(currentLedgerIdProvider);
 
-      // Step 2: 生成预览内容
+      // Step 2: Generate preview content
       final yamlContent = await ConfigExportService.exportToYaml(
         repository: repo,
         ledgerId: ledgerId,
@@ -49,7 +49,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
 
       if (!mounted) return;
 
-      // Step 3: 显示预览并确认导出
+      // Step 3: Show preview and confirm export
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => _ExportPreviewDialog(yamlContent: yamlContent),
@@ -59,19 +59,19 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
         return;
       }
 
-      // Step 4: 执行导出
+      // Step 4: Execute export
       final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-');
       final fileName = 'beecount_config_$timestamp.yml';
 
       if (Platform.isAndroid) {
-        // Android: 直接保存到 Download/BeeCount 目录
+        // Android: Save directly to Download/BeeCount directory
         final exportDir = await _getExportDirectory();
         final filePath = '${exportDir.path}/$fileName';
 
         final file = File(filePath);
         await file.writeAsString(yamlContent);
 
-        logger.info('ConfigExport', '配置已导出到: $filePath');
+        logger.info('ConfigExport', 'Config exported to: $filePath');
 
         if (!mounted) return;
 
@@ -82,7 +82,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
         showBeeToast(context, AppLocalizations.of(context).configExportSuccess,
             tone: BeeTone.success);
       } else {
-        // iOS: 使用分享功能
+        // iOS: Use sharing functionality
         final tempDir = await getTemporaryDirectory();
         final filePath = '${tempDir.path}/$fileName';
 
@@ -103,7 +103,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
         }
       }
     } catch (e) {
-      logger.error('ConfigExport', '导出配置失败: $e');
+      logger.error('ConfigExport', 'Failed to export config: $e');
       if (!mounted) return;
       await _showConfigMessage(
         title: AppLocalizations.of(context).configExportFailed,
@@ -116,7 +116,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
     }
   }
 
-  /// 查看配置文件内容
+  /// View configuration file contents
   Future<void> _viewExportedContent() async {
     if (_lastExportedFilePath == null) return;
 
@@ -143,7 +143,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
         ),
       );
     } catch (e) {
-      logger.error('ConfigExport', '读取配置文件失败: $e');
+      logger.error('ConfigExport', 'Failed to read config file: $e');
       if (!mounted) return;
       showBeeToast(
           context, AppLocalizations.of(context).configExportReadFileFailed,
@@ -155,7 +155,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
     setState(() => _isImporting = true);
 
     try {
-      // Step 1: 选择文件（使用 FilePickerHelper 处理部分设备不支持扩展名过滤的问题）
+      // Step 1: Select file (use FilePickerHelper to handle some devices not supporting extension filtering)
       final result = await FilePickerHelper.pickYamlFile();
 
       if (result == null || result.files.isEmpty) {
@@ -171,15 +171,15 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
         throw Exception(AppLocalizations.of(context).configImportNoFilePath);
       }
 
-      // Step 2: 读取文件并检测可用内容
+      // Step 2: Read file and detect available content
       if (!mounted) return;
       final file = File(filePath);
       final yamlContent = await file.readAsString();
 
-      // 检测文件中包含哪些配置项
+      // Detect which configuration items are included in the file
       final contentInfo = ConfigExportService.detectContent(yamlContent);
 
-      // Step 3: 显示预览并选择导入内容的对话框
+      // Step 3: Show preview and select import content dialog
       if (!mounted) return;
       final options = await showDialog<ExportOptions>(
         context: context,
@@ -194,9 +194,9 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
         return;
       }
 
-      // Step 4: 执行导入
-      // 注意：不传入 ledgerId，让导入逻辑使用 yml 中指定的账本名称
-      // 这样预算等数据会导入到正确的账本，而不是当前账本
+      // Step 4: Execute import
+      // Note: Do not pass ledgerId, let the import logic use the ledger name specified in yml
+      // This way data like budgets will be imported into the correct ledger instead of the current one
       final repo = ref.read(repositoryProvider);
 
       await ConfigExportService.importFromFile(
@@ -205,7 +205,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
         options: options,
       );
 
-      // 导入后立即刷新相关的 Provider 状态
+      // Refresh related Provider state immediately after import
       if (options.appSettings) {
         await _refreshProvidersAfterImport();
       }
@@ -214,7 +214,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
       showBeeToast(context, AppLocalizations.of(context).configImportSuccess,
           tone: BeeTone.success);
 
-      // 提示需要重启应用（部分设置可能仍需重启）
+      // Prompt that app restart is required (some settings may still require a restart)
       if (!mounted) return;
       await _showConfigMessage(
         title: AppLocalizations.of(context).configImportRestartTitle,
@@ -248,7 +248,7 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
                         onPressed: () => Navigator.pop(dialogContext))
                   ]));
 
-  /// 导入后刷新相关的 Provider 状态
+  /// Refresh related Provider state after import
   Future<void> _refreshProvidersAfterImport() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -256,14 +256,14 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
       ref.invalidate(skinCardMaterialInitProvider);
       await ref.read(skinCardMaterialInitProvider.future);
 
-      // 刷新主题色
+      // Refresh theme color
       final primaryColor = prefs.getInt('primaryColor');
       if (primaryColor != null) {
         ref.read(primaryColorProvider.notifier).state = Color(primaryColor);
-        logger.info('ConfigImport', '主题色已刷新: $primaryColor');
+        logger.info('ConfigImport', 'Theme color refreshed: $primaryColor');
       }
 
-      // 刷新主题模式
+      // Refresh theme mode
       final themeMode = prefs.getString('themeMode');
       if (themeMode != null) {
         switch (themeMode) {
@@ -276,48 +276,48 @@ mixin _ConfigTransferActions on ConsumerState<ConfigImportExportPage> {
           default:
             ref.read(themeModeProvider.notifier).state = ThemeMode.system;
         }
-        logger.info('ConfigImport', '主题模式已刷新: $themeMode');
+        logger.info('ConfigImport', 'Theme mode refreshed: $themeMode');
       }
 
-      // 刷新字体缩放
+      // Refresh font scaling
       final fontScaleLevel = prefs.getInt('fontScaleLevel');
       if (fontScaleLevel != null) {
         ref.read(fontScaleLevelProvider.notifier).state =
             fontScaleLevel.clamp(-3, 4);
-        logger.info('ConfigImport', '字体缩放档位已刷新: $fontScaleLevel');
+        logger.info('ConfigImport', 'Font scale level refreshed: $fontScaleLevel');
       }
 
       final customFontScale = prefs.getDouble('customFontScale');
       if (customFontScale != null) {
         ref.read(customFontScaleProvider.notifier).state =
             customFontScale.clamp(0.7, 1.5);
-        logger.info('ConfigImport', '自定义字体缩放已刷新: $customFontScale');
+        logger.info('ConfigImport', 'Custom font scale refreshed: $customFontScale');
       }
 
-      // 刷新金额显示格式
+      // Refresh amount display format
       final compactAmount = prefs.getBool('compactAmount');
       if (compactAmount != null) {
         ref.read(compactAmountProvider.notifier).state = compactAmount;
-        logger.info('ConfigImport', '金额显示格式已刷新: $compactAmount');
+        logger.info('ConfigImport', 'Amount display format refreshed: $compactAmount');
       }
 
-      // 刷新交易时间显示
+      // Refresh transaction time display
       final showTransactionTime = prefs.getBool('showTransactionTime');
       if (showTransactionTime != null) {
         ref.read(showTransactionTimeProvider.notifier).state =
             showTransactionTime;
-        logger.info('ConfigImport', '交易时间显示已刷新: $showTransactionTime');
+        logger.info('ConfigImport', 'Transaction time display refreshed: $showTransactionTime');
       }
 
-      // 刷新头部皮肤
+      // Refresh header skin
       final headerSkin = prefs.getString('headerSkin');
       if (headerSkin != null) {
         ref.read(headerSkinProvider.notifier).state = headerSkin;
-        logger.info('ConfigImport', '头部皮肤已刷新: $headerSkin');
+        logger.info('ConfigImport', 'Header skin refreshed: $headerSkin');
       }
-      logger.info('ConfigImport', 'Provider 状态刷新完成');
+      logger.info('ConfigImport', 'Provider state refresh completed');
     } catch (e) {
-      logger.error('ConfigImport', '刷新 Provider 状态失败: $e');
+      logger.error('ConfigImport', 'Failed to refresh Provider state: $e');
     }
   }
 }

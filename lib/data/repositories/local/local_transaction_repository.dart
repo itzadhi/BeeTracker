@@ -20,8 +20,8 @@ typedef _TransactionRow = ({
   Account? toAccount
 });
 
-/// 本地交易Repository实现
-/// 基于 Drift 数据库实现
+/// Local transaction repository implementation
+/// Implemented based on Drift database
 class LocalTransactionRepository implements TransactionRepository {
   final BeeDatabase db;
 
@@ -46,8 +46,8 @@ class LocalTransactionRepository implements TransactionRepository {
         .watch();
   }
 
-  /// 读取账本的自定义每月起始日(1-28);账本缺失或查询异常时按 1(自然月)降级
-  /// —— watch 流经 Stream.fromFuture 包裹,这里抛错会让流永久进 error 态。
+  /// Read custom monthly start day (1-28) for the ledger; falls back to 1 (natural month) if missing or query fails.
+  /// — Watch streams are wrapped via Stream.fromFuture; throwing here causes the stream to permanently enter an error state.
   Future<int> _monthStartDayOf(int ledgerId) async {
     try {
       final row = await (db.select(db.ledgers)
@@ -79,16 +79,16 @@ class LocalTransactionRepository implements TransactionRepository {
     });
   }
 
-  /// Drift `accounts` 表的两个 alias —— from 账户(`transactions.account_id`)
-  /// 和 to 账户(`transactions.to_account_id`,转账场景)。Drift 同一张表
-  /// JOIN 两次必须用 alias 区分,否则解析阶段就报"column reference ambiguous"。
+  /// Two aliases for the Drift `accounts` table — from account (`transactions.account_id`)
+  /// and to account (`transactions.to_account_id`, transfer scenarios). Joining the same table twice in Drift
+  /// must be distinguished using aliases, otherwise parsing reports "column reference ambiguous".
   late final $AccountsTable _fromAccountTable =
       db.alias(db.accounts, 'from_account');
   late final $AccountsTable _toAccountTable =
       db.alias(db.accounts, 'to_account');
 
-  /// 标准 tx + category + from/to account 三连 LEFT JOIN。所有 list 风格的
-  /// watch 都走这个,避免重复写 join 表。
+  /// Standard triple LEFT JOIN for tx + category + from/to account. All list-style watches
+  /// use this to avoid repeatedly writing joined tables.
   List<d.Join<d.HasResultSet, dynamic>> _txJoins() => [
         d.leftOuterJoin(db.categories,
             db.categories.id.equalsExp(db.transactions.categoryId)),
@@ -196,14 +196,13 @@ class LocalTransactionRepository implements TransactionRepository {
     });
   }
 
-  /// §7 共享账本:把 Drift 主表 stream 跟 SharedLedger* 表更新合流,任一
-  /// 变化都重跑 hydration 并 emit。
+  /// §7 Shared ledger: merges the Drift main table stream with SharedLedger* table updates, re-running hydration and emitting on any change.
   ///
-  /// 单纯用 q.watch() 时,Drift 只 track query 里 join 到的表(transactions /
-  /// categories / accounts)。SharedLedger* 行被 WS handler 改了,stream 不会
-  /// re-emit → tx tile 显示旧名字/图标,跟 picker 不一致。这里手动加两路
-  /// db.tableUpdates(SharedLedger{Categories,Accounts}) 监听,触发时拿上一次
-  /// Drift 结果重 hydrate 再 emit。
+  /// When using q.watch() alone, Drift only tracks tables joined in the query (transactions /
+  /// categories / accounts). If a SharedLedger* row is changed by the WS handler, the stream does not
+  /// re-emit → tx tile shows old name/icon, inconsistent with the picker. We manually add two
+  /// db.tableUpdates(SharedLedger{Categories,Accounts}) listeners here, re-hydrating with the previous
+  /// Drift result and emitting when triggered.
   Stream<
       List<
           ({
@@ -268,12 +267,11 @@ class LocalTransactionRepository implements TransactionRepository {
     return ctrl.stream;
   }
 
-  /// §7 v25:Editor 在共享账本下记的 tx,主表 JOIN 不到 category / account 行,
-  /// 字段是 null。这里二次查 SharedLedger{Categories,Accounts} 按 syncId 找,
-  /// 转 synthetic 实体回填,UI 不用区分。
+  /// §7 v25: Transactions recorded by Editor in a shared ledger cannot join category / account rows in the main table,
+  /// fields are null. Here we query SharedLedger{Categories,Accounts} again by syncId,
+  /// converting to synthetic entities for backfilling so the UI doesn't need to distinguish them.
   ///
-  /// 合并 category + from-account + to-account 三类 hydration:共用同一遍 rows
-  /// 扫描;每类各一个 batch query。
+  /// Combines category + from-account + to-account hydration: shares a single row scan; one batch query per category.
   Future<
       List<
           ({
@@ -291,7 +289,7 @@ class LocalTransactionRepository implements TransactionRepository {
             })>
         rows,
   ) async {
-    // 1. 收集所有需要反查的 syncId(分类 / from 账户 / to 账户)
+    // 1. Collect all syncIds that need back-lookup (category / from account / to account)
     final catSyncIds = <String>{};
     final accSyncIds = <String>{};
     for (final r in rows) {
@@ -310,7 +308,7 @@ class LocalTransactionRepository implements TransactionRepository {
     }
     if (catSyncIds.isEmpty && accSyncIds.isEmpty) return rows;
 
-    // 2. 批量查 SharedLedger* 镜像表
+    // 2. Batch query SharedLedger* mirror tables
     final catBySyncId = <String, SharedLedgerCategory>{};
     if (catSyncIds.isNotEmpty) {
       final shared = await (db.select(db.sharedLedgerCategories)
@@ -330,7 +328,7 @@ class LocalTransactionRepository implements TransactionRepository {
       }
     }
 
-    // 3. 回填到每行
+    // 3. Backfill into each row
     return rows.map((r) {
       Category? category = r.category;
       Account? account = r.account;
@@ -361,10 +359,9 @@ class LocalTransactionRepository implements TransactionRepository {
     }).toList();
   }
 
-  /// SharedLedgerCategory → synthetic Category。用 syntheticIdForSyncId 而不
-  /// 是 -1 — 否则所有共享分类都拿到同一个 id,首页点击分类详情时反查不到
-  /// 目标 syncId,详情页 0 笔交易。改成 hash 派生后跟 picker / watchCategory
-  /// 路径对齐。
+  /// SharedLedgerCategory → synthetic Category. Use syntheticIdForSyncId instead of
+  /// -1 — otherwise all shared categories get the same id, and clicking category details on the home page cannot look up
+  /// the target syncId, showing 0 transactions in details page. Changed to hash derivation to align with picker / watchCategory paths.
   Category _syntheticCategoryFromShared(SharedLedgerCategory s) {
     return Category(
       id: syntheticIdForSyncId(s.syncId),
@@ -385,7 +382,7 @@ class LocalTransactionRepository implements TransactionRepository {
     );
   }
 
-  /// SharedLedgerAccount → synthetic Account。跟 accountForTxProvider 同款映射。
+  /// SharedLedgerAccount → synthetic Account. Same mapping as accountForTxProvider.
   Account _syntheticAccountFromShared(SharedLedgerAccount s) {
     return Account(
       id: syntheticIdForSyncId(s.syncId),
@@ -404,8 +401,8 @@ class LocalTransactionRepository implements TransactionRepository {
       cardLastFour: s.cardLastFour,
       note: s.note,
       syncId: s.syncId,
-      // SharedLedgerAccounts 镜像表没有 hidden 概念(隐藏是 Owner 侧个人状态,
-      // 不随共享账本镜像同步),synthetic 账户固定按「未隐藏」处理。
+      // SharedLedgerAccounts mirror table has no hidden concept (hidden is the Owner's personal status,
+      // not synced with shared ledger mirror), synthetic accounts are fixed as "not hidden".
       hidden: false,
     );
   }
@@ -521,8 +518,8 @@ class LocalTransactionRepository implements TransactionRepository {
     String? currencyCode,
     double? nativeAmount,
   }) async {
-    // v30:子仓收「已定值」直写;带折算的兜底(查账户/汇率)在聚合
-    // LocalRepository 包装层(子仓拿不到汇率)。
+    // v30: Sub-repo receives "valued" direct write; fallbacks with conversion (lookup account/exchange rate) are in the aggregate
+    // LocalRepository wrapper layer (sub-repo cannot get exchange rates).
     return db.into(db.transactions).insert(TransactionsCompanion.insert(
           ledgerId: ledgerId,
           type: type,
@@ -549,8 +546,8 @@ class LocalTransactionRepository implements TransactionRepository {
     List<TransactionsCompanion> items, {
     bool recordChanges = true,
   }) async {
-    // 子仓库不挂 changeTracker,recordChanges 参数对它无作用 — 真正的 record
-    // 在 LocalRepository wrapper 那一层。这里保留参数只是为了接口一致。
+    // Sub-repo does not attach changeTracker, recordChanges parameter has no effect on it — the real recording
+    // is at the LocalRepository wrapper layer. Kept here only for interface consistency.
     if (items.isEmpty) return 0;
     final effectiveItems = items.map((item) {
       if (item.syncId == const d.Value.absent() || item.syncId.value == null) {
@@ -572,7 +569,7 @@ class LocalTransactionRepository implements TransactionRepository {
     bool recordChanges = true,
   }) async {
     if (transactions.isEmpty) return const [];
-    // 预填充 syncId — batch insertAll 不返回 row id,必须靠 syncId 反查。
+    // Pre-fill syncId — batch insertAll does not return row id, must rely on syncId back-lookup.
     final effective = transactions.map((tx) {
       if (tx.syncId == const d.Value.absent() || tx.syncId.value == null) {
         return tx.copyWith(syncId: d.Value(_uuid.v4()));
@@ -581,10 +578,10 @@ class LocalTransactionRepository implements TransactionRepository {
     }).toList();
 
     return db.transaction(() async {
-      // 1. 一次性 batch insert 所有 tx
+      // 1. One-time batch insert all txs
       await db.batch((b) => b.insertAll(db.transactions, effective));
 
-      // 2. SELECT 回拿 (id, syncId) 映射,按 effective 顺序对齐
+      // 2. SELECT back (id, syncId) mapping, aligned by effective order
       final syncIds = effective.map((c) => c.syncId.value!).toList();
       final inserted = await (db.select(db.transactions)
             ..where((t) => t.syncId.isIn(syncIds)))
@@ -595,8 +592,8 @@ class LocalTransactionRepository implements TransactionRepository {
       };
       final ids = syncIds.map((s) => idBySyncId[s]!).toList();
 
-      // 3. batch insert tag 关联 — 调用方需保证 tagIds 已去重,本方法不查重
-      //   (TransactionTags 表没 UNIQUE 约束,select 防重就是 N+1 来源)
+      // 3. batch insert tag relations — caller must ensure tagIds are deduplicated, this method does not check duplicates
+      //   (TransactionTags table has no UNIQUE constraint, select duplicate prevention is the source of N+1)
       if (tagIdsByIndex.isNotEmpty) {
         await db.batch((b) {
           for (final entry in tagIdsByIndex.entries) {
@@ -660,7 +657,7 @@ class LocalTransactionRepository implements TransactionRepository {
     String? currencyCode,
     double? nativeAmount,
   }) async {
-    // 处理 accountId 参数
+    // Handle accountId parameter
     final d.Value<int?> accountIdValue;
     if (accountId == null) {
       accountIdValue = const d.Value.absent();
@@ -682,14 +679,14 @@ class LocalTransactionRepository implements TransactionRepository {
         categorySyncIdOverride: d.Value(categorySyncIdOverride),
         accountSyncIdOverride: d.Value(accountSyncIdOverride),
         toAccountSyncIdOverride: d.Value(toAccountSyncIdOverride),
-        // null = 不更新(保持原值);非 null = 显式写入
+        // null = do not update (keep original value); non-null = explicit write
         excludeFromStats: excludeFromStats == null
             ? const d.Value.absent()
             : d.Value(excludeFromStats),
         excludeFromBudget: excludeFromBudget == null
             ? const d.Value.absent()
             : d.Value(excludeFromBudget),
-        // v30:null = 不更新(保持原快照);非 null = 显式写入
+        // v30: null = do not update (keep original snapshot); non-null = explicit write
         currencyCode: currencyCode == null
             ? const d.Value.absent()
             : d.Value(currencyCode),
@@ -700,13 +697,13 @@ class LocalTransactionRepository implements TransactionRepository {
     );
   }
 
-  /// 共享账本:在本地标记 tx 的创建人 / 编辑人,让 UI 能立即展示头像。
-  /// 服务端 push.py 已经会兜底注入 userId,但本地写入路径(addTransaction /
-  /// updateTransaction)不知道 currentUser 是谁,需要 UI 层在写完后调一下这个
-  /// 方法。
-  ///   - isCreate=true:同时写 createdByUserId + lastEditedByUserId(新建场景)
-  ///   - isCreate=false:只写 lastEditedByUserId(编辑场景,createdByUserId
-  ///     维持 first-write-wins)
+  /// Shared ledger: locally mark the creator / editor of a tx, allowing the UI to display avatars immediately.
+  /// Server push.py already falls back to injecting userId, but local write paths (addTransaction /
+  /// updateTransaction) do not know who the currentUser is, requiring the UI layer to call this
+  /// method after writing.
+  ///   - isCreate=true: writes both createdByUserId + lastEditedByUserId (new creation scenario)
+  ///   - isCreate=false: writes only lastEditedByUserId (editing scenario, createdByUserId
+  ///     maintains first-write-wins)
   Future<void> markTxAuthor({
     required int txId,
     required String userId,
@@ -722,29 +719,29 @@ class LocalTransactionRepository implements TransactionRepository {
 
   @override
   Future<void> deleteTransaction(int id) async {
-    // 先删除关联的标签
+    // First delete associated tags
     await (db.delete(db.transactionTags)
           ..where((tt) => tt.transactionId.equals(id)))
         .go();
 
-    // 再删除关联的附件
+    // Then delete associated attachments
     await _deleteAttachmentsForTransaction(id);
 
-    // 最后删除交易记录
+    // Finally delete the transaction record
     await (db.delete(db.transactions)..where((t) => t.id.equals(id))).go();
   }
 
-  /// 删除交易关联的所有附件（包括文件和数据库记录）
+  /// Delete all attachments associated with a transaction (including files and database records)
   Future<void> _deleteAttachmentsForTransaction(int transactionId) async {
     try {
-      // 获取该交易的所有附件
+      // Get all attachments for this transaction
       final attachments = await (db.select(db.transactionAttachments)
             ..where((a) => a.transactionId.equals(transactionId)))
           .get();
 
       if (attachments.isEmpty) return;
 
-      // 获取附件存储目录
+      // Get attachment storage directory
       final appDir = await getApplicationDocumentsDirectory();
       final attachmentDir = Directory('${appDir.path}/attachments');
       final cacheDir = await getTemporaryDirectory();
@@ -752,8 +749,8 @@ class LocalTransactionRepository implements TransactionRepository {
 
       final fileNames = attachments.map((a) => a.fileName).toSet();
 
-      // 先删数据库记录,再按引用计数删物理文件:多笔共享同一文件时,仅当没有
-      // 其他行引用该 fileName 才删物理文件,避免误删别笔还在用的图。
+      // Delete database records first, then delete physical files by reference count: when multiple entries share the same file, only when no
+      // other rows reference this fileName is the physical file deleted, avoiding accidental deletion of images still used by other entries.
       await (db.delete(db.transactionAttachments)
             ..where((a) => a.transactionId.equals(transactionId)))
           .go();
@@ -762,12 +759,12 @@ class LocalTransactionRepository implements TransactionRepository {
         final stillRef = await (db.select(db.transactionAttachments)
               ..where((a) => a.fileName.equals(fileName)))
             .getSingleOrNull();
-        if (stillRef != null) continue; // 仍有其他行引用,保留物理文件
+        if (stillRef != null) continue; // Still referenced by other rows, keep physical file
 
         final file = File('${attachmentDir.path}/$fileName');
         if (await file.exists()) {
           await file.delete();
-          logger.debug('LocalTransactionRepository', '删除附件文件: $fileName');
+          logger.debug('LocalTransactionRepository', 'Deleted attachment file: $fileName');
         }
         final thumbName =
             '${path.basenameWithoutExtension(fileName)}_thumb.jpg';
@@ -778,10 +775,10 @@ class LocalTransactionRepository implements TransactionRepository {
       }
 
       logger.info('LocalTransactionRepository',
-          '已删除交易 $transactionId 的 ${attachments.length} 个附件');
+          'Deleted ${attachments.length} attachments for transaction $transactionId');
     } catch (e, stackTrace) {
-      logger.error('LocalTransactionRepository', '删除交易附件失败', e, stackTrace);
-      // 不抛出异常，继续删除交易
+      logger.error('LocalTransactionRepository', 'Failed to delete transaction attachments', e, stackTrace);
+      // Do not throw exception, continue deleting transaction
     }
   }
 
@@ -796,7 +793,7 @@ class LocalTransactionRepository implements TransactionRepository {
     TransactionsCompanion item, {
     bool recordChanges = true,
   }) async {
-    // 子仓库不挂 changeTracker,recordChanges 仅为接口一致保留。
+    // Sub-repo does not attach changeTracker, recordChanges kept only for interface consistency.
     final effective =
         item.syncId == const d.Value.absent() || item.syncId.value == null
             ? item.copyWith(syncId: d.Value(_uuid.v4()))
@@ -945,7 +942,7 @@ class LocalTransactionRepository implements TransactionRepository {
     required NoteHistorySort sort,
     int limit = 20,
   }) async {
-    // 备注历史直接基于已保存交易聚合，避免维护会与同步数据脱节的缓存副本。
+    // Note history is directly aggregated based on saved transactions, avoiding maintaining cache copies that would fall out of sync with sync data.
     final effectiveLimit = limit.clamp(1, 100).toInt();
     final whereClauses = <String>[
       'ledger_id = ?',
@@ -954,7 +951,7 @@ class LocalTransactionRepository implements TransactionRepository {
     ];
     final variables = <d.Variable>[d.Variable.withInt(ledgerId)];
 
-    // 共享账本 Owner 分类以 syncId override 落库，优先使用它过滤。
+    // Shared ledger Owner categories are stored with syncId override, prioritize filtering using it.
     if (categorySyncId != null && categorySyncId.isNotEmpty) {
       whereClauses.add('category_sync_id_override = ?');
       variables.add(d.Variable.withString(categorySyncId));
@@ -987,7 +984,7 @@ class LocalTransactionRepository implements TransactionRepository {
         .get();
 
     return rows.map((row) {
-      // 聚合列来自 SQLite，统一转换保证 Android、iOS 与桌面端返回类型一致。
+      // Aggregate columns come from SQLite, unified conversion ensures consistent return types across Android, iOS and desktop.
       final usageCount = row.data['usage_count'];
       final count = usageCount is BigInt
           ? usageCount.toInt()
@@ -1084,8 +1081,8 @@ class LocalTransactionRepository implements TransactionRepository {
     String? note,
     bool writeNote = false,
   }) async {
-    // accountId / toAccountId 接受 null(absent / 不更新)、int(直接写)、
-    // `d.Value<int?>`(显式 null 清空)三种语义,跟 updateTransaction 对齐。
+    // accountId / toAccountId accept three semantics: null (absent / do not update), int (direct write),
+    // `d.Value<int?>` (explicit null clearing), aligned with updateTransaction.
     final d.Value<int?> accountIdValue;
     if (accountId == null) {
       accountIdValue = const d.Value.absent();
@@ -1112,9 +1109,9 @@ class LocalTransactionRepository implements TransactionRepository {
         note: writeNote ? d.Value(note) : const d.Value.absent(),
         accountId: accountIdValue,
         toAccountId: toAccountIdValue,
-        // override 写入只在调用方明确要求时才动(否则保留 Drift 老值),
-        // 区别于 dart null 默认行为(=absent)。共享账本 Editor 场景:
-        // synthetic 账户 → accountId=null + 这里写 syncIdOverride。
+        // override writes only move when explicitly requested by caller (otherwise keep Drift old value),
+        // distinct from dart null default behavior (=absent). Shared ledger Editor scenario:
+        // synthetic account → accountId=null + write syncIdOverride here.
         accountSyncIdOverride: writeAccountSyncIdOverride
             ? d.Value(accountSyncIdOverride)
             : const d.Value.absent(),
@@ -1151,9 +1148,9 @@ class LocalTransactionRepository implements TransactionRepository {
 
   @override
   Future<DateTime?> getEarliestTransactionDate() async {
-    // 排除以成员身份加入的共享账本(is_shared=1 且 my_role!='owner')——与资产统计 /
-    // getAccountDailyBalances 同口径(#333),否则趋势「全部」起点会被别人账本的
-    // 早期流水拉前。自己 Own 的共享账本不排除。
+    // Exclude shared ledgers joined as members (is_shared=1 and my_role!='owner') — same caliber as asset stats /
+    // getAccountDailyBalances (#333), otherwise the starting point of trend "All" will be pulled forward by
+    // early transactions of other people's ledgers. Shared ledgers owned by oneself are not excluded.
     final sharedRows = await (db.selectOnly(db.ledgers)
           ..addColumns([db.ledgers.id])
           ..where(db.ledgers.isShared.equals(true) &
@@ -1171,7 +1168,7 @@ class LocalTransactionRepository implements TransactionRepository {
     return row?.happenedAt;
   }
 
-  // ==================== 日历功能相关 ====================
+  // ==================== Calendar functionality ====================
 
   @override
   Future<Map<String, (double, double)>> getDailyTotalsByMonth({
@@ -1181,8 +1178,8 @@ class LocalTransactionRepository implements TransactionRepository {
     final startDate = DateTime(month.year, month.month, 1);
     final endDate = DateTime(month.year, month.month + 1, 0, 23, 59, 59);
 
-    // SQL 聚合查询
-    // Drift 存储 DateTime 为 Unix timestamp（秒），直接使用 strftime
+    // SQL aggregation query
+    // Drift stores DateTime as Unix timestamp (seconds), directly use strftime
     final query = '''
       SELECT
         strftime('%Y-%m-%d', happened_at, 'unixepoch', 'localtime') as date,
@@ -1208,7 +1205,7 @@ class LocalTransactionRepository implements TransactionRepository {
     final map = <String, (double, double)>{};
     for (final row in results) {
       final date = row.read<String?>('date');
-      if (date == null) continue; // 跳过null日期
+      if (date == null) continue; // Skip null date
       final income = row.read<double>('income');
       final expense = row.read<double>('expense');
       map[date] = (income, expense);
@@ -1233,7 +1230,7 @@ class LocalTransactionRepository implements TransactionRepository {
     final startOfDay = DateTime(date.year, date.month, date.day);
     final endOfDay = DateTime(date.year, date.month, date.day, 23, 59, 59);
 
-    // 查询当天的所有交易
+    // Query all transactions for the day
     final transactions = await (db.select(db.transactions)
           ..where((t) =>
               t.ledgerId.equals(ledgerId) &
@@ -1250,7 +1247,7 @@ class LocalTransactionRepository implements TransactionRepository {
 
     final txIds = transactions.map((t) => t.id).toList();
 
-    // 批量查询分类
+    // Batch query categories
     final categoriesMap = <int, Category>{};
     for (final tx in transactions) {
       if (tx.categoryId != null) {
@@ -1263,7 +1260,7 @@ class LocalTransactionRepository implements TransactionRepository {
       }
     }
 
-    // 批量查询标签
+    // Batch query tags
     final tagsMap = <int, List<Tag>>{};
     final tagRelations = await (db.select(db.transactionTags)
           ..where((tt) => tt.transactionId.isIn(txIds)))
@@ -1284,7 +1281,7 @@ class LocalTransactionRepository implements TransactionRepository {
       }
     }
 
-    // 批量查询附件
+    // Batch query attachments
     final attachmentsMap = <int, List<TransactionAttachment>>{};
     final attachments = await (db.select(db.transactionAttachments)
           ..where((a) => a.transactionId.isIn(txIds)))
@@ -1295,7 +1292,7 @@ class LocalTransactionRepository implements TransactionRepository {
           .add(attachment);
     }
 
-    // 批量查询账户
+    // Batch query accounts
     final accountIds = transactions
         .where((t) => t.accountId != null)
         .map((t) => t.accountId!)
@@ -1310,7 +1307,7 @@ class LocalTransactionRepository implements TransactionRepository {
       }
     }
 
-    // 组装结果
+    // Assemble results
     final raw = transactions.map((tx) {
       return (
         t: tx,
@@ -1323,17 +1320,16 @@ class LocalTransactionRepository implements TransactionRepository {
     return _hydrateSharedOverridesFull(raw);
   }
 
-  /// §7 共享账本统一 hydration:
-  /// - tx.categoryId 为空 + categorySyncIdOverride 非空 → 查 SharedLedgerCategories
-  ///   构造 synthetic Category(同 _hydrateSharedCategoryOverrides)
-  /// - tx.accountId 为空 + accountSyncIdOverride 非空 → 查 SharedLedgerAccounts
-  ///   构造 synthetic Account
-  /// - tx.tagSyncIdsOverride 不为空 → 查 TransactionTagOverrides → SharedLedgerTags
-  ///   union 到 tags 列表(synthetic id<0)
+  /// §7 Shared ledger unified hydration:
+  /// - tx.categoryId is null + categorySyncIdOverride is not null → query SharedLedgerCategories
+  ///   construct synthetic Category (same as _hydrateSharedCategoryOverrides)
+  /// - tx.accountId is null + accountSyncIdOverride is not null → query SharedLedgerAccounts
+  ///   construct synthetic Account
+  /// - tx.tagSyncIdsOverride is not null → query TransactionTagOverrides → SharedLedgerTags
+  ///   union to tags list (synthetic id<0)
   ///
-  /// 日历页 / 详情页等任何返回 tx + category + tags + account 完整 tuple 的查询
-  /// 都用这个 helper 兜底,跟 transaction_list 走 _hydrateSharedCategoryOverrides
-  /// 一致。
+  /// Calendar page / details page and any other query returning a complete tuple of tx + category + tags + account
+  /// use this helper as fallback, consistent with transaction_list going through _hydrateSharedCategoryOverrides.
   Future<
       List<
           ({
@@ -1355,7 +1351,7 @@ class LocalTransactionRepository implements TransactionRepository {
   ) async {
     if (rows.isEmpty) return rows;
 
-    // 收集需要 hydrate 的 syncId / tx.syncId
+    // Collect syncId / tx.syncId that need hydration
     final catSyncIds = <String>{};
     final accSyncIds = <String>{};
     final txSyncIds = <String>{};
@@ -1373,7 +1369,7 @@ class LocalTransactionRepository implements TransactionRepository {
       }
     }
 
-    // 批量查共享分类
+    // Batch query shared categories
     final sharedCatBySyncId = <String, SharedLedgerCategory>{};
     if (catSyncIds.isNotEmpty) {
       final list = await (db.select(db.sharedLedgerCategories)
@@ -1384,7 +1380,7 @@ class LocalTransactionRepository implements TransactionRepository {
       }
     }
 
-    // 批量查共享账户
+    // Batch query shared accounts
     final sharedAccBySyncId = <String, SharedLedgerAccount>{};
     if (accSyncIds.isNotEmpty) {
       final list = await (db.select(db.sharedLedgerAccounts)
@@ -1395,7 +1391,7 @@ class LocalTransactionRepository implements TransactionRepository {
       }
     }
 
-    // 批量查 tag overrides + shared tags
+    // Batch query tag overrides + shared tags
     final tagOverridesByTxSyncId = <String, List<String>>{};
     final sharedTagBySyncId = <String, SharedLedgerTag>{};
     if (txSyncIds.isNotEmpty) {
@@ -1472,8 +1468,8 @@ class LocalTransactionRepository implements TransactionRepository {
               createdAt: DateTime.now(),
               updatedAt: DateTime.now(),
               syncId: s.syncId,
-              // SharedLedgerAccounts 镜像表没有 hidden 概念(隐藏是 Owner 侧
-              // 个人状态,不随共享账本镜像同步),synthetic 账户固定按「未隐藏」处理。
+              // SharedLedgerAccounts mirror table has no hidden concept (hidden is the Owner's
+              // personal status, not synced with shared ledger mirror), synthetic accounts are fixed as "not hidden".
               hidden: false,
             );
           }
@@ -1523,7 +1519,7 @@ class LocalTransactionRepository implements TransactionRepository {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
-    // 查询时间范围内的所有交易
+    // Query all transactions within the time range
     final transactions = await (db.select(db.transactions)
           ..where((t) =>
               t.ledgerId.equals(ledgerId) &
@@ -1536,7 +1532,7 @@ class LocalTransactionRepository implements TransactionRepository {
           ]))
         .get();
 
-    // 批量获取所有相关的 category, tags, attachments, account
+    // Batch get all related category, tags, attachments, account
     final result = <({
       Transaction t,
       Category? category,
@@ -1546,7 +1542,7 @@ class LocalTransactionRepository implements TransactionRepository {
     })>[];
 
     for (final transaction in transactions) {
-      // 获取分类
+      // Get categories
       Category? category;
       if (transaction.categoryId != null) {
         category = await (db.select(db.categories)
@@ -1554,7 +1550,7 @@ class LocalTransactionRepository implements TransactionRepository {
             .getSingleOrNull();
       }
 
-      // 获取标签
+      // Get tags
       final tagRelations = await (db.select(db.transactionTags)
             ..where((tt) => tt.transactionId.equals(transaction.id)))
           .get();
@@ -1567,12 +1563,12 @@ class LocalTransactionRepository implements TransactionRepository {
         if (tag != null) tags.add(tag);
       }
 
-      // 获取附件
+      // Get attachments
       final attachments = await (db.select(db.transactionAttachments)
             ..where((a) => a.transactionId.equals(transaction.id)))
           .get();
 
-      // 获取账户
+      // Get accounts
       Account? account;
       if (transaction.accountId != null) {
         account = await (db.select(db.accounts)
@@ -1625,7 +1621,7 @@ class LocalTransactionRepository implements TransactionRepository {
         .toList();
   }
 
-  // ==================== syncId 相关 ====================
+  // ==================== syncId related ====================
 
   @override
   Future<Transaction?> getTransactionBySyncId(String syncId) async {
@@ -1659,7 +1655,7 @@ class LocalTransactionRepository implements TransactionRepository {
 
   @override
   Future<void> deleteTransactionBySyncId(String syncId) async {
-    // 先查找交易ID，以便删除关联数据
+    // First find transaction ID in order to delete related data
     final tx = await getTransactionBySyncId(syncId);
     if (tx != null) {
       await deleteTransaction(tx.id);
@@ -1690,7 +1686,7 @@ class LocalTransactionRepository implements TransactionRepository {
           );
         }
       });
-      // 反查 (syncId, txId) 映射,caller 用它批量更新 tag 关联
+      // Back-lookup (syncId, txId) mapping, caller uses it to batch update tag associations
       final syncIds = updates.map((u) => u.syncId).toList();
       final rows = await (db.select(db.transactions)
             ..where((t) => t.syncId.isIn(syncIds)))
@@ -1707,23 +1703,23 @@ class LocalTransactionRepository implements TransactionRepository {
     List<String> syncIds, {
     bool recordChanges = true,
   }) async {
-    // recordChanges 由 LocalRepository wrapper 处理(子仓库无 changeTracker)。
+    // recordChanges handled by LocalRepository wrapper (sub-repo has no changeTracker).
     if (syncIds.isEmpty) return 0;
     return db.transaction(() async {
-      // 先 SELECT 拿到 tx id 列表(用来删 transactionTags / attachments 关联)
+      // First SELECT to get tx id list (used to delete transactionTags / attachments associations)
       final rows = await (db.select(db.transactions)
             ..where((t) => t.syncId.isIn(syncIds)))
           .get();
       final txIds = rows.map((r) => r.id).toList();
       if (txIds.isEmpty) return 0;
-      // 删关联数据(级联)
+      // Delete related data (cascade)
       await (db.delete(db.transactionTags)
             ..where((t) => t.transactionId.isIn(txIds)))
           .go();
       await (db.delete(db.transactionAttachments)
             ..where((t) => t.transactionId.isIn(txIds)))
           .go();
-      // 主表 DELETE WHERE IN — 一次 SQL 删 N 条
+      // Main table DELETE WHERE IN — delete N rows in one SQL
       final deleted = await (db.delete(db.transactions)
             ..where((t) => t.id.isIn(txIds)))
           .go();

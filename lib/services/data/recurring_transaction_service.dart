@@ -3,12 +3,12 @@ import '../../data/repositories/base_repository.dart';
 import '../../data/repositories/local/local_repository.dart';
 import '../system/logger_service.dart';
 
-/// 重复交易频率枚举
+/// Recurring transaction frequency enum
 enum RecurringFrequency {
-  daily('daily'), // 每天
-  weekly('weekly'), // 每周
-  monthly('monthly'), // 每月
-  yearly('yearly'); // 每年
+  daily('daily'), // Daily
+  weekly('weekly'), // Weekly
+  monthly('monthly'), // Monthly
+  yearly('yearly'); // Yearly
 
   final String value;
   const RecurringFrequency(this.value);
@@ -21,7 +21,7 @@ enum RecurringFrequency {
   }
 }
 
-/// 纯排期输入参数（同时供数据库实体与编辑页未保存草稿复用）
+/// Pure scheduling input parameters (shared by database entities and unedited draft versions on the edit page)
 class RecurringScheduleSpec {
   const RecurringScheduleSpec({
     required this.frequency,
@@ -79,7 +79,7 @@ class RecurringScheduleSpec {
   }
 }
 
-/// 单期预计记账推演结果
+/// Single occurrence expected accounting preview result
 class RecurringOccurrencePreview {
   const RecurringOccurrencePreview({
     required this.date,
@@ -106,10 +106,10 @@ class _OccurrenceStep {
   final bool adjusted;
 }
 
-/// 重复交易服务
+/// Recurring transaction service
 ///
-/// 注意：此服务负责生成待处理的周期交易记录及排期推演，
-/// 基础 CRUD 操作请使用 RecurringTransactionRepository。
+/// Note: This service is responsible for generating pending periodic transaction records and scheduling inference.
+/// For basic CRUD operations, please use RecurringTransactionRepository.
 class RecurringTransactionService {
   static const _tag = 'Recurring';
 
@@ -120,22 +120,22 @@ class RecurringTransactionService {
 
   RecurringTransactionService(this.repository);
 
-  /// 剥离时分秒，统一归一化到本地自然日零点
+  /// Strip hours, minutes, and seconds, normalizing uniformly to local natural day midnight
   static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  /// 跨夏令时安全的自然日差值（target - base）
+  /// Daylight saving time safe natural day difference (target - base)
   static int calendarDaysBetween(DateTime target, DateTime base) {
     final a = DateTime.utc(target.year, target.month, target.day);
     final b = DateTime.utc(base.year, base.month, base.day);
     return a.difference(b).inDays;
   }
 
-  /// 静态方法：生成待处理的重复交易（带进程内 SingleFlight 互斥防重入）
+  /// Static method: Generate pending recurring transactions (with in-process SingleFlight mutex to prevent re-entrancy)
   ///
-  /// [rescanIfBusy] 为 true 时，若当前已有扫描在途，会在本轮结束后自动补扫一次，
-  /// 确保刚保存/启用的新规则不会被在途旧快照漏掉。
+  /// [rescanIfBusy] When true, if a scan is already in-flight, an automatic rescan will be performed after the current round ends,
+  /// ensuring that newly saved/enabled rules are not missed by the in-flight old snapshot.
   ///
-  /// 返回：本次生成了交易的账本 ID 集合（用于触发同步和统计刷新）
+  /// Returns: The set of ledger IDs for which transactions were generated in this run (used to trigger sync and stats refresh)
   static Future<Set<int>> generatePendingTransactionsStatic({
     required dynamic repository,
     bool verbose = false,
@@ -143,7 +143,7 @@ class RecurringTransactionService {
   }) {
     if (_inFlightScan != null) {
       if (rescanIfBusy) _pendingRescan = true;
-      logger.info(_tag, '已有周期扫描任务在途，复用当前单飞任务 (rescan=$rescanIfBusy)');
+      logger.info(_tag, 'Periodic scan task already in-flight, reusing current single-flight task (rescan=$rescanIfBusy)');
       return _inFlightScan!;
     }
 
@@ -153,21 +153,21 @@ class RecurringTransactionService {
         do {
           _pendingRescan = false;
           logger.info(_tag,
-              '开始生成待处理的重复交易 (Repository=${repository.runtimeType}, verbose=$verbose)');
+              'Starting generation of pending recurring transactions (Repository=${repository.runtimeType}, verbose=$verbose)');
           final service = RecurringTransactionService(repository);
           final generated = await service.generatePendingTransactions();
           if (generated.isNotEmpty) {
             final ids = generated.map((t) => t.ledgerId).toSet();
             affectedLedgers.addAll(ids);
             logger.info(
-                _tag, '本轮共生成 ${generated.length} 条重复交易，涉及账本 $ids');
+                _tag, 'Generated ${generated.length} recurring transactions in this round, involving ledgers $ids');
           } else {
-            logger.info(_tag, '本轮没有需要生成的重复交易');
+            logger.info(_tag, 'No recurring transactions need to be generated in this round');
           }
         } while (_pendingRescan);
         return affectedLedgers;
       } catch (e, stackTrace) {
-        logger.error(_tag, '生成重复交易失败', e, stackTrace);
+        logger.error(_tag, 'Failed to generate recurring transactions', e, stackTrace);
         return affectedLedgers;
       } finally {
         _inFlightScan = null;
@@ -229,8 +229,8 @@ class RecurringTransactionService {
           return cand;
         case RecurringFrequency.yearly:
           final targetMonth = (spec.monthOfYear ?? anchor.month).clamp(1, 12);
-          // 兼容修复：历史编辑器切到 yearly 时可能残留创建当日 dayOfMonth 且 monthOfYear 为 null，
-          // 仅当 monthOfYear 与 dayOfMonth 均显式存在时才取 dayOfMonth，否则严格锚定 startDate。
+          // Compatibility fix: When switching history editor to yearly, it may leave dayOfMonth of the creation date with monthOfYear as null.
+          // Take dayOfMonth only when both monthOfYear and dayOfMonth are explicitly present, otherwise strictly anchor to startDate.
           final nominalDay =
               (spec.monthOfYear != null && spec.dayOfMonth != null
                       ? spec.dayOfMonth!
@@ -300,10 +300,10 @@ class RecurringTransactionService {
       if (cur.date.isAfter(today)) return null;
       if (endDay != null && cur.date.isAfter(endDay)) return null;
 
-      // 从未生成过的规则（firstGen）：
-      // 定位 <= min(today, endDay) 的最近一期：
-      // 1) 正常当月新建（如 11/1 建每月 15 日，11/16 打开）→ 命中 11/15，不再跨日漏单（#584）；
-      // 2) 远古历史开始日（如 30 天前建每天）→ 直接快进到最近到期日（今天），只生成 1 笔不刷历史脏数据（#135）。
+      // Rules never generated before (firstGen):
+      // Locate the nearest period <= min(today, endDay):
+      // 1) Normal current month creation (e.g., created on 11/1 for the 15th of each month, opened on 11/16) -> hits 11/15, avoiding cross-day missed orders (#584);
+      // 2) Ancient history start date (e.g., created daily 30 days ago) -> fast-forward directly to the nearest due date (today), generating only 1 entry without flushing historical dirty data (#135).
       final upperBound =
           (endDay != null && endDay.isBefore(today)) ? endDay : today;
       if (spec.frequency == RecurringFrequency.daily ||
@@ -340,7 +340,7 @@ class RecurringTransactionService {
     return nxt;
   }
 
-  /// 纯函数推演接下来 [count] 次启动记账时间（与真实生成完全同源）
+  /// Pure function deduction of the next [count] accounting start times (completely homologous with actual generation)
   static List<RecurringOccurrencePreview> previewUpcomingOccurrences(
     RecurringScheduleSpec spec, {
     int count = 3,
@@ -363,11 +363,11 @@ class RecurringTransactionService {
       firstStep = due;
     } else {
       firstStep = _stepOccurrence(spec, cursor: effectiveLast);
-      // 若 effectiveLast 为空但 startDate 远早于今天且因 endDate 已截止，上面会在 endDay 拦截
+      // If effectiveLast is empty but startDate is much earlier than today and has ended due to endDate, the above will intercept at endDay
       if (endDay != null && firstStep.date.isAfter(endDay)) {
         return const [];
       }
-      // 防御：若因异常边界仍在 today 之前，推进到首个 > today 的未来期次
+      // Defense: If still before today due to exceptional boundaries, advance to the first future period > today
       var guard = 0;
       while (!firstStep.date.isAfter(today) && guard++ < 5000) {
         firstStep = _stepOccurrence(spec, cursor: firstStep.date);
@@ -399,33 +399,33 @@ class RecurringTransactionService {
     return out;
   }
 
-  /// 计算下一次应该立即生成交易的自然日。返回 null 表示当前时刻无需生成。
+  /// Calculates the natural day when a transaction should be generated immediately next. Returns null if no generation is needed at the current moment.
   ///
-  /// [now] 仅用于测试注入当前时间；正常调用走 `DateTime.now()`。
+  /// [now] Used only for testing to inject current time; normal calls go through `DateTime.now()`.
   DateTime? calculateNextDate(RecurringTransaction recurring, {DateTime? now}) {
     final today = dateOnly(now ?? DateTime.now());
     final spec = RecurringScheduleSpec.fromModel(recurring);
     final due = _calculateNextDueStep(spec, today: today);
     if (due == null) {
       logger.info(_tag,
-          'calc id=${recurring.id} freq=${recurring.frequency} interval=${recurring.interval} start=${recurring.startDate} end=${recurring.endDate} lastGen=${recurring.lastGeneratedDate} → 当前无到期项(today=$today)');
+          'calc id=${recurring.id} freq=${recurring.frequency} interval=${recurring.interval} start=${recurring.startDate} end=${recurring.endDate} lastGen=${recurring.lastGeneratedDate} → No due item currently (today=$today)');
       return null;
     }
     logger.info(_tag,
-        'calc id=${recurring.id} freq=${recurring.frequency} interval=${recurring.interval} lastGen=${recurring.lastGeneratedDate} → 到期生成 next=${due.date}');
+        'calc id=${recurring.id} freq=${recurring.frequency} interval=${recurring.interval} lastGen=${recurring.lastGeneratedDate} → Due generate next=${due.date}');
     return due.date;
   }
 
-  /// 生成所有待处理的到期交易记录（单规则异常隔离 + 单期事务原子落库）
+  /// Generate all pending due transaction records (single rule exception isolation + single period transaction atomic database storage)
   Future<List<Transaction>> generatePendingTransactions({DateTime? now}) async {
     final nowTs = now ?? DateTime.now();
     final source = repository;
     if (source is LocalRepository && await source.cloudExecutesRecurring()) return [];
-    logger.info(_tag, '开始扫描周期交易 (now=$nowTs)');
+    logger.info(_tag, 'Starting periodic transaction scan (now=$nowTs)');
 
     final ledgers = await repository.getAllLedgers();
     final ledgerIds = <int>{for (final l in ledgers) l.id as int};
-    logger.info(_tag, '获取到 ${ledgers.length} 个有效账本');
+    logger.info(_tag, 'Retrieved ${ledgers.length} valid ledgers');
 
     final allRecurring =
         (await repository.getAllRecurringTransactions()) as List<RecurringTransaction>;
@@ -435,15 +435,15 @@ class RecurringTransactionService {
       if (!recurring.enabled) continue;
       if (!ledgerIds.contains(recurring.ledgerId)) {
         logger.warning(_tag,
-            '周期交易 id=${recurring.id} 跳过:所属账本 ledgerId=${recurring.ledgerId} 不存在');
+            'Periodic transaction id=${recurring.id} skipped: associated ledger ledgerId=${recurring.ledgerId} does not exist');
         continue;
       }
 
       try {
         logger.info(_tag,
-            '处理周期交易 id=${recurring.id} ledger=${recurring.ledgerId} freq=${recurring.frequency} interval=${recurring.interval} start=${recurring.startDate} end=${recurring.endDate} lastGen=${recurring.lastGeneratedDate}');
+            'Processing periodic transaction id=${recurring.id} ledger=${recurring.ledgerId} freq=${recurring.frequency} interval=${recurring.interval} start=${recurring.startDate} end=${recurring.endDate} lastGen=${recurring.lastGeneratedDate}');
 
-        // 关联账户校验：隐藏账户（#240 E2）或已删除的关联账户均跳过且不推进游标
+        // Associated account check: hidden accounts (#240 E2) or deleted associated accounts are both skipped without advancing the cursor
         final fromAccount = recurring.accountId != null
             ? await repository.getAccount(recurring.accountId)
             : null;
@@ -452,13 +452,13 @@ class RecurringTransactionService {
             : null;
         if ((fromAccount?.hidden ?? false) || (toAccount?.hidden ?? false)) {
           logger.info(_tag,
-              '周期交易 id=${recurring.id} 跳过:关联账户已隐藏(accountId=${recurring.accountId}, toAccountId=${recurring.toAccountId})');
+              'Periodic transaction id=${recurring.id} skipped: associated account is hidden (accountId=${recurring.accountId}, toAccountId=${recurring.toAccountId})');
           continue;
         }
         if ((recurring.accountId != null && fromAccount == null) ||
             (recurring.toAccountId != null && toAccount == null)) {
           logger.warning(_tag,
-              '周期交易 id=${recurring.id} 跳过:关联账户不存在(accountId=${recurring.accountId}, toAccountId=${recurring.toAccountId})');
+              'Periodic transaction id=${recurring.id} skipped: associated account does not exist (accountId=${recurring.accountId}, toAccountId=${recurring.toAccountId})');
           continue;
         }
 
@@ -467,14 +467,14 @@ class RecurringTransactionService {
         while (true) {
           if (++loopGuard > 1000) {
             logger.warning(
-                _tag, '周期交易 id=${recurring.id} 单次生成超过 1000 笔，中止防死循环');
+                _tag, 'Periodic transaction id=${recurring.id} generated more than 1000 items in a single run, aborting to prevent infinite loop');
             break;
           }
           final nextDate = calculateNextDate(currentRecurring, now: nowTs);
           if (nextDate == null) break;
 
           logger.info(_tag,
-              '周期交易 id=${currentRecurring.id} 生成到期账单: happenedAt=$nextDate amount=${currentRecurring.amount} type=${currentRecurring.type}');
+              'Periodic transaction id=${currentRecurring.id} generated due bill: happenedAt=$nextDate amount=${currentRecurring.amount} type=${currentRecurring.type}');
 
           Transaction? created;
           if (repository is BaseRepository) {
@@ -484,7 +484,7 @@ class RecurringTransactionService {
               scheduledDate: nextDate,
             );
             if (created == null) {
-              // 事务内重检未通过（已被并发处理、禁用或账户状态变化）→ 安全退出当前规则循环
+              // Recheck within transaction failed (concurrently processed, disabled, or account state changed) -> safely exit current rule loop
               break;
             }
           } else {
@@ -523,16 +523,16 @@ class RecurringTransactionService {
           currentRecurring = matched.first;
         }
       } catch (e, stackTrace) {
-        // 单规则隔离：一条规则异常绝不牵连同账本其它规则或其它账本（#584）
+        // Single rule isolation: an exception in one rule never affects other rules in the same ledger or other ledgers (#584)
         logger.error(
-            _tag, '处理周期交易 id=${recurring.id} 异常，已隔离跳过', e, stackTrace);
+            _tag, 'Exception processing periodic transaction id=${recurring.id}, isolated and skipped', e, stackTrace);
       }
     }
 
     return generatedTransactions;
   }
 
-  /// 获取重复交易的描述文字
+  /// Gets the description text for recurring transactions
   String getFrequencyDescription(
     RecurringTransaction recurring,
     String Function(RecurringFrequency, int) translator,
@@ -541,7 +541,7 @@ class RecurringTransactionService {
     return translator(frequency, recurring.interval);
   }
 
-  /// 获取下一次生成时间的描述
+  /// Gets the description of the next generation time
   String? getNextGenerationDescription(
     RecurringTransaction recurring,
     String Function(DateTime) formatter,

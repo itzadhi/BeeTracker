@@ -5,8 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/github/github_token_store.dart';
 import '../services/system/logger_service.dart';
 
-/// GitHub Star 数量 Provider
-/// 缓存1小时，避免频繁请求API
+/// GitHub Star count Provider
+/// Cache for 1 hour to avoid frequent API requests
 const githubStarFallbackCount = 2500;
 
 final githubStarCountProvider = FutureProvider<int>((ref) async {
@@ -16,7 +16,7 @@ final githubStarCountProvider = FutureProvider<int>((ref) async {
 
   final prefs = await SharedPreferences.getInstance();
 
-  // 检查缓存
+  // Check cache
   final cachedCount = prefs.getInt(cacheKey);
   final cachedTime = prefs.getInt(cacheTimeKey);
 
@@ -27,7 +27,7 @@ final githubStarCountProvider = FutureProvider<int>((ref) async {
     }
   }
 
-  // 从GitHub API获取（优先携带本机已配置的 GitHub Token 解除 60/h 限流）
+  // Fetch from GitHub API (prioritize carrying locally configured GitHub Token to lift 60/h rate limit)
   try {
     final markedInvalid = await GitHubTokenStore.isTokenMarkedInvalid();
     final token = markedInvalid ? null : await GitHubTokenStore.getToken();
@@ -47,16 +47,16 @@ final githubStarCountProvider = FutureProvider<int>((ref) async {
       final data = jsonDecode(response.body);
       final starCount = data['stargazers_count'] as int? ?? 0;
 
-      // 缓存结果
+      // Cache result
       await prefs.setInt(cacheKey, starCount);
       await prefs.setInt(cacheTimeKey, DateTime.now().millisecondsSinceEpoch);
 
       return starCount;
     }
   } catch (e) {
-    logger.warning('GitHubStar', '获取Star数量失败: $e');
+    logger.warning('GitHubStar', 'Failed to get Star count: $e');
   }
 
-  // 返回缓存值或默认值（网络不可用时保持可信的项目展示）。
+  // Return cached value or default value (keep credible project display when network is unavailable).
   return cachedCount ?? githubStarFallbackCount;
 });

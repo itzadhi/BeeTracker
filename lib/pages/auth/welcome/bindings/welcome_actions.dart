@@ -26,7 +26,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
   String? get _configFileName;
   set _configFileName(String? value);
 
-  /// 打开GitHub链接
+  /// Open GitHub link
   Future<void> _launchGitHub(BuildContext context) async {
     final url = Uri.parse('https://github.com/itzadhi/BeeTracker');
     try {
@@ -118,7 +118,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
     }
   }
 
-  /// 导入配置文件（老用户）
+  /// Import configuration file (existing user)
   Future<void> _importConfig(BuildContext context) async {
     if (_completed || _isImporting) return;
     final l10n = AppLocalizations.of(context);
@@ -131,16 +131,16 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
       final filePath = _configFilePath;
       if (filePath == null) return;
 
-      // 读取文件内容
+      // Read file contents
       final file = File(filePath);
       final yamlContent = await file.readAsString();
 
       logger.info('welcome', 'Starting config file import');
 
-      // 不再调 ensureSeed:删了"配置无账本时自动创建默认账本"后 db 变量没用了。
+      // No longer call ensureSeed: after removing "automatically create default ledger when config has no ledger", db variable is unused.
       final repo = ref.read(repositoryProvider);
 
-      // 导入配置
+      // Import configuration
       await ConfigExportService.importFromYaml(
         yamlContent,
         repository: repo,
@@ -148,16 +148,16 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
 
       logger.info('welcome', 'Config file imported successfully');
 
-      // 不再自动创建默认账本 — 即使配置不含账本也尊重用户意图(可能就是想从
-      // 空状态开始)。没账本时进入应用,LedgersPage 空态会引导新建。
+      // No longer automatically create default ledger — even if config contains no ledger, respect user intent (might want to start
+      // from a blank state). Entering app without a ledger, LedgersPage empty state will guide creation.
       final ledgers = await repo.getAllLedgers();
       logger.info('welcome', 'Config contains ${ledgers.length} ledgers');
 
-      // 标记欢迎页面已完成
+      // Mark welcome page as completed
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('welcome_shown', true);
 
-      // 刷新所有配置相关的 providers，使导入的配置立即生效
+      // Invalidate all configuration-related providers so imported configuration takes effect immediately
       ref.invalidate(primaryColorInitProvider);
       ref.invalidate(themeModeInitProvider);
       ref.invalidate(compactAmountInitProvider);
@@ -170,7 +170,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
 
       if (context.mounted) {
         showBeeToast(context, l10n.welcomeImportSuccess, tone: BeeTone.success);
-        // 切换到老用户流程（附件导入页面）
+        // Switch to existing user flow (attachment import page)
         setState(() {
           _isExistingUserFlow = true;
         });
@@ -190,14 +190,14 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
     }
   }
 
-  /// 完成老用户流程
+  /// Complete existing user flow
   void _finishExistingUserFlow() {
     if (_completed) return;
     setState(() => _completed = true);
     ref.read(shouldShowWelcomeProvider.notifier).state = false;
   }
 
-  /// 导入附件
+  /// Import attachments
   Future<void> _importAttachments(BuildContext context) async {
     if (_completed || _isImportingAttachment) return;
     final l10n = AppLocalizations.of(context);
@@ -208,12 +208,12 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
 
       if (!context.mounted) return;
 
-      // 显示加载状态
+      // Show loading state
       setState(() {
         _isImportingAttachment = true;
       });
 
-      // 执行导入
+      // Execute import
       final importService = ref.read(attachmentExportImportServiceProvider);
       final importResult = await importService.importAttachments(
         archivePath: filePath,
@@ -226,7 +226,7 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
         showBeeToast(
             context, l10n.welcomeImportAttachmentSuccess(importResult.imported),
             tone: BeeTone.success);
-        // 导入成功，完成流程
+        // Import successful, complete flow
         _finishExistingUserFlow();
       } else {
         showBeeToast(context,

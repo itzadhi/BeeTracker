@@ -274,9 +274,8 @@ extension SyncEngineAttachmentsExt on SyncEngine {
     return result;
   }
 
-  /// 清理给定分类(含直接子分类)的本地自定义图标文件。
-  /// 跟 LocalCategoryRepository 的 _deleteLocalIconFiles 对齐。删 categories
-  /// 行之前调。best-effort。
+  /// Clean up local custom icon files for the given category (including direct subcategories).
+  /// Aligned with _deleteLocalIconFiles of LocalCategoryRepository. Called before deleting categories rows. Best-effort.
   Future<void> _cleanupCategoryIconFilesOnDisk(List<int> categoryIds) async {
     if (categoryIds.isEmpty) return;
     try {

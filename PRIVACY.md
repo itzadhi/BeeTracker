@@ -155,75 +155,75 @@ Since we don't collect any data, there's actually nothing to consent to - your p
 
 ---
 
-## Privacy Policy (简体中文)
+## Privacy Policy (Simplified Chinese)
 
-**蜜蜂记账隐私政策**
+**BeeCount Privacy Policy**
 
-**最后更新时间**: 2026-06-25
+**Last Updated**: 2026-06-25
 
-### 简要说明
+### Brief Summary
 
-- **蜜蜂记账自身不收集你的数据,也不运营任何服务器**
-- **我们不使用任何分析或追踪服务**
-- **默认情况下,数据只保存在你的设备,不会外发**
-- **仅当你主动开启并配置 AI 功能时,相关数据才会发送给你选择的第三方 AI 服务商**
+- **BeeCount itself does not collect your data or operate any servers**
+- **We do not use any analytics or tracking services**
+- **By default, data is stored only on your device and is not transmitted externally**
+- **Only when you actively enable and configure AI features will relevant data be sent to the third-party AI provider of your choice**
 
-### 1. 信息收集
+### 1. Information Collection
 
-**我们收集零用户数据。**
+**We collect zero user data.**
 
-蜜蜂记账采用隐私优先原则设计：
-- 无需用户注册（云同步功能可选）
-- 无服务器端数据收集
-- 无分析或崩溃报告服务
-- 无广告SDK
-- 无第三方追踪
+BeeCount is designed with a privacy-first principle:
+- No user registration required (cloud sync feature is optional)
+- No server-side data collection
+- No analytics or crash reporting services
+- No advertising SDKs
+- No third-party tracking
 
-### 2. 数据存储
+### 2. Data Storage
 
-**本地存储**
-- 所有记账记录存储在您设备上的本地SQLite数据库中
-- 除非您明确配置云同步，否则数据保留在您的设备上
-- 我们无法访问、查看或检索您的本地数据
+**Local Storage**
+- All bookkeeping records are stored in a local SQLite database on your device
+- Data remains on your device unless you explicitly configure cloud sync
+- We cannot access, view, or retrieve your local data
 
-**云存储（可选）**
-如果您选择启用云同步，您的数据将存储在：
+**Cloud Storage (Optional)**
+If you choose to enable cloud sync, your data will be stored in:
 
-- **自定义Supabase实例**：存储在您自己的Supabase账户中
-- **WebDAV服务器**：存储在您自己的服务器上
+- **Custom Supabase Instance**: Stored in your own Supabase account
+- **WebDAV Server**: Stored on your own server
 
-重要：我们不是云服务提供商，不运营任何存储您数据的服务器。
+Important: We are not a cloud service provider and do not operate any servers that store your data.
 
-### 3. 数据共享
+### 3. Data Sharing
 
-蜜蜂记账自身不收集、不出售你的数据,也不运营任何接收数据的服务器。
+BeeCount itself does not collect, sell your data, or operate any servers that receive data.
 
-- 默认情况下,数据不会离开你的设备。
-- 若你开启**云同步**,数据只发送到你自己配置的服务器(你的 Supabase / WebDAV)。
-- 若你开启 **AI 功能**,完成你发起的请求所需的数据,会发送给你配置的第三方 AI 服务商。
+- By default, data does not leave your device.
+- If you enable **Cloud Sync**, data is only sent to the server you configured yourself (your Supabase / WebDAV).
+- If you enable **AI Features**, data necessary to complete the request you initiated will be sent to the third-party AI service provider you configured.
 
-**AI 功能(可选,默认关闭)**:开启并配置服务商后,蜜蜂记账会就你发起的请求,把账单/截图图片、语音录音、你输入的文字,以及完成识别/分析所需的分类名称、账户名称和相关交易记录,发送给你配置的服务商 —— 默认「智谱 GLM」(open.bigmodel.cn,智谱华章运营),或你自配的任意第三方 AI 服务商;各自适用其隐私政策。AI 默认关闭、需你自带 API Key;发送前 App 会以应用内提示点名服务商与所涉数据并征得你的同意。蜜蜂记账自身既不接收也不存储这些数据。
+**AI Features (Optional, disabled by default)**: After enabling and configuring a provider, BeeCount sends the bill/screenshot images, voice recordings, text you input, as well as category names, account names, and relevant transaction records required to complete recognition/analysis for the request you initiated, to the service provider you configured — default "Zhipu GLM" (open.bigmodel.cn, operated by Zhipu Huazhang), or any third-party AI service provider of your choice; each is subject to its respective privacy policy. AI is disabled by default and requires your own API Key; before sending, the App will prompt you in-app naming the provider and involved data and obtain your consent. BeeCount itself neither receives nor stores this data.
 
-### 4. 权限请求
+### 4. Permission Requests
 
-应用请求以下Android权限：
+The application requests the following Android permissions:
 
-- **存储权限**：用于导入/导出CSV文件（可选）
-- **网络权限**：用于与您自己的云服务同步（可选）
-- **通知权限**：用于显示应用更新通知（可选）
-- **提醒权限**：用于发送您设置的记账提醒（可选）
+- **Storage Permission**: Used for importing/exporting CSV files (optional)
+- **Network Permission**: Used for syncing with your own cloud service (optional)
+- **Notification Permission**: Used for displaying app update notifications (optional)
+- **Reminder Permission**: Used for sending bookkeeping reminders you set (optional)
 
-### 5. 开源透明
+### 5. Open Source & Transparency
 
-蜜蜂记账完全开源（MIT许可）：
-- 查看完整代码：https://github.com/TNT-Likely/BeeCount
-- 验证我们不收集任何数据
-- 从源代码自行构建
-- 贡献改进
+BeeCount is fully open source (MIT License):
+- View full code: https://github.com/TNT-Likely/BeeCount
+- Verify that we do not collect any data
+- Build from source code yourself
+- Contribute improvements
 
-### 6. 联系我们
+### 6. Contact Us
 
-如有任何问题，请通过以下方式联系我们：
+If you have any questions, please contact us via:
 - GitHub Issues: https://github.com/TNT-Likely/BeeCount/issues
 - GitHub Discussions: https://github.com/TNT-Likely/BeeCount/discussions
 

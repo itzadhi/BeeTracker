@@ -14,16 +14,16 @@ import 'ai_provider_config.dart';
 import 'ai_provider_manager.dart';
 import '../../services/system/logger_service.dart';
 
-/// AI Provider 工厂类
+/// AI Provider Factory class
 ///
-/// 统一管理 AI 基础能力，屏蔽底层服务商差异。
-/// 支持多服务商配置，每种能力可以使用不同的服务商。
+/// Unifies management of AI base capabilities, shielding underlying provider differences.
+/// Supports multi-provider configuration, where each capability can use a different provider.
 class AIProviderFactory {
   AIProviderFactory._();
 
   static Dio? _dio;
 
-  /// 获取/创建 Dio 实例
+  /// Get/create Dio instance
   static Dio _getDio(AIServiceProviderConfig config) {
     _dio ??= Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 60),
@@ -38,15 +38,15 @@ class AIProviderFactory {
   }
 
   // ============================================================
-  // 基础能力接口
+  // Base Capability Interfaces
   // ============================================================
 
-  /// 文本对话
+  /// Text Chat
   ///
-  /// [prompt] 用户输入
-  /// [systemPrompt] 系统提示（可选）
-  /// [temperature] 温度（可选，默认0.7）
-  /// 返回 AI 响应文本
+  /// [prompt] User input
+  /// [systemPrompt] System prompt (optional)
+  /// [temperature] Temperature (optional, default 0.7)
+  /// Returns AI response text
   static Future<String> chat(
     String prompt, {
     String? systemPrompt,
@@ -55,7 +55,7 @@ class AIProviderFactory {
   }) async {
     final tag = logTag ?? 'AIFactory';
 
-    // 获取文本能力对应的服务商
+    // Get the provider corresponding to text capability
     final config = await AIProviderManager.getProviderForCapability(
       AICapabilityType.text,
     );
@@ -69,7 +69,7 @@ class AIProviderFactory {
           .aiProviderMissingTextModelFor(config.name));
     }
 
-    logger.debug(tag, '发起文本对话 (${config.name}, 模型: ${config.textModel})');
+    logger.debug(tag, 'Initiating text chat (${config.name}, model: ${config.textModel})');
 
     if (config.isBuiltIn) {
       return _chatZhipu(config, prompt, systemPrompt, temperature);
@@ -93,7 +93,7 @@ class AIProviderFactory {
       throw AIException(resolveAppLocalizations(null).aiProviderNotConfiguredTextUsable);
     }
     logger.debug(logTag ?? 'AgentNativeTools',
-        '发起原生工具流式对话 (${config.name}, 模型: ${config.textModel})');
+        'Initiating native tool streaming chat (${config.name}, model: ${config.textModel})');
     yield* chatWithToolsStreamForConfig(
       config: config,
       messages: messages,
@@ -147,7 +147,7 @@ class AIProviderFactory {
       if (!_mayRejectStreaming(error)) {
         throw _toolRequestException(error);
       }
-      logger.info(logTag ?? 'AgentNativeTools', '服务商拒绝流式工具请求，自动降级为非流式');
+      logger.info(logTag ?? 'AgentNativeTools', 'Provider rejected streaming tool request, automatically falling back to non-streaming');
       try {
         final response = await _postToolCompletion(
           dio,
@@ -160,13 +160,13 @@ class AIProviderFactory {
         throw _toolRequestException(fallbackError);
       } on FormatException catch (_) {
         throw AIException(
-          '服务商返回了无法解析的非流式工具调用响应',
+          'Provider returned an unparsable non-streaming tool call response',
           code: AIExceptionCode.invalidResponse,
         );
       }
     } on FormatException catch (_) {
       throw AIException(
-        '服务商返回了无法解析的工具调用响应',
+        'Provider returned an unparsable tool call response',
         code: AIExceptionCode.invalidResponse,
       );
     }
@@ -225,7 +225,7 @@ class AIProviderFactory {
           rejected != 'tools' &&
           rejected != 'stream' &&
           strippedParameterCount < _maxParamStrips) {
-        logger.info('AgentNativeTools', '服务商不接受 $rejected，保留流式并移除参数重试');
+        logger.info('AgentNativeTools', 'Provider does not accept $rejected, keeping streaming and removing parameter to retry');
         yield* _streamToolCompletion(
           dio,
           Map<String, Object?>.of(payload)..remove(rejected),
@@ -239,7 +239,7 @@ class AIProviderFactory {
     final body = response.data;
     if (body == null) {
       throw AIException(
-        '服务商未返回工具调用响应',
+        'Provider did not return tool call response',
         code: AIExceptionCode.invalidResponse,
       );
     }
@@ -300,7 +300,7 @@ class AIProviderFactory {
           (rejected != 'tool_choice' || retryWithoutToolChoice) &&
           strippedParameterCount < _maxParamStrips;
       if (mayStrip) {
-        logger.info('AgentNativeTools', '服务商不接受 $rejected，移除后重试');
+        logger.info('AgentNativeTools', 'Provider does not accept $rejected, removing and retrying');
         return _postToolCompletion(
           dio,
           Map<String, Object?>.of(payload)..remove(rejected),
@@ -390,10 +390,10 @@ class AIProviderFactory {
         ),
       );
 
-  /// 把底层异常转换为可直接展示的文本，避免泄露 Dio/Dart 实现细节。
+  /// Convert underlying exception to directly displayable text, avoiding leaking Dio/Dart implementation details.
   static String userFacingError(
     Object error, {
-    String prefix = '验证失败',
+    String prefix = 'Verification Failed',
   }) {
     final String detail;
     if (error is AIException) {
@@ -403,9 +403,9 @@ class AIProviderFactory {
     } else if (error is DioException) {
       detail = OpenAIException.fromDioException(error).userMessage;
     } else {
-      detail = '服务商返回了无法识别的响应，请检查模型名称和接口兼容性';
+      detail = 'Provider returned an unrecognized response, please check model name and interface compatibility';
     }
-    return '$prefix：$detail';
+    return '$prefix: $detail';
   }
 
   /// Classifies only explicit provider signals; a generic occurrence of the
@@ -433,9 +433,9 @@ class AIProviderFactory {
       'unsupported field: tools',
       'unknown field: tools',
       'unrecognized request argument supplied: tools',
-      '不支持原生工具',
-      '不支持工具调用',
-      '不支持 function calling',
+      'does not support native tools',
+      'does not support tool calls',
+      'does not support function calling',
     ];
     if (nativeToolSignals.any(normalized.contains)) {
       return AIExceptionCode.nativeToolsUnsupported;
@@ -444,7 +444,7 @@ class AIProviderFactory {
       'stream is not supported',
       'streaming is not supported',
       'unsupported parameter: stream',
-      '不支持流式',
+      'does not support streaming',
     ];
     if (streamingSignals.any(normalized.contains)) {
       return AIExceptionCode.streamingUnsupported;
@@ -458,11 +458,11 @@ class AIProviderFactory {
     return AIExceptionCode.unknown;
   }
 
-  /// 图片理解
+  /// Image Understanding
   ///
-  /// [image] 图片文件
-  /// [prompt] 提示词
-  /// 返回 AI 对图片的理解/描述
+  /// [image] Image file
+  /// [prompt] Prompt
+  /// Returns AI's understanding/description of the image
   static Future<String> vision(
     File image,
     String prompt, {
@@ -470,7 +470,7 @@ class AIProviderFactory {
   }) async {
     final tag = logTag ?? 'AIFactory';
 
-    // 获取视觉能力对应的服务商
+    // Get the provider corresponding to vision capability
     final config = await AIProviderManager.getProviderForCapability(
       AICapabilityType.vision,
     );
@@ -480,10 +480,10 @@ class AIProviderFactory {
     }
 
     if (!config.supportsVision) {
-      throw AIException('服务商 ${config.name} 未配置视觉模型');
+      throw AIException('Provider ${config.name} has no vision model configured');
     }
 
-    logger.debug(tag, '发起图片理解 (${config.name}, 模型: ${config.visionModel})');
+    logger.debug(tag, 'Initiating image understanding (${config.name}, model: ${config.visionModel})');
 
     if (config.isBuiltIn) {
       return _visionZhipu(config, image, prompt);
@@ -492,17 +492,17 @@ class AIProviderFactory {
     }
   }
 
-  /// 语音转文字
+  /// Speech to Text
   ///
-  /// [audio] 音频文件
-  /// 返回识别的文字
+  /// [audio] Audio file
+  /// Returns recognized text
   static Future<String> speechToText(
     File audio, {
     String? logTag,
   }) async {
     final tag = logTag ?? 'AIFactory';
 
-    // 获取语音能力对应的服务商
+    // Get the provider corresponding to speech capability
     final config = await AIProviderManager.getProviderForCapability(
       AICapabilityType.speech,
     );
@@ -512,10 +512,10 @@ class AIProviderFactory {
     }
 
     if (!config.supportsSpeech) {
-      throw AIException('服务商 ${config.name} 未配置语音模型');
+      throw AIException('Provider ${config.name} has no speech model configured');
     }
 
-    logger.debug(tag, '发起语音转文字 (${config.name}, 模型: ${config.audioModel})');
+    logger.debug(tag, 'Initiating speech-to-text (${config.name}, model: ${config.audioModel})');
 
     if (config.isBuiltIn) {
       return _speechToTextZhipu(config, audio);
@@ -524,7 +524,7 @@ class AIProviderFactory {
     }
   }
 
-  /// 验证当前文本服务商配置是否可用
+  /// Validate whether the current text provider configuration is available
   static Future<(bool success, String? error)> validateConfig({
     String? logTag,
   }) async {
@@ -533,13 +533,13 @@ class AIProviderFactory {
     );
 
     if (config == null) {
-      return (false, '未配置文本对话服务商');
+      return (false, 'Text chat provider not configured');
     }
 
     return validateProvider(config, logTag: logTag);
   }
 
-  /// 验证指定服务商配置是否可用（兼容旧接口）
+  /// Validate whether the specified provider configuration is available (compatible with old interface)
   static Future<(bool success, String? error)> validateProvider(
     AIServiceProviderConfig config, {
     String? logTag,
@@ -547,7 +547,7 @@ class AIProviderFactory {
     return validateTextCapability(config, logTag: logTag);
   }
 
-  /// 验证文本对话能力
+  /// Validate text chat capability
   static Future<(bool success, String? error)> validateTextCapability(
     AIServiceProviderConfig config, {
     String? logTag,
@@ -555,16 +555,16 @@ class AIProviderFactory {
     @visibleForTesting Dio? client,
   }) async {
     final tag = logTag ?? 'AIFactory';
-    logger.info(tag, '验证文本能力: ${config.name}');
+    logger.info(tag, 'Validating text capability: ${config.name}');
     logger.debug(tag, '  Base URL: ${config.baseUrl}');
-    logger.debug(tag, '  模型: ${config.textModel}');
+    logger.debug(tag, '  Model: ${config.textModel}');
 
     if (!config.isValid) {
       return (false, resolveAppLocalizations(null).aiProviderNoApiKey);
     }
 
     if (!config.supportsText) {
-      return (false, '未配置文本模型');
+      return (false, 'Text model not configured');
     }
 
     try {
@@ -593,19 +593,19 @@ class AIProviderFactory {
           return (
             false,
             capabilities.detail ??
-                '普通文本对话可用，但该模型未返回原生工具调用，无法用于账本 Agent。请切换支持 function calling/tool calls 的模型。',
+                'Plain text chat is available, but this model did not return native tool calls and cannot be used for the ledger Agent. Please switch to a model supporting function calling/tool calls.',
           );
         }
-        logger.info(tag, '文本与 Agent 工具能力验证成功: ${config.name}');
+        logger.info(tag, 'Text and Agent tool capability validation successful: ${config.name}');
         return (true, capabilities.detail);
       } else {
         return (false, resolveAppLocalizations(null).aiProviderEmptyResponse);
       }
     } on AIException catch (e) {
-      logger.warning(tag, '文本能力验证失败: ${e.message}');
+      logger.warning(tag, 'Text capability validation failed: ${e.message}');
       return (false, e.message);
     } catch (e, st) {
-      logger.error(tag, '文本能力验证异常', e, st);
+      logger.error(tag, 'Text capability validation exception', e, st);
       return (false, userFacingError(e));
     }
   }
@@ -627,7 +627,7 @@ class AIProviderFactory {
             ? AgentCapabilitySupport.unknown
             : AgentCapabilitySupport.unsupported,
         nativeToolCalls: AgentCapabilitySupport.unsupported,
-        detail: config.isValid ? '未配置文本模型' : '未配置 API Key',
+        detail: config.isValid ? 'Text model not configured' : 'API Key not configured',
       );
     }
     final dio = client ?? _getDio(config);
@@ -637,7 +637,7 @@ class AIProviderFactory {
         'type': 'function',
         'function': {
           'name': probeName,
-          'description': '用于检查模型是否支持结构化原生工具调用，不访问任何用户数据。',
+          'description': 'Used to check whether the model supports structured native tool calls, does not access any user data.',
           'parameters': {
             'type': 'object',
             'properties': {
@@ -656,7 +656,7 @@ class AIProviderFactory {
       {
         'role': 'user',
         'content':
-            '请调用 beecount_agent_capability_probe，参数 value 必须是 ok。不要输出普通文本。',
+            'Please call beecount_agent_capability_probe, parameter value must be ok. Do not output plain text.',
       },
     ];
     final base = <String, Object?>{
@@ -700,7 +700,7 @@ class AIProviderFactory {
         final support = exception.code == AIExceptionCode.nativeToolsUnsupported
             ? AgentCapabilitySupport.unsupported
             : AgentCapabilitySupport.unknown;
-        logger.warning(logTag ?? 'AgentCapability', '原生工具能力探测失败', {
+        logger.warning(logTag ?? 'AgentCapability', 'Native tool capability probe failed', {
           'provider': config.name,
           'model': config.textModel,
           'error': exception.message,
@@ -710,15 +710,15 @@ class AIProviderFactory {
           nativeToolCalls: support,
           forcedToolChoice: forced,
           detail: support == AgentCapabilitySupport.unsupported
-              ? '普通文本对话可用，但模型或接口不支持原生工具调用（tool calls/function calling）。'
-              : '普通文本对话可用，但暂时无法确认原生工具能力：${exception.message}',
+              ? 'Plain text chat is available, but the model or interface does not support native tool calls (tool calls/function calling).'
+              : 'Plain text chat is available, but native tool capability cannot be confirmed temporarily: ${exception.message}',
         );
       } on Object catch (error) {
         return AgentModelCapabilities(
           text: AgentCapabilitySupport.supported,
           nativeToolCalls: AgentCapabilitySupport.unknown,
           forcedToolChoice: forced,
-          detail: '普通文本对话可用，但${userFacingError(error, prefix: '工具能力探测失败')}',
+          detail: 'Plain text chat is available, but ${userFacingError(error, prefix: 'Tool capability probe failed')}',
         );
       }
     }
@@ -728,7 +728,7 @@ class AIProviderFactory {
         text: AgentCapabilitySupport.supported,
         nativeToolCalls: AgentCapabilitySupport.unsupported,
         forcedToolChoice: forced,
-        detail: '普通文本对话可用，但模型没有返回结构化 tool_calls，无法可靠读取或操作账本。',
+        detail: 'Plain text chat is available, but the model did not return structured tool_calls, unable to reliably read or operate the ledger.',
         metadata: {
           if (forcedError != null) 'forcedToolChoiceError': '$forcedError',
         },
@@ -745,8 +745,8 @@ class AIProviderFactory {
       streaming = await _probeToolStreaming(dio, streamingPayload);
     }
     final detail = streaming == AgentCapabilitySupport.unsupported
-        ? '原生工具调用可用；服务商不支持 SSE 工具流，运行时会自动使用非流式兼容模式。'
-        : '原生工具调用可用。';
+        ? 'Native tool calls available; provider does not support SSE tool streams, runtime will automatically use non-streaming compatibility mode.'
+        : 'Native tool calls available.';
     return AgentModelCapabilities(
       text: AgentCapabilitySupport.supported,
       nativeToolCalls: AgentCapabilitySupport.supported,
@@ -798,15 +798,15 @@ class AIProviderFactory {
     }
   }
 
-  /// 验证图片理解能力
+  /// Validate image understanding capability
   static Future<(bool success, String? error)> validateVisionCapability(
     AIServiceProviderConfig config, {
     String? logTag,
   }) async {
     final tag = logTag ?? 'AIFactory';
-    logger.info(tag, '验证视觉能力: ${config.name}');
+    logger.info(tag, 'Validating vision capability: ${config.name}');
     logger.debug(tag, '  Base URL: ${config.baseUrl}');
-    logger.debug(tag, '  模型: ${config.visionModel}');
+    logger.debug(tag, '  Model: ${config.visionModel}');
 
     if (!config.isValid) {
       return (false, resolveAppLocalizations(null).aiProviderNoApiKey);
@@ -817,7 +817,7 @@ class AIProviderFactory {
     }
 
     try {
-      // 创建一个最小的测试图片
+      // Create a minimal test image
       final testImageBytes = _createTestImage();
       final tempDir = Directory.systemTemp;
       final testImage = File('${tempDir.path}/bee_test_image.jpg');
@@ -826,41 +826,41 @@ class AIProviderFactory {
       try {
         String response;
         if (config.isBuiltIn) {
-          response = await _visionZhipu(config, testImage, '描述这张图片');
+          response = await _visionZhipu(config, testImage, 'Describe this image');
         } else {
-          response = await _visionOpenAI(config, testImage, '描述这张图片');
+          response = await _visionOpenAI(config, testImage, 'Describe this image');
         }
 
         if (response.isNotEmpty) {
-          logger.info(tag, '视觉能力验证成功: ${config.name}');
+          logger.info(tag, 'Vision capability validation successful: ${config.name}');
           return (true, null);
         } else {
           return (false, resolveAppLocalizations(null).aiProviderEmptyResponse);
         }
       } finally {
-        // 清理测试图片
+        // Clean up test image
         if (await testImage.exists()) {
           await testImage.delete();
         }
       }
     } on AIException catch (e) {
-      logger.warning(tag, '视觉能力验证失败: ${e.message}');
+      logger.warning(tag, 'Vision capability validation failed: ${e.message}');
       return (false, e.message);
     } catch (e, st) {
-      logger.error(tag, '视觉能力验证异常', e, st);
+      logger.error(tag, 'Vision capability validation exception', e, st);
       return (false, userFacingError(e));
     }
   }
 
-  /// 验证语音转文字能力
+  /// Validate speech-to-text capability
   static Future<(bool success, String? error)> validateSpeechCapability(
     AIServiceProviderConfig config, {
     String? logTag,
   }) async {
     final tag = logTag ?? 'AIFactory';
-    logger.info(tag, '验证语音能力: ${config.name}');
+    logger.info(tag, 'Validating speech capability: ${config.name}');
     logger.debug(tag, '  Base URL: ${config.baseUrl}');
-    logger.debug(tag, '  模型: ${config.audioModel}');
+    logger.debug(tag, '  Model: ${config.audioModel}');
 
     if (!config.isValid) {
       return (false, resolveAppLocalizations(null).aiProviderNoApiKey);
@@ -871,7 +871,7 @@ class AIProviderFactory {
     }
 
     try {
-      // 创建一个最小的测试音频（静音 WAV）
+      // Create a minimal test audio (silent WAV)
       final testAudioBytes = _createMinimalWav();
       final tempDir = Directory.systemTemp;
       final testAudio = File('${tempDir.path}/bee_test_audio.wav');
@@ -884,29 +884,29 @@ class AIProviderFactory {
           await _speechToTextOpenAI(config, testAudio);
         }
 
-        // 静音音频返回空字符串也算成功
-        logger.info(tag, '语音能力验证成功: ${config.name}');
+        // Silent audio returning empty string is also considered success
+        logger.info(tag, 'Speech capability validation successful: ${config.name}');
         return (true, null);
       } finally {
-        // 清理测试音频
+        // Clean up test audio
         if (await testAudio.exists()) {
           await testAudio.delete();
         }
       }
     } on AIException catch (e) {
-      logger.warning(tag, '语音能力验证失败: ${e.message}');
+      logger.warning(tag, 'Speech capability validation failed: ${e.message}');
       return (false, e.message);
     } catch (e, st) {
-      logger.error(tag, '语音能力验证异常', e, st);
+      logger.error(tag, 'Speech capability validation exception', e, st);
       return (false, userFacingError(e));
     }
   }
 
-  /// 创建测试用的 JPEG 图片（64x64 像素红色方块）
-  /// 这是一个有效的 JPEG 文件，base64 解码后可直接使用
-  /// GLM VL 模型要求图片尺寸至少 28x28 像素
+  /// Create test JPEG image (64x64 pixel red square)
+  /// This is a valid JPEG file, can be used directly after base64 decoding
+  /// GLM VL model requires image dimensions to be at least 28x28 pixels
   static List<int> _createTestImage() {
-    // 64x64 像素的红色 JPEG 图片 base64 编码
+    // 64x64 pixel red JPEG image base64 encoded
     const base64Jpeg =
         '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkM'
         'EQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4I'
@@ -925,11 +925,11 @@ class AIProviderFactory {
     return base64Decode(base64Jpeg);
   }
 
-  /// 创建最小的 WAV 音频（1秒静音）
+  /// Create minimal WAV audio (1 second silence)
   static List<int> _createMinimalWav() {
-    // 简单的 16-bit PCM WAV：44 字节头 + 8000 字节静音数据（1秒 8kHz）
+    // Simple 16-bit PCM WAV: 44 bytes header + 8000 bytes silence data (1 second 8kHz)
     final sampleRate = 8000;
-    final numSamples = sampleRate; // 1秒
+    final numSamples = sampleRate; // 1 second
     final dataSize = numSamples * 2; // 16-bit = 2 bytes per sample
     final fileSize = 36 + dataSize;
 
@@ -954,7 +954,7 @@ class AIProviderFactory {
     buffer.addAll([0x64, 0x61, 0x74, 0x61]); // "data"
     buffer.addAll(_intToBytes(dataSize, 4)); // data size
 
-    // 静音数据（全0）
+    // Silence data (all 0)
     for (var i = 0; i < numSamples; i++) {
       buffer.addAll([0x00, 0x00]); // 16-bit silence
     }
@@ -962,7 +962,7 @@ class AIProviderFactory {
     return buffer;
   }
 
-  /// 整数转字节数组（小端序）
+  /// Integer to byte array (little endian)
   static List<int> _intToBytes(int value, int length) {
     final result = <int>[];
     for (var i = 0; i < length; i++) {
@@ -972,7 +972,7 @@ class AIProviderFactory {
   }
 
   // ============================================================
-  // 智谱 GLM 实现
+  // Zhipu GLM Implementation
   // ============================================================
 
   static Future<String> _chatZhipu(
@@ -991,7 +991,7 @@ class AIProviderFactory {
     final result = await provider.execute(task);
 
     if (!result.success) {
-      throw AIException(result.error ?? '智谱GLM调用失败');
+      throw AIException(result.error ?? 'Zhipu GLM call failed');
     }
 
     return result.data!;
@@ -1007,7 +1007,7 @@ class AIProviderFactory {
       model: config.visionModel,
       imageFile: image,
       temperature: 0.3,
-      // 视觉模型处理大图更慢，给 120s 避免误超时
+      // Vision models process large images slower, give 120s to avoid false timeout
       receiveTimeout: const Duration(seconds: 120),
       sendTimeout: const Duration(seconds: 120),
     );
@@ -1016,7 +1016,7 @@ class AIProviderFactory {
     final result = await provider.execute(task);
 
     if (!result.success) {
-      throw AIException(result.error ?? '智谱GLM视觉调用失败');
+      throw AIException(result.error ?? 'Zhipu GLM vision call failed');
     }
 
     return result.data!;
@@ -1030,34 +1030,34 @@ class AIProviderFactory {
       apiKey: config.apiKey,
       model: config.audioModel,
       audioFile: audio,
-      // 语音需上传音频文件，给更长的发送和接收超时
+      // Speech requires uploading audio files, give longer send and receive timeouts
       receiveTimeout: const Duration(seconds: 120),
       sendTimeout: const Duration(seconds: 120),
     );
 
-    final task = _SimpleTask('请将语音内容转换为文字，只返回识别的文字内容，不要添加任何解释或标点修饰。');
+    final task = _SimpleTask('Please convert the speech content to text, return only the recognized text content without adding any explanations or punctuation.');
     final result = await provider.execute(task);
 
     if (!result.success) {
-      throw AIException(result.error ?? '智谱GLM语音识别失败');
+      throw AIException(result.error ?? 'Zhipu GLM speech recognition failed');
     }
 
     return result.data!.trim();
   }
 
   // ============================================================
-  // OpenAI 兼容实现
+  // OpenAI Compatible Implementation
   // ============================================================
 
-  // 结构上必须保留的键;其余键(temperature 等)被上游拒绝时可摘掉重发。
+  // Keys that must be structurally preserved; other keys (temperature, etc.) can be stripped and resent if rejected by upstream.
   static const _requiredChatKeys = {'model', 'messages', 'stream'};
   static const _maxParamStrips = 3;
 
-  /// 上游因「参数不合法」报 4xx 时,返回它点名的那个可丢键(候选只来自我们发出去的键)。
+  /// When upstream reports 4xx due to "illegal parameter", return the specific optional key it named (candidates come only from keys we sent).
   ///
-  /// 推理模型(Moonshot kimi-k2.5 / OpenAI o1·o3 / DeepSeek-R1)把 temperature 锁死成 1,
-  /// 发其他值返回 400「invalid temperature: only 1 is allowed for this model」即走这里。
-  /// 不写死参数名/模型名,而是看错误文案点了我们发出去的哪个键。
+  /// Reasoning models (Moonshot kimi-k2.5 / OpenAI o1·o3 / DeepSeek-R1) lock temperature to 1,
+  /// sending other values returns 400 "invalid temperature: only 1 is allowed for this model", hitting this path.
+  /// Does not hardcode parameter/model names, but checks the error text for which key we sent was named.
   @visibleForTesting
   static String? rejectedChatParam(
     Map<String, dynamic> payload,
@@ -1074,10 +1074,10 @@ class AIProviderFactory {
     return null;
   }
 
-  /// POST /chat/completions;被某个可选参数拒就摘掉重发,最多 [_maxParamStrips] 次。
+  /// POST /chat/completions; if rejected by an optional parameter, strip and resend, up to [_maxParamStrips] times.
   ///
-  /// 普通模型:参数都合法 → 一次成功,行为不变(只有 4xx 才会进摘参数逻辑)。
-  /// 推理模型:temperature 等被锁 → 摘掉 → 用模型默认值,通过。
+  /// Normal models: all parameters valid -> success on first try, behavior unchanged (only 4xx enters the parameter-stripping logic).
+  /// Reasoning models: temperature etc. locked -> strip -> use model default, passes.
   static Future<Response<dynamic>> _postChatCompletions(
     Dio dio,
     Map<String, dynamic> body,
@@ -1093,7 +1093,7 @@ class AIProviderFactory {
           e.response?.data?.toString() ?? '',
         );
         if (param == null || attempt >= _maxParamStrips) rethrow;
-        logger.warning('AIFactory', '上游拒绝参数 $param,去掉重发');
+        logger.warning('AIFactory', 'Upstream rejected parameter $param, removing and resending');
         payload = Map<String, dynamic>.of(payload)..remove(param);
       }
     }
@@ -1114,7 +1114,7 @@ class AIProviderFactory {
     }
     messages.add({'role': 'user', 'content': prompt});
 
-    logger.debug('AIFactory', '请求: ${config.baseUrl}/chat/completions');
+    logger.debug('AIFactory', 'Request: ${config.baseUrl}/chat/completions');
 
     try {
       final response = await _postChatCompletions(dio, {
@@ -1123,7 +1123,7 @@ class AIProviderFactory {
         'temperature': temperature,
       });
 
-      return _extractChatContent(response, capability: '文本');
+      return _extractChatContent(response, capability: 'text');
     } on DioException catch (e) {
       throw AIException(_extractDioError(e));
     }
@@ -1139,7 +1139,7 @@ class AIProviderFactory {
     final imageBytes = await image.readAsBytes();
     final base64Image = base64Encode(imageBytes);
 
-    logger.debug('AIFactory', '请求: ${config.baseUrl}/chat/completions');
+    logger.debug('AIFactory', 'Request: ${config.baseUrl}/chat/completions');
 
     try {
       final response = await dio.post(
@@ -1163,7 +1163,7 @@ class AIProviderFactory {
         },
       );
 
-      return _extractChatContent(response, capability: '视觉');
+      return _extractChatContent(response, capability: 'vision');
     } on DioException catch (e) {
       throw AIException(_extractDioError(e));
     }
@@ -1175,9 +1175,9 @@ class AIProviderFactory {
   ) async {
     final dio = _getDio(config);
 
-    logger.debug('AIFactory', '请求: ${config.baseUrl}/audio/transcriptions');
+    logger.debug('AIFactory', 'Request: ${config.baseUrl}/audio/transcriptions');
 
-    // 只发送必需参数，兼容硅基流动等服务商
+    // Only send required parameters for compatibility with providers like SiliconFlow
     final formData = FormData.fromMap({
       'file': await MultipartFile.fromFile(
         audio.path,
@@ -1195,10 +1195,10 @@ class AIProviderFactory {
         ),
       );
 
-      final data = _responseData(response, capability: '语音');
+      final data = _responseData(response, capability: 'speech');
       final text = data['text'];
       if (text is! String) {
-        throw AIException('服务商返回了无法识别的语音响应（缺少 text）');
+        throw AIException('Provider returned an unrecognized speech response (missing text)');
       }
       return text.trim();
     } on DioException catch (e) {
@@ -1212,7 +1212,7 @@ class AIProviderFactory {
   }) {
     final rawData = response.data;
     if (rawData is! Map) {
-      throw AIException('服务商返回了无法识别的$capability响应（不是 JSON 对象）');
+      throw AIException('Provider returned an unrecognized $capability response (not a JSON object)');
     }
     final data = Map<String, dynamic>.from(rawData);
     if (data['error'] != null) {
@@ -1230,27 +1230,27 @@ class AIProviderFactory {
     final data = _responseData(response, capability: capability);
     final choices = data['choices'];
     if (choices is! List || choices.isEmpty || choices.first is! Map) {
-      throw AIException('服务商返回了无法识别的$capability响应（缺少 choices）');
+      throw AIException('Provider returned an unrecognized $capability response (missing choices)');
     }
     final message = (choices.first as Map)['message'];
     if (message is! Map || message['content'] is! String) {
-      throw AIException('服务商返回了无法识别的$capability响应（缺少消息内容）');
+      throw AIException('Provider returned an unrecognized $capability response (missing message content)');
     }
     return message['content'] as String;
   }
 
-  /// 提取 Dio 错误信息
+  /// Extract Dio error information
   static String _extractDioError(DioException e, {String? logTag}) {
     final tag = logTag ?? 'AIFactory';
     final statusCode = e.response?.statusCode;
     final responseData = e.response?.data;
 
-    // 打印详细错误信息用于调试
-    logger.warning(tag, 'HTTP错误: $statusCode, 响应: $responseData');
-    logger.warning(tag, '  错误类型: ${e.type}');
-    logger.warning(tag, '  请求URL: ${e.requestOptions.uri}');
+    // Print detailed error information for debugging
+    logger.warning(tag, 'HTTP Error: $statusCode, Response: $responseData');
+    logger.warning(tag, '  Error type: ${e.type}');
+    logger.warning(tag, '  Request URL: ${e.requestOptions.uri}');
     if (e.error != null) {
-      logger.warning(tag, '  底层错误: ${e.error}');
+      logger.warning(tag, '  Underlying error: ${e.error}');
     }
 
     return OpenAIException.fromDioException(e).userMessage;
@@ -1266,7 +1266,7 @@ enum AIExceptionCode {
   rateLimited,
 }
 
-/// AI 异常
+/// AI Exception
 class AIException implements Exception {
   final String message;
   final AIExceptionCode code;
@@ -1277,7 +1277,7 @@ class AIException implements Exception {
   String toString() => message;
 }
 
-/// 简单任务
+/// Simple Task
 class _SimpleTask extends AITask<String, String> {
   final String prompt;
 

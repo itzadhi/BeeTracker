@@ -4,57 +4,57 @@ import 'ui_state_providers.dart';
 import 'currency_providers.dart';
 import '../services/system/logger_service.dart';
 
-// 统计：账本数量
+// Statistics: number of ledgers
 final ledgerCountProvider = FutureProvider.autoDispose<int>((ref) async {
   final repo = ref.watch(repositoryProvider);
-  // 依赖全局统计刷新 tick，确保手动刷新或恢复后能重新计算
+  // Depend on global statistics refresh tick to ensure recalculation after manual refresh or restoration
   ref.watch(statsRefreshProvider);
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
   return repo.ledgerCount();
 });
 
-// 统计：某账本的记账天数与总笔数
+// Statistics: bookkeeping days and total transaction count for a ledger
 final countsForLedgerProvider = FutureProvider.family
     .autoDispose<({int dayCount, int txCount}), int>((ref, ledgerId) async {
   final repo = ref.watch(repositoryProvider);
-  // 依赖 tick 触发刷新
+  // Depend on tick to trigger refresh
   ref.watch(statsRefreshProvider);
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
   return repo.getCountsForLedger(ledgerId: ledgerId);
 });
 
-// 统计刷新 tick（全局）：每次 +1 触发统计相关 Provider 重新获取
+// Statistics refresh tick (global): +1 each time triggers statistics-related Providers to refetch
 final statsRefreshProvider = StateProvider<int>((ref) => 0);
 
-// 统计：全应用的记账天数与总笔数（跨账本聚合）
+// Statistics: app-wide bookkeeping days and total transaction count (cross-ledger aggregation)
 final lastCountsAllProvider =
     StateProvider<({int dayCount, int txCount})?>((ref) => null);
 
 final countsAllProvider =
     FutureProvider.autoDispose<({int dayCount, int txCount})>((ref) async {
   final repo = ref.watch(repositoryProvider);
-  // 依赖 tick 触发手动刷新
+  // Depend on tick to trigger manual refresh
   ref.watch(statsRefreshProvider);
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
   final res = await repo.getCountsAll();
-  // 写入最近一次成功值，供 UI 在刷新期间显示旧值
+  // Write the most recent successful value for UI to display old value during refresh
   ref.read(lastCountsAllProvider.notifier).state = res;
   return res;
 });
 
-// 统计：当前账本总余额
+// Statistics: current ledger total balance
 final currentBalanceProvider =
     FutureProvider.family.autoDispose<double, int>((ref, ledgerId) async {
   final repo = ref.watch(repositoryProvider);
-  // 依赖 tick 触发刷新
+  // Depend on tick to trigger refresh
   ref.watch(statsRefreshProvider);
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
 
-  // 获取账户功能开启状态
+  // Get account feature enabled status
   final accountFeatureEnabled = await ref.watch(accountFeatureEnabledProvider.future);
 
   final stats = await repo.getLedgerStats(
@@ -64,67 +64,67 @@ final currentBalanceProvider =
   return stats.balance;
 });
 
-// 统计：月度汇总最近值（避免loading闪烁）
+// Statistics: recent monthly summary values (to prevent loading flicker)
 final lastMonthlyTotalsProvider = StateProvider.family<(double income, double expense)?, ({int ledgerId, DateTime month})>((ref, params) => null);
 
-// 统计：月度汇总（收入、支出）
+// Statistics: monthly summary (income, expense)
 final monthlyTotalsProvider = FutureProvider.family
     .autoDispose<(double income, double expense), ({int ledgerId, DateTime month})>(
         (ref, params) async {
   final repo = ref.watch(repositoryProvider);
-  // 依赖 tick 触发刷新
+  // Depend on tick to trigger refresh
   ref.watch(statsRefreshProvider);
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
   final res = await repo.monthlyTotals(ledgerId: params.ledgerId, month: params.month);
-  // 写入最近一次成功值，供 UI 在刷新期间显示旧值
+  // Write the most recent successful value for UI to display old value during refresh
   ref.read(lastMonthlyTotalsProvider(params).notifier).state = res;
   return res;
 });
 
-// 统计：单个账户统计（余额、消费、收入）
+// Statistics: single account statistics (balance, expense, income)
 final accountStatsProvider = FutureProvider.family
     .autoDispose<({double balance, double expense, double income}), int>(
         (ref, accountId) async {
   final repo = ref.watch(repositoryProvider);
-  // 依赖 tick 触发刷新
+  // Depend on tick to trigger refresh
   ref.watch(statsRefreshProvider);
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
   return repo.getAccountStats(accountId);
 });
 
-// 统计：所有账户统计（每个账户的余额、消费、收入）
-// v1.15.0: 不再限制账本，获取所有账户
+// Statistics: all account statistics (balance, expense, income for each account)
+// v1.15.0: No longer limit ledgers, get all accounts
 final allAccountStatsProvider = FutureProvider.autoDispose<Map<int, ({double balance, double expense, double income})>>(
         (ref) async {
   final repo = ref.watch(repositoryProvider);
-  logger.info('AllAccountStats', '使用的 Repository 类型: ${repo.runtimeType}');
-  // 依赖 tick 触发刷新
+  logger.info('AllAccountStats', 'Repository type used: ${repo.runtimeType}');
+  // Depend on tick to trigger refresh
   ref.watch(statsRefreshProvider);
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
   final stats = await repo.getAllAccountStats();
-  logger.info('AllAccountStats', '获取到 ${stats.length} 个账户的统计数据');
+  logger.info('AllAccountStats', 'Retrieved statistics for ${stats.length} accounts');
   return stats;
 });
 
-// 统计：所有账户汇总统计（总余额、总支出、总收入）
-// v1.15.0: 不再限制账本，获取所有账户
+// Statistics: all accounts summary statistics (total balance, total expense, total income)
+// v1.15.0: No longer limit ledgers, get all accounts
 final allAccountsTotalStatsProvider = FutureProvider.autoDispose<({double totalBalance, double totalExpense, double totalIncome})>(
         (ref) async {
   final repo = ref.watch(repositoryProvider);
-  logger.info('AllAccountsTotalStats', '使用的 Repository 类型: ${repo.runtimeType}');
-  // 依赖 tick 触发刷新
+  logger.info('AllAccountsTotalStats', 'Repository type used: ${repo.runtimeType}');
+  // Depend on tick to trigger refresh
   ref.watch(statsRefreshProvider);
   final link = ref.keepAlive();
   ref.onDispose(() => link.close());
   final stats = await repo.getAllAccountsTotalStats();
-  logger.info('AllAccountsTotalStats', '总余额: ${stats.totalBalance}, 总支出: ${stats.totalExpense}, 总收入: ${stats.totalIncome}');
+  logger.info('AllAccountsTotalStats', 'Total balance: ${stats.totalBalance}, total expense: ${stats.totalExpense}, total income: ${stats.totalIncome}');
   return stats;
 });
 
-// 统计：净资产分解（总资产、总负债、净资产）
+// Statistics: net worth breakdown (total assets, total liabilities, net worth)
 final netWorthBreakdownProvider = FutureProvider.autoDispose<({double totalAssets, double totalLiabilities, double netWorth})>(
         (ref) async {
   final repo = ref.watch(repositoryProvider);
@@ -134,7 +134,7 @@ final netWorthBreakdownProvider = FutureProvider.autoDispose<({double totalAsset
   return repo.getNetWorthBreakdown();
 });
 
-// 统计：按币种分组的净资产分解
+// Statistics: net worth breakdown grouped by currency
 final netWorthBreakdownByCurrencyProvider = FutureProvider.autoDispose<
     Map<String, ({double totalAssets, double totalLiabilities, double netWorth})>>(
   (ref) async {
@@ -146,7 +146,7 @@ final netWorthBreakdownByCurrencyProvider = FutureProvider.autoDispose<
   },
 );
 
-// 统计：净资产每日趋势
+// Statistics: net worth daily trend
 final netWorthTrendProvider = FutureProvider.family
     .autoDispose<List<({DateTime date, double balance})>, ({DateTime startDate, DateTime endDate})>(
         (ref, params) async {
@@ -157,14 +157,14 @@ final netWorthTrendProvider = FutureProvider.family
   return repo.getNetWorthDailyBalances(startDate: params.startDate, endDate: params.endDate);
 });
 
-/// 净值趋势序列(资产/负债/净资产每日),范围参数化。
+/// Net worth trend series (assets/liabilities/net worth daily), parameterized range.
 final netWorthTrendSeriesProvider = FutureProvider.family.autoDispose<
     List<({DateTime date, double assets, double liabilities, double net})>,
     ({DateTime startDate, DateTime endDate})>((ref, params) async {
   final repo = ref.watch(repositoryProvider);
   ref.watch(statsRefreshProvider);
-  // 折算到主币种,与净资产卡(convertedNetWorthProvider)同口径:各币种 → base 汇率,
-  // base 自身 1.0;缺汇率的币种在 repo 内整条剔除。这样趋势末点 = 当前净资产。
+  // Converted to base currency, same basis as net worth card (convertedNetWorthProvider): each currency → base exchange rate,
+  // base itself is 1.0; currencies lacking exchange rates are removed entirely within the repo. Thus trend endpoint = current net worth.
   final base = ref.watch(baseCurrencyProvider).toUpperCase();
   final rates = await ref.watch(effectiveRatesProvider.future);
   final ratesToBase = <String, double>{base: 1.0};
@@ -178,7 +178,7 @@ final netWorthTrendSeriesProvider = FutureProvider.family.autoDispose<
       startDate: params.startDate, endDate: params.endDate, ratesToBase: ratesToBase);
 });
 
-/// 全局最早一笔交易的发生时间（净值趋势「全部」范围的起点）。无交易返回 null。
+/// Occurrence time of the global earliest transaction (starting point of net worth trend "all" range). Returns null if no transactions.
 final earliestTransactionDateProvider =
     FutureProvider.autoDispose<DateTime?>((ref) async {
   final repo = ref.watch(repositoryProvider);
@@ -186,7 +186,7 @@ final earliestTransactionDateProvider =
   return repo.getEarliestTransactionDate();
 });
 
-// 统计：资产构成（按账户类型分组）
+// Statistics: asset composition (grouped by account type)
 final assetCompositionProvider = FutureProvider.autoDispose<List<({String type, double totalBalance})>>(
         (ref) async {
   final repo = ref.watch(repositoryProvider);

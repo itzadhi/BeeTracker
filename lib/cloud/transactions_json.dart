@@ -6,17 +6,17 @@ import '../services/data_import_service.dart';
 import '../utils/app_localizations_resolver.dart';
 import '../services/system/logger_service.dart';
 
-/// 账本交易数据的 JSON 导入导出工具
+/// JSON import/export utility for ledger transaction data
 ///
-/// 用于云同步时序列化和反序列化交易数据
+/// Used to serialize and deserialize transaction data during cloud synchronization
 
-// --- 字符串清理 ---
+// --- String Sanitization ---
 
-/// 清理字符串中的控制字符，防止 JSON 解析错误
+/// Cleans control characters from strings to prevent JSON parsing errors
 String _sanitizeString(String? input) {
   if (input == null) return '';
-  // 移除所有控制字符（ASCII 0-31，除了常见的制表符、换行符等）
-  // 并替换换行符和制表符为空格
+  // Remove all control characters (ASCII 0-31, except common tabs, newlines, etc.)
+  // and replace newlines and tabs with spaces
   return input
       .replaceAll(RegExp(r'[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]'), '')
       .replaceAll('\n', ' ')
@@ -25,52 +25,52 @@ String _sanitizeString(String? input) {
       .trim();
 }
 
-// --- 导出 ---
+// --- Export ---
 
-/// 导出账本交易数据为 JSON 字符串
+/// Exports ledger transaction data as a JSON string
 ///
-/// [db] - 数据库实例
-/// [ledgerId] - 账本ID
+/// [db] - Database instance
+/// [ledgerId] - Ledger ID
 ///
-/// 返回包含以下字段的 JSON：
-/// - version: 数据格式版本（当前为4）
-/// - exportedAt: 导出时间戳
-/// - ledgerId: 账本ID
-/// - ledgerName: 账本名称
-/// - currency: 货币
-/// - count: 交易条数
-/// - accounts: 账户列表（name, type, currency, initialBalance）
-/// - categories: 分类列表（name, kind, level, icon, parentName）
-/// - tags: 标签列表（name, color）
-/// - items: 交易明细（type, amount, categoryName, categoryKind, happenedAt, note, tags）
+/// Returns JSON containing the following fields:
+/// - version: Data format version (currently 4)
+/// - exportedAt: Export timestamp
+/// - ledgerId: Ledger ID
+/// - ledgerName: Ledger name
+/// - currency: Currency
+/// - count: Number of transactions
+/// - accounts: List of accounts (name, type, currency, initialBalance)
+/// - categories: List of categories (name, kind, level, icon, parentName)
+/// - tags: List of tags (name, color)
+/// - items: Transaction details (type, amount, categoryName, categoryKind, happenedAt, note, tags)
 Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
-  logger.debug('TransactionsJson', '开始导出账本 $ledgerId');
+  logger.debug('TransactionsJson', 'Starting export for ledger $ledgerId');
 
   final txs = await (db.select(db.transactions)
         ..where((t) => t.ledgerId.equals(ledgerId)))
       .get();
 
-  logger.debug('TransactionsJson', '账本 $ledgerId 共有 ${txs.length} 条交易');
+  logger.debug('TransactionsJson', 'Ledger $ledgerId has ${txs.length} transactions');
 
-  // 稳定排序，避免不同平台/查询导致顺序差异
+  // Stable sorting to avoid order differences caused by different platforms/queries
   txs.sort((a, b) {
     final c = a.happenedAt.compareTo(b.happenedAt);
     if (c != 0) return c;
     return a.id.compareTo(b.id);
   });
 
-  // 获取所有交易的标签（批量查询）
+  // Get tags for all transactions (batch query)
   final txIds = txs.map((t) => t.id).toList();
   final tagsMap = <int, List<Tag>>{}; // transactionId -> tags
-  final allUsedTags = <int, Tag>{}; // tagId -> tag（用于导出标签列表）
+  final allUsedTags = <int, Tag>{}; // tagId -> tag (used for exporting tag list)
 
   if (txIds.isNotEmpty) {
-    // 批量查询所有交易的标签关联
+    // Batch query tag associations for all transactions
     final tagRelations = await (db.select(db.transactionTags)
           ..where((tt) => tt.transactionId.isIn(txIds)))
         .get();
 
-    // 获取所有使用的标签ID
+    // Get all used tag IDs
     final usedTagIds = tagRelations.map((r) => r.tagId).toSet();
     if (usedTagIds.isNotEmpty) {
       final tags = await (db.select(db.tags)
@@ -80,7 +80,7 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
         allUsedTags[tag.id] = tag;
       }
 
-      // 构建 transactionId -> tags 映射
+      // Build transactionId -> tags mapping
       for (final rel in tagRelations) {
         final tag = allUsedTags[rel.tagId];
         if (tag != null) {
@@ -93,7 +93,7 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
   // Map categoryId -> name/kind for used categories
   final usedCatIds = txs.map((t) => t.categoryId).whereType<int>().toSet();
   final cats = <int, Map<String, dynamic>>{};
-  final allCategoriesSet = <int>{}; // 存储所有相关分类ID（包括父分类）
+  final allCategoriesSet = <int>{}; // Store all related category IDs (including parent categories)
 
   for (final cid in usedCatIds) {
     final c = await (db.select(db.categories)..where((c) => c.id.equals(cid)))
@@ -103,22 +103,22 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
       cats[cid] = {"name": sanitizedName, "kind": c.kind};
       allCategoriesSet.add(cid);
 
-      // 如果是二级分类，也需要导出其父分类
+      // If it is a subcategory, its parent category also needs to be exported
       if (c.level == 2 && c.parentId != null) {
         allCategoriesSet.add(c.parentId!);
       }
     }
   }
 
-  // v1.15.0: 导出该账本交易中使用的账户（包括转账的toAccountId）
-  // 需要在导出 items 之前查询，以便添加账户名称
+  // v1.15.0: Export accounts used in this ledger's transactions (including toAccountId for transfers)
+  // Needs to be queried before exporting items so account names can be added
   final usedAccountIds = <int>{};
   for (final t in txs) {
     if (t.accountId != null) usedAccountIds.add(t.accountId!);
     if (t.toAccountId != null) usedAccountIds.add(t.toAccountId!);
   }
   final accounts = <Account>[];
-  final accountIdToName = <int, String>{}; // 账户ID -> 名称映射
+  final accountIdToName = <int, String>{}; // Account ID -> Name mapping
   for (final aid in usedAccountIds) {
     final a = await (db.select(db.accounts)..where((a) => a.id.equals(aid)))
         .getSingleOrNull();
@@ -137,13 +137,13 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
       .toList();
 
   final items = txs.map((t) {
-    // 安全获取分类信息（分类可能已被删除）
+    // Safely get category info (category may have been deleted)
     final catInfo = t.categoryId != null ? cats[t.categoryId] : null;
 
-    // 记录分类缺失的交易（用于排查数据问题）
+    // Log transactions with missing categories (for debugging data issues)
     if (t.categoryId != null && catInfo == null) {
       logger.warning('TransactionsJson',
-        '交易 ${t.id} 引用了不存在的分类 ${t.categoryId}, '
+        'Transaction ${t.id} references non-existent category ${t.categoryId}, '
         'amount=${t.amount}, note=${t.note}, happenedAt=${t.happenedAt}');
     }
 
@@ -157,9 +157,9 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
       if (t.syncId != null) 'syncId': t.syncId,
     };
 
-    // 添加账户信息
+    // Add account information
     if (t.type == 'transfer') {
-      // 转账：添加转出账户和转入账户
+      // Transfer: add source and target accounts
       if (t.accountId != null) {
         item['fromAccountName'] = accountIdToName[t.accountId];
       }
@@ -167,13 +167,13 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
         item['toAccountName'] = accountIdToName[t.toAccountId];
       }
     } else {
-      // 收入或支出：添加账户
+      // Income or Expense: add account
       if (t.accountId != null) {
         item['accountName'] = accountIdToName[t.accountId];
       }
     }
 
-    // 添加标签（逗号分隔的标签名称）
+    // Add tags (comma-separated tag names)
     final txTags = tagsMap[t.id];
     if (txTags != null && txTags.isNotEmpty) {
       item['tags'] = txTags.map((tag) => _sanitizeString(tag.name)).join(',');
@@ -182,7 +182,7 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     return item;
   }).toList();
 
-  // v1.20.0: 导出附件元数据
+  // v1.20.0: Export attachment metadata
   final attachmentsMap = <int, List<Map<String, dynamic>>>{}; // transactionId -> attachments
   if (txIds.isNotEmpty) {
     final allAttachments = await (db.select(db.transactionAttachments)
@@ -203,7 +203,7 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     }
   }
 
-  // 将附件信息添加到对应的交易 item 中
+  // Add attachment information to the corresponding transaction item
   for (int i = 0; i < txs.length; i++) {
     final txId = txs[i].id;
     if (attachmentsMap.containsKey(txId)) {
@@ -232,13 +232,13 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     }
   }
 
-  // 构建 categories 数组（包含图标、层级、父分类信息）
+  // Build categories array (including icon, level, and parent category info)
   final categoryItems = <Map<String, dynamic>>[];
   final allCategoriesList = await (db.select(db.categories)
         ..where((c) => c.id.isIn(allCategoriesSet.toList())))
       .get();
 
-  // 先导出一级分类，再导出二级分类（便于导入时先创建父分类）
+  // Export primary categories first, then secondary categories (to make it easier to create parent categories first during import)
   allCategoriesList.sort((a, b) {
     if (a.level != b.level) return a.level.compareTo(b.level);
     return a.id.compareTo(b.id);
@@ -249,30 +249,30 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
       'name': _sanitizeString(cat.name),
       'kind': cat.kind,
       'level': cat.level,
-      'sortOrder': cat.sortOrder, // 保存排序顺序
-      'iconType': cat.iconType, // 图标类型: material / custom / community
+      'sortOrder': cat.sortOrder, // Save sort order
+      'iconType': cat.iconType, // Icon type: material / custom / community
     };
 
-    // 添加图标信息（如果存在）
+    // Add icon information (if present)
     if (cat.icon != null && cat.icon!.isNotEmpty) {
       categoryItem['icon'] = cat.icon;
     }
 
-    // 添加自定义图标路径（如果存在）
+    // Add custom icon path (if present)
     if (cat.customIconPath != null && cat.customIconPath!.isNotEmpty) {
       categoryItem['customIconPath'] = cat.customIconPath;
     }
 
-    // 添加社区图标ID（如果存在）
+    // Add community icon ID (if present)
     if (cat.communityIconId != null && cat.communityIconId!.isNotEmpty) {
       categoryItem['communityIconId'] = cat.communityIconId;
     }
 
-    // 添加父分类名称（如果是二级分类）
+    // Add parent category name (if it's a subcategory)
     if (cat.level == 2 && cat.parentId != null) {
       final parentCat = allCategoriesList.firstWhere(
         (c) => c.id == cat.parentId,
-        orElse: () => allCategoriesList.first, // 不应该发生
+        orElse: () => allCategoriesList.first, // Should not happen
       );
       categoryItem['parentName'] = _sanitizeString(parentCat.name);
     }
@@ -280,7 +280,7 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     categoryItems.add(categoryItem);
   }
 
-  // 构建标签列表
+  // Build tag list
   final tagItems = allUsedTags.values.map((tag) {
     final tagItem = <String, dynamic>{
       'name': _sanitizeString(tag.name),
@@ -291,14 +291,14 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     return tagItem;
   }).toList();
 
-  // 检查账本是否存在
+  // Check if ledger exists
   if (ledger == null) {
-    logger.error('TransactionsJson', '账本 $ledgerId 不存在！');
+    logger.error('TransactionsJson', 'Ledger $ledgerId does not exist!');
     throw Exception(resolveAppLocalizations(null).ledgerMissing);
   }
 
   final payload = {
-    'version': 6, // 版本升级,新增 syncId 用于跨设备同步
+    'version': 6, // Version upgrade, added syncId for cross-device sync
     'exportedAt': DateTime.now().toUtc().toIso8601String(),
     'ledgerId': ledgerId,
     'ledgerName': ledger.name,
@@ -307,21 +307,21 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
     'count': items.length,
     'accounts': accountItems,
     'categories': categoryItems,
-    'tags': tagItems, // 新增：标签信息
+    'tags': tagItems, // Added: tag information
     'items': items,
   };
 
-  logger.debug('TransactionsJson', '导出完成: ${items.length} 条交易, ${categoryItems.length} 个分类');
+  logger.debug('TransactionsJson', 'Export complete: ${items.length} transactions, ${categoryItems.length} categories');
   return jsonEncode(payload);
 }
 
-// --- 导入 ---
+// --- Import ---
 
-/// 将 JSON 数据转换为统一的 ImportData 格式
+/// Converts JSON data to a unified ImportData format
 ImportData parseJsonToImportData(String jsonStr) {
   final data = jsonDecode(jsonStr) as Map<String, dynamic>;
 
-  // 解析账户
+  // Parse accounts
   final accounts = <ImportAccount>[];
   final jsonAccounts = data['accounts'] as List?;
   if (jsonAccounts != null) {
@@ -335,7 +335,7 @@ ImportData parseJsonToImportData(String jsonStr) {
     }
   }
 
-  // 解析分类
+  // Parse categories
   final categories = <ImportCategory>[];
   final jsonCategories = data['categories'] as List?;
   if (jsonCategories != null) {
@@ -354,7 +354,7 @@ ImportData parseJsonToImportData(String jsonStr) {
     }
   }
 
-  // 解析标签
+  // Parse tags
   final tags = <ImportTag>[];
   final jsonTags = data['tags'] as List?;
   if (jsonTags != null) {
@@ -366,19 +366,19 @@ ImportData parseJsonToImportData(String jsonStr) {
     }
   }
 
-  // 解析交易
+  // Parse transactions
   final transactions = <ImportTransaction>[];
   final jsonItems = data['items'] as List?;
   if (jsonItems != null) {
     for (final it in jsonItems.cast<Map<String, dynamic>>()) {
-      // 解析标签名称列表
+      // Parse tag name list
       List<String>? tagNames;
       final tagsStr = it['tags'] as String?;
       if (tagsStr != null && tagsStr.trim().isNotEmpty) {
         tagNames = tagsStr.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
       }
 
-      // 解析附件元数据
+      // Parse attachment metadata
       List<ImportAttachment>? attachments;
       final jsonAttachments = it['attachments'] as List?;
       if (jsonAttachments != null && jsonAttachments.isNotEmpty) {
@@ -404,7 +404,7 @@ ImportData parseJsonToImportData(String jsonStr) {
         categoryKind: it['categoryKind'] as String?,
         happenedAt: DateTime.parse(it['happenedAt'] as String).toLocal(),
         note: it['note'] as String?,
-        // 账户信息：转账用 fromAccountName/toAccountName，其他用 accountName
+        // Account information: use fromAccountName/toAccountName for transfers, accountName otherwise
         accountName: type != 'transfer' ? it['accountName'] as String? : null,
         fromAccountName: type == 'transfer' ? it['fromAccountName'] as String? : null,
         toAccountName: type == 'transfer' ? it['toAccountName'] as String? : null,
@@ -415,8 +415,8 @@ ImportData parseJsonToImportData(String jsonStr) {
     }
   }
 
-  // monthStartDay 在导出 payload 里有,但这里刻意不读 —— 恢复路径由
-  // syncLedgersFromServer 收敛(见 .docs/period-start-date/design.md §4)。
+  // monthStartDay is present in the export payload, but intentionally not read here -- restoration path is
+  // handled by syncLedgersFromServer (see .docs/period-start-date/design.md §4).
   return ImportData(
     accounts: accounts,
     categories: categories,
@@ -427,15 +427,15 @@ ImportData parseJsonToImportData(String jsonStr) {
   );
 }
 
-/// 解析 JSON 并增量导入
+/// Parses JSON and performs incremental import
 ///
-/// [repo] - 数据仓库
-/// [ledgerId] - 目标账本ID
-/// [jsonStr] - JSON 字符串
-/// [onProgress] - 进度回调 (已处理数, 总数)
+/// [repo] - Data repository
+/// [ledgerId] - Target ledger ID
+/// [jsonStr] - JSON string
+/// [onProgress] - Progress callback (processed count, total count)
 ///
-/// 返回 (inserted,) 元组：
-/// - inserted: 新增条数
+/// Returns (inserted,) tuple:
+/// - inserted: Number of newly added items
 Future<({int inserted})> importTransactionsJson(
   BaseRepository repo,
   int ledgerId,
@@ -443,13 +443,13 @@ Future<({int inserted})> importTransactionsJson(
   void Function(int done, int total)? onProgress,
   bool recordChanges = true,
 }) async {
-  // 1. 解析 JSON 为统一格式
+  // 1. Parse JSON into unified format
   final importData = parseJsonToImportData(jsonStr);
 
-  // 2. 使用统一导入服务
-  // [recordChanges] 默认 true 兼容 CSV 导入路径(`data_import_service` 会
-  // 通过 LocalRepository 写 local_changes 让本地变更能推到云端)。
-  // SyncEngine.runFullPull 走"从云端拉数据"路径,显式传 false 避免反向回流。
+  // 2. Use unified import service
+  // [recordChanges] defaults to true for CSV import compatibility (`data_import_service`
+  // writes local_changes via LocalRepository so local changes can be pushed to the cloud).
+  // SyncEngine.runFullPull takes the "pull data from cloud" path and explicitly passes false to avoid reverse flow.
   final result = await dataImportService.importData(
     repo,
     ledgerId,

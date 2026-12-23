@@ -6,9 +6,9 @@
 
     <!--
         scaleType=fitCenter:
-          按 Flutter 渲染图的原比例完整显示,不裁减,道理同 beecount_widget.xml
-          ——用户把 widget 拉到跟渲染图比例不一致的尺寸时,居中留白(letterbox)
-          而不是切内容或变形拉伸。
+          Display fully at the original proportions of the Flutter render without cropping, same rationale as beecount_widget.xml
+          — when the user resizes the widget to dimensions inconsistent with the render, center letterbox
+          instead of cropping content or distorting/stretching.
     -->
     <ImageView
         style="@style/WidgetArtworkImage"
@@ -18,8 +18,8 @@
         android:contentDescription="Widget content" />
 
     <!--
-        整块点击层:第一版不分区,点击任意位置都跳同一深链。
-        TODO: 分区点击(如按账户明细跳转)见 BeeCountNetWorthWidgetProvider 注释。
+        Entire click layer: Version 1 is undivided, clicking anywhere jumps to the same deep link.
+        TODO: Partitioned clicks (e.g. jumping by account details) see BeeCountNetWorthWidgetProvider comments.
     -->
     <FrameLayout
         android:id="@+id/widget_click"

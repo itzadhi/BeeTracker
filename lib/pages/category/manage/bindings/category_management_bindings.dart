@@ -40,19 +40,19 @@ class _CategoryGridViewState extends ConsumerState<_CategoryGridView> {
     }
   }
 
-  /// 加载数据：只构建一级分类列表，从已有数据判断是否有子分类
+  /// Load data: build top-level category list only, determine subcategories from existing data
   void _loadData() {
-    // 获取当前类型的一级分类
+    // Get top-level categories of current type
     final topLevelCategories = widget.categoriesWithCount
         .where((item) =>
             item.category.kind == widget.kind && item.category.level == 1)
         .toList();
 
-    // 按 sortOrder 排序
+    // Sort by sortOrder
     topLevelCategories
         .sort((a, b) => a.category.sortOrder.compareTo(b.category.sortOrder));
 
-    // 构建父分类ID集合，用于快速判断是否有子分类
+    // Build parent category ID set for quick subcategory check
     final parentIds = widget.categoriesWithCount
         .where((item) => item.category.parentId != null)
         .map((item) => item.category.parentId!)
@@ -61,10 +61,10 @@ class _CategoryGridViewState extends ConsumerState<_CategoryGridView> {
     final flatList = <_CategoryItem>[];
 
     for (final topItem in topLevelCategories) {
-      // 直接从内存数据判断是否有子分类
+      // Determine if subcategories exist directly from in-memory data
       final hasSubCategories = parentIds.contains(topItem.category.id);
 
-      // transactionCount 已经包含了所有子分类的交易数，不需要再累加
+      // transactionCount already includes transaction counts of all subcategories, no need to accumulate
       flatList.add(_CategoryItem(
         category: topItem.category,
         transactionCount: topItem.transactionCount,
@@ -97,12 +97,12 @@ class _CategoryGridViewState extends ConsumerState<_CategoryGridView> {
 
   @override
   Widget build(BuildContext context) {
-    // 数据还未加载完成
+    // Data not yet loaded
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // 过滤出一级分类
+    // Filter top-level categories
     final topLevelCategories =
         _flatList.where((item) => !item.isSubCategory).toList();
 
@@ -203,7 +203,7 @@ class _CategoryGridViewState extends ConsumerState<_CategoryGridView> {
     return _sortWrites;
   }
 
-  /// 显示子分类对话框
+  /// Show subcategory dialog
   Future<void> _showSubcategoryDialog(db.Category parentCategory) async {
     await showDialog(
       context: context,

@@ -44,8 +44,8 @@ import 'dart:ui';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// 全局 navigator key — 给 service 层(没有 BuildContext)push 路由使用。
-/// 当前用途:BeeCount Cloud 登录拿到 requires_2fa 时弹出 [Login2FAChallengeView]。
+/// Global navigator key — used by the service layer (which lacks a BuildContext) to push routes.
+/// Current purpose: Pops [Login2FAChallengeView] when BeeCount Cloud login returns requires_2fa.
 final GlobalKey<NavigatorState> globalNavigatorKey =
     GlobalKey<NavigatorState>();
 
@@ -54,47 +54,48 @@ Future<void> main() => runBeeCount();
 Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Edge-to-edge:让 Flutter 自己把内容(PrimaryHeader/皮肤)画到状态栏底下,
-  // 而不是请求系统给状态栏刷色 —— 后者在部分 OEM(华为 EMUI/鸿蒙)上会被无视,
-  // 导致 header 背景无法渗透到状态栏。iOS 本来就是全屏布局,不受影响。
+  // Edge-to-edge: Let Flutter draw content (PrimaryHeader/skins) under the status bar,
+  // rather than requesting the system to tint the status bar — the latter is ignored
+  // by some OEMs (Huawei EMUI/HarmonyOS), preventing the header background from 
+  // extending into the status bar. iOS uses full-screen layout by default and is unaffected.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  // 初始化日志系统（确保原生日志桥接就绪）
-  logger.info('App', '应用启动，日志系统已初始化');
-  debugPrint('📱 LoggerService 已初始化');
+  // Initialize logging system (ensures native log bridging is ready)
+  logger.info('App', 'App started, logging system initialized');
+  debugPrint('📱 LoggerService initialized');
 
-  // 初始化时区（必须在通知服务之前，修复iOS通知问题）
+  // Initialize time zone (must be before notification service to fix iOS notification issues)
   try {
     NotificationFactory.initializeTimeZone();
   } catch (e) {
-    debugPrint('⚠️  时区初始化失败（可能在不支持的平台上运行）: $e');
+    debugPrint('⚠️  Time zone initialization failed (may be running on an unsupported platform): $e');
   }
 
-  // 配置iOS App Group（widget和主app共享数据必需）
+  // Configure iOS App Group (required for sharing data between widget and main app)
   try {
     if (Platform.isIOS) {
       await HomeWidget.setAppGroupId('group.com.beetracker.app');
     }
   } catch (e) {
-    debugPrint('⚠️  HomeWidget 插件初始化失败（可能在不支持的平台上运行）: $e');
+    debugPrint('⚠️  HomeWidget plugin initialization failed (may be running on an unsupported platform): $e');
   }
 
-  // 初始化通知服务
+  // Initialize notification service
   try {
     final notificationUtil = NotificationFactory.getInstance();
     await notificationUtil.initialize();
   } catch (e) {
-    debugPrint('⚠️  通知服务初始化失败（可能在不支持的平台上运行）: $e');
+    debugPrint('⚠️  Notification service initialization failed (may be running on an unsupported platform): $e');
   }
 
-  // 恢复用户的记账提醒设置（关键修复：应用重启后自动恢复提醒）
+  // Restore user's bookkeeping reminder settings (critical fix: automatically restore reminders after app restart)
   await _restoreUserReminder();
 
-  // 启动提醒监控服务（监听应用生命周期，自动恢复丢失的提醒）
+  // Start reminder monitoring service (listens to app lifecycle and automatically recovers lost reminders)
   try {
     ReminderMonitorService().startMonitoring();
   } catch (e) {
-    debugPrint('⚠️  提醒监控服务启动失败（可能在不支持的平台上运行）: $e');
+    debugPrint('⚠️  Reminder monitoring service startup failed (may be running on an unsupported platform): $e');
   }
 
   // Ensure BeeTracker defaults to full Supabase cloud backed by Vercel API
@@ -111,7 +112,7 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
           ? Color(savedPrimary)
           : BeeTheme.accentPurple;
 
-  // 创建全局ProviderContainer（需要在周期交易生成之前创建，因为需要使用 repositoryProvider）
+  // Create global ProviderContainer (needs to be created before recurring transaction generation because repositoryProvider is required)
   final container = ProviderContainer(
     overrides: [
       themeModeProvider.overrideWith((_) => initialThemeMode),
@@ -123,61 +124,61 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
 
   listenForAppWidgetUpdates(container);
 
-  // 初始化应用模式（需要在生成重复交易之前，确保模式正确）
-  // 直接从 SharedPreferences 读取并设置到 appModeProvider
+  // Initialize app mode (must be done before generating recurring transactions to ensure the correct mode)
+  // Read directly from SharedPreferences and set to appModeProvider
   await _initializeAppMode(container);
 
-  // 注意：不再在启动时生成重复交易
-  // 周期交易生成已移至 appSplashInitProvider 中（等待数据库完全初始化后执行）
+  // Note: No longer generating recurring transactions on startup
+  // Recurring transaction generation has been moved to appSplashInitProvider (executed after the database is fully initialized)
   // await _generatePendingRecurringTransactions(container);
 
-  // 恢复信用卡还款提醒
+  // Restore credit card repayment reminders
   try {
     final repo = container.read(repositoryProvider);
     await CreditCardReminderService.restoreAllReminders(
       getCreditCardAccounts: () => repo.getCreditCardAccounts(),
     );
   } catch (e) {
-    // 静默失败，不影响启动
+    // Fail silently, does not affect startup
   }
 
-  // [已删除] v1.15.0 账户独立迁移 & v2.7.1 转账分类迁移
-  // 所有活跃用户已完成，Drift onUpgrade 已覆盖相关 schema 变更
-  // 硬编码 SQL 重建表会导致新增字段丢失（如 sort_order），故移除
+  // [Deleted] v1.15.0 Account independent migration & v2.7.1 Transfer category migration
+  // All active users have completed it, Drift onUpgrade has covered relevant schema changes
+  // Hardcoding SQL to rebuild tables would cause new fields to be lost (such as sort_order), so it is removed
 
-  // 注册小组件交互回调
+  // Register widget interaction callback
   try {
     await WidgetManager.registerCallback();
   } catch (e) {
-    logger.warning('App', '小组件回调注册失败（可能在不支持的平台上运行）: $e');
+    logger.warning('App', 'Widget callback registration failed (may be running on an unsupported platform): $e');
   }
 
-  // 恢复截图自动识别设置（Android专属），传入container
+  // Restore screenshot automatic recognition settings (Android only), passing container
   await _restoreScreenshotMonitor(container);
 
-  // 初始化图片分享处理服务（Android专属）
+  // Initialize image sharing handler service (Android only)
   if (Platform.isAndroid) {
     _setupImageShareHandler(container);
   }
 
-  // 启动 URL 监听（用于快捷指令/AppLink 自动记账）
+  // Start URL listener (for shortcuts / AppLink automatic bookkeeping)
   _setupUrlListener(container);
 
-  // 注册 BeeCount Cloud 2FA challenge handler。当 server 返回 requires_2fa=true,
-  // service 层会调这个 handler 弹出 Login2FAChallengeDialog 让用户输码。
-  // 验证失败留在对话框就地展示错误,验证通过 / 用户取消才关闭。详见 .docs/2fa-design.md
+  // Register BeeCount Cloud 2FA challenge handler. When server returns requires_2fa=true,
+  // the service layer calls this handler to pop up Login2FAChallengeDialog for the user to enter the code.
+  // If verification fails, stay in the dialog to display the error locally; close only on successful verification / user cancellation. See .docs/2fa-design.md for details.
   BeeCountCloudProvider.globalTwoFactorHandler = (request) async {
     final ctx = globalNavigatorKey.currentContext;
     if (ctx == null) {
-      // 极端场景:cloud auth 在 navigator 还没 attach 之前触发,只能视为取消
+      // Extreme scenario: cloud auth triggered before navigator is attached, can only be considered canceled
       return false;
     }
     return await Login2FAChallengeDialog.show(ctx, request);
   };
 
-  // 启动一次性磁盘孤立文件 GC(attachments / attachment_thumbs / custom_icons),
-  // 清理历史版本遗留的文件。标志位 SharedPreferences 保证只跑一次。后台异步
-  // 执行,失败不致命。
+  // Start one-time disk orphan file GC (attachments / attachment_thumbs / custom_icons),
+  // cleaning up files left over from historical versions. SharedPreferences flag ensures it runs only once. Asynchronous in the background,
+  // failure is non-fatal.
   unawaited(_runOrphanFileGcOnce(container));
 
   runApp(UncontrolledProviderScope(
@@ -186,19 +187,19 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
   ));
 }
 
-/// 恢复用户之前设置的记账提醒
+/// Restore bookkeeping reminders previously set by the user
 ///
-/// 问题场景：
-/// - 应用被系统杀死后，通知任务会丢失
-/// - 应用更新后，通知任务会被清除
-/// - 手机重启后，通知任务需要重新设置
+/// Problem scenarios:
+/// - When the app is killed by the system, notification tasks are lost
+/// - When the app is updated, notification tasks are cleared
+/// - After phone reboot, notification tasks need to be re-configured
 ///
-/// 解决方案：
-/// - 在应用启动时检查用户是否开启了提醒
-/// - 如果开启了，重新设置通知任务
+/// Solution:
+/// - Check if the user has enabled reminders when the app starts
+/// - If enabled, re-configure the notification tasks
 Future<void> _restoreUserReminder() async {
   try {
-    debugPrint('🔄 检查并恢复记账提醒...');
+    debugPrint('🔄 Checking and restoring bookkeeping reminders...');
     final prefs = await SharedPreferences.getInstance();
     final isEnabled = prefs.getBool('reminder_enabled') ?? false;
 
@@ -206,13 +207,13 @@ Future<void> _restoreUserReminder() async {
       final hour = prefs.getInt('reminder_hour') ?? 21;
       final minute = prefs.getInt('reminder_minute') ?? 0;
       debugPrint(
-          '✅ 发现用户已启用记账提醒: ${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}');
-      debugPrint('🔔 正在重新设置提醒任务...');
+          '✅ Found user-enabled bookkeeping reminder: ${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}');
+      debugPrint('🔔 Re-configuring reminder task...');
 
       try {
         final notificationUtil = NotificationFactory.getInstance();
-        // 冷启动时 languageProvider 的异步加载可能未完成,直接读同一组
-        // 偏好键(与 provider 共用常量),让应用内语言覆盖在恢复路径同样生效。
+        // During cold start, asynchronous loading of languageProvider may not be complete; read the same preference key directly
+        // (shared constant with the provider) so the in-app language override takes effect on the recovery path as well.
         final languageCode = prefs.getString(LanguageNotifier.languagePrefKey);
         final countryCode =
             prefs.getString(LanguageNotifier.languagePrefCountryKey);
@@ -225,114 +226,114 @@ Future<void> _restoreUserReminder() async {
           hour: hour,
           minute: minute,
         );
-        debugPrint('✅ 记账提醒已成功恢复');
+        debugPrint('✅ Bookkeeping reminder successfully restored');
       } catch (e) {
-        debugPrint('❌ 记账提醒设置失败（可能在不支持的平台上运行）: $e');
+        debugPrint('❌ Bookkeeping reminder setup failed (may be running on an unsupported platform): $e');
       }
     } else {
-      debugPrint('ℹ️  用户未启用记账提醒，跳过恢复');
+      debugPrint('ℹ️  User has not enabled bookkeeping reminders, skipping restoration');
     }
   } catch (e) {
-    debugPrint('❌ 恢复记账提醒失败: $e');
-    // 不抛出异常，避免影响应用启动
+    debugPrint('❌ Failed to restore bookkeeping reminders: $e');
+    // Do not throw exceptions to avoid affecting app startup
   }
 }
 
-/// 恢复截图自动识别设置（仅Android）
+/// Restore screenshot auto-recognition settings (Android only)
 ///
-/// 问题场景：
-/// - 应用重启后，截图监听服务会丢失
-/// - 需要自动恢复用户之前的设置
+/// Problem scenarios:
+/// - After app restart, the screenshot monitoring service is lost
+/// - Needs to automatically restore user's previous settings
 ///
-/// 解决方案：
-/// - 在应用启动时检查用户是否开启了截图监听
-/// - 如果开启了，重新启动监听服务
+/// Solution:
+/// - Check if the user has enabled screenshot monitoring when the app starts
+/// - If enabled, restart the monitoring service
 Future<void> _restoreScreenshotMonitor(ProviderContainer container) async {
   if (!Platform.isAndroid) return;
 
   try {
-    debugPrint('📸 检查并恢复截图自动识别...');
+    debugPrint('📸 Checking and restoring screenshot auto-recognition...');
     final screenshotMonitor = ScreenshotMonitorService(container);
     final isEnabled = await screenshotMonitor.isEnabled();
 
     if (isEnabled) {
-      debugPrint('✅ 发现用户已启用截图自动识别');
-      debugPrint('🔄 正在重新启动监听服务...');
+      debugPrint('✅ Found user-enabled screenshot auto-recognition');
+      debugPrint('🔄 Restarting monitoring service...');
       await screenshotMonitor.enable();
-      debugPrint('✅ 截图监听服务已成功恢复');
+      debugPrint('✅ Screenshot monitoring service successfully restored');
     } else {
-      debugPrint('ℹ️  用户未启用截图自动识别，跳过恢复');
+      debugPrint('ℹ️  User has not enabled screenshot auto-recognition, skipping restoration');
     }
   } catch (e) {
-    debugPrint('❌ 恢复截图监听失败: $e');
-    // 不抛出异常，避免影响应用启动
+    debugPrint('❌ Failed to restore screenshot monitoring: $e');
+    // Do not throw exceptions to avoid affecting app startup
   }
 }
 
-/// 初始化应用模式
+/// Initialize application mode
 ///
-/// 在应用启动时从 SharedPreferences 读取模式并设置到 appModeProvider
-/// 这样可以确保后续使用 repositoryProvider 时能获取到正确的模式
-/// [container] Provider容器
+/// Read mode from SharedPreferences at app startup and set it to appModeProvider
+/// This ensures subsequent usage of repositoryProvider gets the correct mode
+/// [container] Provider container
 Future<void> _initializeAppMode(ProviderContainer container) async {
   try {
-    debugPrint('⏳ 初始化应用模式...');
+    debugPrint('⏳ Initializing app mode...');
 
-    // 从 SharedPreferences 直接读取模式
+    // Read mode directly from SharedPreferences
     final prefs = await SharedPreferences.getInstance();
     final modeStr = prefs.getString('app_mode');
     final mode = modeStr != null ? AppMode.fromString(modeStr) : AppMode.local;
 
-    // 使用 switchMode 方法设置模式，确保 repositoryProvider 能立即获取到正确的模式
-    // switchMode 不会重复写入 SharedPreferences，因为值已经存在
+    // Use switchMode method to set mode, ensuring repositoryProvider immediately gets the correct mode
+    // switchMode will not write to SharedPreferences repeatedly since the value already exists
     await container.read(appModeProvider.notifier).switchMode(mode);
 
-    debugPrint('✅ 应用模式已初始化: ${mode.label}');
+    debugPrint('✅ App mode initialized: ${mode.label}');
   } catch (e, stackTrace) {
-    debugPrint('⚠️  应用模式初始化失败: $e');
-    logger.error('Main', '应用模式初始化失败', e, stackTrace);
+    debugPrint('⚠️  App mode initialization failed: $e');
+    logger.error('Main', 'App mode initialization failed', e, stackTrace);
   }
 }
 
-/// 设置图片分享处理（Android专属）
+/// Setup image sharing handler (Android exclusive)
 ///
-/// 初始化 ImageShareHandlerService 以接收从相册或其他应用分享的图片
-/// 分享的图片会自动触发记账流程
+/// Initialize ImageShareHandlerService to receive images shared from gallery or other apps
+/// Shared images will automatically trigger the bookkeeping workflow
 void _setupImageShareHandler(ProviderContainer container) {
   try {
-    logger.info('App', '🖼️  [Android] 初始化图片分享处理服务...');
+    logger.info('App', '🖼️  [Android] Initializing image sharing handler service...');
 
-    // 初始化服务（会自动设置MethodChannel监听器）
+    // Initialize service (automatically sets up MethodChannel listener)
     ImageShareHandlerService(container);
 
-    logger.info('App', '✅ [Android] 图片分享处理服务已启动');
+    logger.info('App', '✅ [Android] Image sharing handler service started');
   } catch (e) {
-    logger.error('App', '❌ [Android] 图片分享处理服务初始化失败', e);
-    // 不抛出异常，避免影响应用启动
+    logger.error('App', '❌ [Android] Image sharing handler service initialization failed', e);
+    // Do not throw exceptions to avoid affecting app startup
   }
 }
 
-/// 设置 URL 监听（用于 AppLink）
+/// Setup URL listener (for AppLink)
 ///
-/// 监听 beetracker:// URL Scheme 调用
-/// 支持的URL格式:
-/// - beetracker://voice - 语音记账
-/// - beetracker://image - 图片记账（从相册）
-/// - beetracker://camera - 拍照记账
-/// - beetracker://ai-chat - AI 小助手
-/// - beetracker://add?amount=100&type=expense - 自动记账
-/// - beetracker://auto-billing?text=... - 文本自动记账（兼容旧版）
-/// - beetracker://quick-billing - 快速记账（兼容旧版）
+/// Listen to beetracker:// URL Scheme calls
+/// Supported URL formats:
+/// - beetracker://voice - Voice bookkeeping
+/// - beetracker://image - Image bookkeeping (from gallery)
+/// - beetracker://camera - Camera bookkeeping
+/// - beetracker://ai-chat - AI Assistant
+/// - beetracker://add?amount=100&type=expense - Automatic bookkeeping
+/// - beetracker://auto-billing?text=... - Text automatic bookkeeping (legacy compatibility)
+/// - beetracker://quick-billing - Quick bookkeeping (legacy compatibility)
 void _setupUrlListener(ProviderContainer container) {
   try {
-    logger.info('AppLink', '初始化URL监听...');
+    logger.info('AppLink', 'Initializing URL listener...');
 
     final appLinks = AppLinks();
     final appLinkService = AppLinkService(container);
 
-    // 设置导航回调
+    // Set navigation callback
     appLinkService.onNavigate = (action, {params}) {
-      logger.info('AppLink', '触发导航: $action');
+      logger.info('AppLink', 'Trigger navigation: $action');
       if (action == AppLinkAction.newTransaction && params != null) {
         container.read(pendingNewTransactionTypeProvider.notifier).state =
             params.type;
@@ -345,28 +346,28 @@ void _setupUrlListener(ProviderContainer container) {
       container.read(pendingAppLinkActionProvider.notifier).state = action;
     };
 
-    // 用 Navigator 的 OverlayState 直接弹 toast —— deep-link 在冷启动/任意页面
-    // 处理,没有就近 BuildContext;不能用 globalNavigatorKey.currentContext
-    // (它在 Overlay 之上,Overlay.of 找不到祖先 Overlay)。overlay 没就绪时退
-    // 回日志(用 deep-link 的多是极客,日志中心也能看到)。
+    // Use Navigator's OverlayState to pop toast directly — deep-link is processed
+    // during cold start / any page, without a nearby BuildContext; globalNavigatorKey.currentContext cannot be used
+    // (it is above Overlay, Overlay.of cannot find ancestor Overlay). Fall back to logging when overlay is not ready
+    // (most deep-link users are geeks, visible in log center).
     void showAppLinkToast(String message, {BeeTone tone = BeeTone.neutral}) {
       final overlay = globalNavigatorKey.currentState?.overlay;
       if (overlay != null) {
         showBeeToastOnOverlay(overlay, message, tone: tone);
       } else {
-        logger.warning('AppLink', 'overlay 未就绪,toast 改记日志: $message');
+        logger.warning('AppLink', 'Overlay not ready, falling back toast to log: $message');
       }
     }
 
-    // 自动记账成功提示("已记录 xx 元")
+    // Automatic bookkeeping success prompt ("Recorded xx amount")
     appLinkService.onShowToast =
         (message) => showAppLinkToast(message, tone: BeeTone.success);
 
-    // 冷启动时 uriLinkStream 会在 app 还在 Splash 预加载、provider 尚未就绪时
-    // 立即吐出启动 URL。此时直接 handleUrl 会因 currentLedgerProvider 还在
-    // loading 而误判"无账本"静默失败(issue #162)。因此:未 ready 先暂存,等
-    // appInitState 变 ready(Splash 完成、账本已恢复、navigator 已 attach)后
-    // 再统一处理。
+    // During cold start, uriLinkStream might emit startup URLs immediately when the app is still
+    // in Splash pre-loading and providers are not yet ready. Directly calling handleUrl here would cause
+    // currentLedgerProvider to still be loading, resulting in a false-positive "no ledger" silent failure (issue #162). Therefore:
+    // stash when not ready, and process uniformly once appInitState becomes ready
+    // (Splash complete, ledger restored, navigator attached).
     final pendingUris = <Uri>[];
 
     bool isAppReady() =>
@@ -375,14 +376,14 @@ void _setupUrlListener(ProviderContainer container) {
     Future<void> dispatch(Uri uri) async {
       try {
         final result = await appLinkService.handleUrl(uri);
-        // 失败/拦截(参数不全、分类不存在等)→ toast 提醒用户。具体原因
-        // _handleAddTransaction 里已记 warning 日志,这里再弹一层。
+        // Failure/intercept (incomplete parameters, missing category, etc.) → toast prompt user. Specific reasons
+        // are already logged as warning in _handleAddTransaction, pop another layer here.
         if (!result.success && result.message != null) {
-          logger.warning('AppLink', '处理URL未成功: $uri -> ${result.message}');
+          logger.warning('AppLink', 'URL handling unsuccessful: $uri -> ${result.message}');
           showAppLinkToast(result.message!, tone: BeeTone.warning);
         }
       } catch (e, st) {
-        logger.error('AppLink', '处理URL异常: $uri', e, st);
+        logger.error('AppLink', 'URL handling exception: $uri', e, st);
       }
     }
 
@@ -390,20 +391,20 @@ void _setupUrlListener(ProviderContainer container) {
       if (pendingUris.isEmpty) return;
       final uris = List<Uri>.from(pendingUris);
       pendingUris.clear();
-      logger.info('AppLink', '应用已就绪,处理暂存的 ${uris.length} 个URL');
+      logger.info('AppLink', 'App is ready, processing ${uris.length} stashed URLs');
       for (final uri in uris) {
         dispatch(uri);
       }
     }
 
-    // app 变 ready 时,flush 冷启动期间暂存的 URL
+    // Flush URLs stashed during cold start when app becomes ready
     container.listen<AppInitState>(appInitStateProvider, (prev, next) {
       if (next == AppInitState.ready) flushPendingUris();
     });
 
-    // 监听URL(冷启动初始链接 + 应用在后台时的后续链接都走这里)
+    // Listen to URLs (initial cold start links + subsequent links while app is in background all go here)
     appLinks.uriLinkStream.listen((uri) {
-      logger.info('AppLink', '收到URL: $uri');
+      logger.info('AppLink', 'Received URL: $uri');
       if (AppLinkService.parseAction(uri) == AppLinkAction.authCallback) {
         dispatch(uri);
         return;
@@ -411,11 +412,11 @@ void _setupUrlListener(ProviderContainer container) {
       if (isAppReady()) {
         dispatch(uri);
       } else {
-        logger.info('AppLink', '应用未就绪,暂存冷启动URL: $uri');
+        logger.info('AppLink', 'App not ready, stashing cold-start URL: $uri');
         pendingUris.add(uri);
       }
     }, onError: (err) {
-      logger.error('AppLink', 'URL监听错误', err);
+      logger.error('AppLink', 'URL listener error', err);
     });
 
     // Handle cold-start OAuth/verification deep links if the OS recreated the app
@@ -432,13 +433,13 @@ void _setupUrlListener(ProviderContainer container) {
       }
     }());
 
-    // 注意：不使用 getInitialLink/getLatestLink，因为它们会缓存旧链接
-    // 只依赖 uriLinkStream，它会在应用通过 URL 启动时立即触发
+    // Note: Do not use getInitialLink/getLatestLink because they cache old links
+    // Rely solely on uriLinkStream, which triggers immediately when the app launches via URL
 
-    logger.info('AppLink', 'URL监听已启动');
+    logger.info('AppLink', 'URL listener started');
   } catch (e) {
-    logger.error('AppLink', 'URL监听初始化失败', e);
-    // 不抛出异常，避免影响应用启动
+    logger.error('AppLink', 'URL listener initialization failed', e);
+    // Do not throw exceptions to avoid affecting app startup
   }
 }
 
@@ -447,14 +448,14 @@ class NoGlowScrollBehavior extends MaterialScrollBehavior {
   @override
   Widget buildOverscrollIndicator(
       BuildContext context, Widget child, ScrollableDetails details) {
-    return child; // 去除 Android 上的发光效果，避免顶部出现一抹红
+    return child; // Remove the glow effect on Android to avoid a red flash at the top
   }
 }
 
 class MainApp extends ConsumerWidget {
   const MainApp({super.key});
 
-  // 根据初始化状态和欢迎页面状态决定显示哪个页面
+  // Determine which page to show based on initialization state and welcome page state
   Widget _getHomePage(AppInitState initState, WidgetRef ref) {
     // Login must come first before onboarding or main app.
     final authMachine = ref.watch(authSessionMachineProvider);
@@ -483,18 +484,18 @@ class MainApp extends ConsumerWidget {
     // Resolve first-launch routing before starting a data snapshot. Otherwise
     // an empty pre-onboarding cache could survive until setup creates a ledger.
     if (ref.watch(welcomeCheckProvider).isLoading) return const SplashPage();
-    // 首先检查是否需要显示欢迎页面
+    // First check if the welcome page needs to be shown
     final shouldShowWelcome = ref.watch(shouldShowWelcomeProvider);
     if (shouldShowWelcome) {
       return const WelcomePage();
     }
 
-    // 欢迎页面完成后，根据初始化状态显示对应页面
+    // After welcome page is completed, show corresponding page based on initialization state
     if (initState != AppInitState.ready) {
       return const AppStartupGate(child: SizedBox.shrink());
     }
 
-    // 检查是否需要显示锁屏
+    // Check if lock screen needs to be shown
     final isLocked = ref.watch(isAppLockedProvider);
     if (isLocked) {
       return const AppLockScreen();
@@ -530,22 +531,22 @@ class MainApp extends ConsumerWidget {
       }
     });
 
-    // 首先检查是否需要显示欢迎页面
+    // First check if the welcome page needs to be shown
     ref.watch(welcomeCheckProvider);
 
-    // 检查应用初始化状态
+    // Check app initialization state
     final initState = ref.watch(appInitStateProvider);
     final selectedLanguage = ref.watch(languageProvider);
 
     // AppStartupGate starts initialization after first-launch routing settles.
 
-    // 周期交易生成已统一在 appSplashInitProvider 中处理
+    // Recurring transaction generation is handled uniformly in appSplashInitProvider
 
     final primary = ref.watch(displaySkinPrimaryColorProvider);
     final platform = Theme.of(context).platform;
     final theme = BeeTheme.lightTheme(platform: platform, primary: primary);
     final darkTheme = BeeTheme.darkTheme(platform: platform, primary: primary);
-    // Clamp 系统字体缩放，避免部分设备设置 1.5+ 造成 UI 溢出
+    // Clamp system font scaling to prevent UI overflow on devices with 15%+ settings
     final media = MediaQuery.of(context);
     // init font scale persistence
     ref.watch(fontScaleInitProvider);
@@ -600,7 +601,7 @@ class MainApp extends ConsumerWidget {
             ],
           ));
         },
-        // 显式命名根路由，便于路由日志与 popUntil 精确识别
+        // Explicitly name the root route for precise route logging and popUntil recognition
         home: _getHomePage(initState, ref),
         onGenerateRoute: (settings) {
           if (settings.name == Navigator.defaultRouteName ||
@@ -616,14 +617,13 @@ class MainApp extends ConsumerWidget {
   }
 }
 
-/// 一次性磁盘孤立文件清理 —— 清历史版本遗留的:
-///   - `attachments/*.jpg` + `attachment_thumbs/*.jpg`:历史 sync pull 删交易时
-///     只删表行不清磁盘,或者用户端在某版本之前没有完整清理的附件
-///   - `custom_icons/*.png`:旧版 deleteCategory 只删分类行,customIconPath 指向
-///     的本地图标文件遗留
+/// One-time disk orphan file cleanup — cleans up leftovers from historical versions:
+///   - `attachments/*.jpg` + `attachment_thumbs/*.jpg`: Historical sync pull deleted transactions by
+///     only clearing table rows without clearing disk, or attachments not fully cleaned up by user clients before certain versions
+///   - `custom_icons/*.png`: Older deleteCategory only deleted category rows, leaving local icon files pointed to by customIconPath
 ///
-/// SharedPreferences 标志位 `orphan_file_gc_v1_done` 保证只跑一次。失败全部
-/// try/catch 吞掉 —— 这是 nice-to-have,不应 block app 启动。
+/// SharedPreferences flag `orphan_file_gc_v1_done` ensures it runs only once. All failures are
+/// swallowed via try/catch — this is nice-to-have and should not block app startup.
 Future<void> _runOrphanFileGcOnce(ProviderContainer container) async {
   try {
     final prefs = await SharedPreferences.getInstance();
@@ -632,7 +632,7 @@ Future<void> _runOrphanFileGcOnce(ProviderContainer container) async {
 
     final db = container.read(databaseProvider);
 
-    // 给主线程让路,启动关键路径先跑完
+    // Yield to the main thread, let critical path run first
     await Future.delayed(const Duration(seconds: 3));
 
     var attCleaned = 0;
@@ -665,7 +665,7 @@ Future<void> _runOrphanFileGcOnce(ProviderContainer container) async {
       final cacheDir = await getTemporaryDirectory();
       final thumbDir = Directory('${cacheDir.path}/attachment_thumbs');
       if (await thumbDir.exists()) {
-        // 缩略图命名规则:`<basename(fileName)>_thumb.jpg`
+        // Thumbnail naming convention: `<basename(fileName)>_thumb.jpg`
         final usedThumbNames = <String>{
           for (final row in await db.select(db.transactionAttachments).get())
             '${p.basenameWithoutExtension(row.fileName)}_thumb.jpg',
@@ -720,10 +720,10 @@ Future<void> _runOrphanFileGcOnce(ProviderContainer container) async {
     await prefs.setBool(flagKey, true);
     logger.info(
       'OrphanGC',
-      '一次性清理完成 attachments=$attCleaned thumbs=$thumbCleaned icons=$iconCleaned',
+      'One-time cleanup completed attachments=$attCleaned thumbs=$thumbCleaned icons=$iconCleaned',
     );
   } catch (e, st) {
-    // 任何异常都不该影响 app 启动。下次启动还会重试(因为没设 flag)。
-    logger.warning('OrphanGC', '一次性清理异常(会在下次启动重试): $e\n$st');
+    // No exception should affect app startup. It will retry on next startup (since flag is not set).
+    logger.warning('OrphanGC', 'One-time cleanup exception (will retry on next startup): $e\n$st');
   }
 }

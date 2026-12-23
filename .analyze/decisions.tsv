@@ -1,0 +1,55 @@
+test_file	missing_item	decision	reason	commit
+test/cloud/sync/fixture_oracle_test.dart	qa/cloud_sync/fixture.dart	DELETE	Deleted fixture oracle not in repo	f8c54d4
+test/github_community_test.dart	pages/settings/github_community_page.dart	DELETE	GitHub community feature intentionally removed	f8c54d4
+test/pages/settings/smart_billing_attachment_settings_test.dart	pages/settings/smart_billing_page.dart	DELETE	Smart billing feature intentionally removed	f8c54d4
+test/services/ai/assistant_execution_metadata_test.dart	pages/ai/chat/bindings/agent_execution_timeline.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/agent_activity_page_test.dart	pages/ai/agent_activity_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/agent_assistant_settings_page_test.dart	pages/ai/agent_assistant_settings_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/agent_conversation_start_test.dart	pages/ai/chat/widgets/agent_empty_conversation.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/agent_financial_answer_test.dart	pages/ai/chat/widgets/agent_financial_answer.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/agent_memory_page_test.dart	pages/ai/agent_memory_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/agent_message_visibility_test.dart	pages/ai/agent_message_visibility.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/agent_permissions_page_test.dart	pages/ai/agent_permissions_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/agent_receipt_scope_test.dart	pages/ai/chat/widgets/bill_card_widget.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/ai_chat_page_lifecycle_test.dart	pages/ai/ai_chat_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/ai_chat_theme_change_test.dart	pages/ai/ai_chat_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/pages/ai/ledger_evidence_sheet_test.dart	pages/ai/ai_chat_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/ai/agent_brand_mark_test.dart	pages/ai/chat/widgets/agent_brand_mark.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/ai/agent_chat_shell_test.dart	pages/ai/chat/widgets/agent_chat_shell.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/ai/agent_execution_timeline_test.dart	pages/ai/chat/bindings/agent_execution_timeline.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/ai/agent_follow_up_questions_test.dart	pages/ai/chat/bindings/agent_follow_up_questions.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/ai/agent_markdown_text_test.dart	pages/ai/chat/widgets/agent_markdown_text.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/ai/agent_tool_authorization_dialog_test.dart	pages/ai/bindings/agent_tool_authorization_dialog.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/ai/bill_card_widget_test.dart	pages/ai/chat/widgets/bill_card_widget.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/v4_account_balance_adjustment_test.dart	dev/component_gallery/business_page.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_account_detail_components_test.dart	dev/component_gallery/business_page.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_ai_advanced_test.dart	dev/component_gallery/ai_advanced_sample.dart	DELETE	AI & dev gallery removed	f8c54d4
+test/widgets/v4_ai_conversation_test.dart	dev/component_gallery/bindings/ai_conversation_preview.dart	DELETE	AI & dev gallery removed	f8c54d4
+test/widgets/v4_ai_prompt_controller_test.dart	pages/ai/prompt/controllers/ai_prompt_controller.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/v4_ai_prompt_gallery_test.dart	dev/component_gallery/ai_prompt_sample.dart	DELETE	AI & dev gallery removed	f8c54d4
+test/widgets/v4_ai_prompt_page_test.dart	pages/ai/ai_prompt_edit_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/v4_ai_provider_controller_test.dart	pages/ai/providers/controllers/ai_provider_editor_controller.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/v4_ai_provider_gallery_test.dart	dev/component_gallery/ai_provider_sample.dart	DELETE	AI & dev gallery removed	f8c54d4
+test/widgets/v4_ai_provider_pages_test.dart	pages/ai/ai_provider_manage_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/v4_ai_settings_gallery_test.dart	dev/component_gallery/ai_settings_sample.dart	DELETE	AI & dev gallery removed	f8c54d4
+test/widgets/v4_ai_settings_page_test.dart	pages/ai/ai_settings_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/v4_component_gallery_test.dart	dev/component_gallery/component_gallery_page.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_detail_currency_sample_test.dart	dev/component_gallery/detail_currency_sample.dart	DELETE	Dev component gallery & multi-currency removed	f8c54d4
+test/widgets/v4_exchange_rate_page_test.dart	pages/currency/exchange_rate_page.dart	DELETE	Exchange rate feature intentionally removed	f8c54d4
+test/widgets/v4_execution_depth_gallery_test.dart	dev/component_gallery/execution_depth_sample.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_extracted_component_gallery_test.dart	dev/component_gallery/business_page.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_gallery_motion_test.dart	dev/component_gallery/component_gallery_page.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_live_gallery_test.dart	dev/component_gallery/bindings/live_business_preview.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_refresh_gallery_test.dart	dev/component_gallery/refresh_business_samples.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_skin_release_gate_test.dart	pages/settings/header_skin_page.dart	DELETE	Skins feature intentionally removed	f8c54d4
+test/widgets/v4_skin_selector_page_test.dart	pages/settings/header_skin_page.dart	DELETE	Skins & bottom tab bar removed	f8c54d4
+test/widgets/v4_smart_billing_gallery_test.dart	dev/component_gallery/billing_guide_sample.dart	DELETE	Smart billing & dev gallery removed	f8c54d4
+test/widgets/v4_smart_billing_page_test.dart	pages/settings/smart_billing_page.dart	DELETE	Smart billing feature intentionally removed	f8c54d4
+test/widgets/v4_transaction_adaptive_test.dart	dev/component_gallery/transaction_fixture.dart	DELETE	Dev gallery transaction fixture removed	f8c54d4
+test/widgets/v4_assistant_settings_page_test.dart	pages/ai/agent_assistant_settings_page.dart	DELETE	AI assistant intentionally removed	f8c54d4
+test/widgets/v4_analytics_gallery_test.dart	dev/component_gallery/analytics_sample.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_auto_billing_preview_test.dart	dev/component_gallery/bindings/auto_billing_preview.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_budget_editor_image_test.dart	dev/component_gallery/budget_editor_sample.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_calendar_gallery_test.dart	dev/component_gallery/calendar_sample.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_asset_overview_components_test.dart	dev/component_gallery/business_page.dart	DELETE	Dev component gallery removed	f8c54d4
+test/widgets/v4_category_management_components_test.dart	dev/component_gallery/business_page.dart	DELETE	Dev component gallery removed	f8c54d4

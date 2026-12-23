@@ -1,9 +1,9 @@
 import '../../ai/core/bill_info.dart';
 
-/// 将已落库交易的关联资料组装为 AI 账单卡片数据。
+/// Assembles related data of stored transactions into AI bill card data.
 ///
-/// 账单卡片需要展示交易本身以外的关联资料（账户、标签、分类和币种）。
-/// 集中在这里可让编辑回填和未来的卡片刷新保持同一套映射规则。
+/// Bill cards need to display related data outside of the transaction itself (accounts, tags, categories, and currencies).
+/// Centralizing this here allows edit backfilling and future card refreshes to maintain the same mapping rules.
 BillInfo buildBillCardInfoFromTransaction({
   required double amount,
   required DateTime time,

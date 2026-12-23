@@ -1,8 +1,8 @@
 [
   {
     "id": "time-only",
-    "label": "仅时间：开启时间，精确到秒",
-    "title": "午餐",
+    "label": "Time only: time enabled, precise to seconds",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -13,8 +13,8 @@
   },
   {
     "id": "time-minute",
-    "label": "整分钟：保留秒位 12:34:00",
-    "title": "午餐",
+    "label": "Exact minute: retain seconds position 12:34:00",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -25,8 +25,8 @@
   },
   {
     "id": "time-seconds-only",
-    "label": "凌晨仅秒非零：仍展示 00:00:07",
-    "title": "午餐",
+    "label": "Early morning seconds non-zero: still show 00:00:07",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -37,8 +37,8 @@
   },
   {
     "id": "time-account",
-    "label": "时间 + 账户，使用中点分隔",
-    "title": "午餐",
+    "label": "Time + account, separated by middle dot",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -50,8 +50,8 @@
   },
   {
     "id": "time-all-secondary",
-    "label": "时间 + 长账户 + 附件 + 两个统计标记",
-    "title": "午餐",
+    "label": "Time + long account + attachment + two statistical flags",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -73,8 +73,8 @@
   },
   {
     "id": "time-transfer",
-    "label": "转账：时间与转出 → 转入账户",
-    "title": "账户转账",
+    "label": "Transfer: time and outbound → inbound account",
+    "title": "Account Transfer",
     "kind": "transfer",
     "amount": "1,000.00",
     "icon": "Wallet",
@@ -86,8 +86,8 @@
   },
   {
     "id": "time-foreign",
-    "label": "外币：时间、账户、折算、多标签与附件同显",
-    "title": "咖啡",
+    "label": "Foreign currency: time, account, conversion, multiple tags and attachments shown together",
+    "title": "Coffee",
     "kind": "expense",
     "amount": "−US$12.00",
     "icon": "Coffee",
@@ -106,8 +106,8 @@
   },
   {
     "id": "full-date-midnight",
-    "label": "完整日期模式：零点也展示日期与 00:00",
-    "title": "午餐",
+    "label": "Full date mode: midnight also displays date and 00:00",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -119,8 +119,8 @@
   },
   {
     "id": "time-missing-date",
-    "label": "没有交易时间：不编造时间，保留账户",
-    "title": "午餐",
+    "label": "No transaction time: do not fabricate time, retain account",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -132,8 +132,8 @@
   },
   {
     "id": "time-ledger",
-    "label": "分类 / 标签详情：时间 + 全部账本标记",
-    "title": "午餐",
+    "label": "Category / tag detail: time + all ledger markers",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -145,8 +145,8 @@
   },
   {
     "id": "time-batch",
-    "label": "搜索批量选中：完整日期保留，图标变为勾选",
-    "title": "午餐",
+    "label": "Search batch selection: full date retained, icon changes to checkmark",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -159,8 +159,8 @@
   },
   {
     "id": "time-hidden",
-    "label": "隐私：金额与折算隐藏，时间继续显示",
-    "title": "午餐",
+    "label": "Privacy: amount and conversion hidden, time continues to show",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−US$12.00",
     "icon": "Utensils",
@@ -174,8 +174,8 @@
   },
   {
     "id": "time-readonly",
-    "label": "只读：时间保留，编辑删除禁用",
-    "title": "午餐",
+    "label": "Read-only: time retained, edit and delete disabled",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -191,8 +191,8 @@
   },
   {
     "id": "full-date-long-account",
-    "label": "完整日期 + 很长账户，窄屏自动换行",
-    "title": "午餐",
+    "label": "Full date + very long account, auto-wrap on narrow screen",
+    "title": "Lunch",
     "kind": "expense",
     "amount": "−32.00",
     "icon": "Utensils",
@@ -206,7 +206,7 @@
   },
   {
     "id": "category-note",
-    "label": "分类优先，备注括号次要色",
+    "label": "Category priority, note in brackets with secondary color",
     "title": "午餐",
     "kind": "expense",
     "amount": "−32.00",
@@ -221,7 +221,7 @@
   },
   {
     "id": "note-first",
-    "label": "备注优先替换分类标题",
+    "label": "Note replaces category title as priority",
     "title": "午间食堂",
     "kind": "expense",
     "amount": "−32.00",
@@ -235,7 +235,7 @@
   },
   {
     "id": "full-date",
-    "label": "搜索完整日期：时间开关关闭仍显示年月日与时分",
+    "label": "Search full date: time toggle closed still shows year-month-day and hour-minute",
     "title": "午餐",
     "kind": "expense",
     "amount": "−32.00",
@@ -248,7 +248,7 @@
   },
   {
     "id": "midnight",
-    "label": "零点：普通列表不显示 00:00:00，账户仍保留",
+    "label": "Midnight: normal list does not display 00:00:00, account still retained",
     "title": "早餐",
     "kind": "expense",
     "amount": "−32.00",
@@ -262,7 +262,7 @@
   },
   {
     "id": "time-off",
-    "label": "关闭时间显示，只显示账户",
+    "label": "Close time display, show only account",
     "title": "饮品",
     "kind": "expense",
     "amount": "−32.00",
@@ -276,7 +276,7 @@
   },
   {
     "id": "account-hidden",
-    "label": "历史记录关联隐藏账户，保留账户名",
+    "label": "History records linked to hidden account, retain account name",
     "title": "历史消费",
     "kind": "expense",
     "amount": "−32.00",
@@ -290,7 +290,7 @@
   },
   {
     "id": "expense",
-    "label": "普通支出",
+    "label": "Normal Expense",
     "title": "午间食堂",
     "kind": "expense",
     "amount": "−32.00",
@@ -300,7 +300,7 @@
   },
   {
     "id": "income",
-    "label": "收入",
+    "label": "Income",
     "title": "工资收入",
     "kind": "income",
     "amount": "+12,000.00",
@@ -310,7 +310,7 @@
   },
   {
     "id": "transfer",
-    "label": "转账",
+    "label": "Transfer",
     "title": "账户间转账",
     "kind": "transfer",
     "amount": "1,000.00",
@@ -320,7 +320,7 @@
   },
   {
     "id": "foreign",
-    "label": "外币与账本币折算",
+    "label": "Foreign currency and ledger currency conversion",
     "title": "一杯拿铁",
     "kind": "expense",
     "amount": "−US$12.00",
@@ -331,7 +331,7 @@
   },
   {
     "id": "tags-attachments",
-    "label": "多标签与附件",
+    "label": "Multiple tags and attachments",
     "title": "出差晚餐",
     "kind": "expense",
     "amount": "−168.00",
@@ -346,7 +346,7 @@
   },
   {
     "id": "excluded",
-    "label": "不计收支 / 不计预算",
+    "label": "Exclude from income/expense / Exclude from budget",
     "title": "代垫款项",
     "kind": "expense",
     "amount": "−500.00",
@@ -360,7 +360,7 @@
   },
   {
     "id": "shared",
-    "label": "共享账本与录入人",
+    "label": "Shared ledger and recorder",
     "title": "家庭采购",
     "kind": "expense",
     "amount": "−128.00",
@@ -369,11 +369,11 @@
     "status": [
       "小满记录"
     ],
-    "source": "设计补充：共享/权限/图片场景"
+    "source": "Design supplement: shared/permissions/image scenarios"
   },
   {
     "id": "long",
-    "label": "长备注、多标签与大额外币",
+    "label": "Long note, multiple tags and large foreign currency",
     "title": "这是一条很长的账单备注，用来验收窄屏省略与金额布局",
     "kind": "expense",
     "amount": "−US$123,456.78",
@@ -389,7 +389,7 @@
   },
   {
     "id": "hidden",
-    "label": "隐私隐藏金额及折算",
+    "label": "Privacy hide amount and conversion",
     "title": "隐私模式",
     "kind": "expense",
     "amount": "−US$12.00",
@@ -401,7 +401,7 @@
   },
   {
     "id": "batch-off",
-    "label": "批量未选中",
+    "label": "Batch unselected",
     "title": "午间食堂",
     "kind": "expense",
     "amount": "−32.00",
@@ -412,7 +412,7 @@
   },
   {
     "id": "batch-on",
-    "label": "批量已选中",
+    "label": "Batch selected",
     "title": "午间食堂",
     "kind": "expense",
     "amount": "−32.00",
@@ -423,7 +423,7 @@
   },
   {
     "id": "readonly",
-    "label": "只读，无编辑/删除入口",
+    "label": "Read-only, no edit/delete entry",
     "title": "只读账单",
     "kind": "expense",
     "amount": "−68.00",
@@ -433,22 +433,22 @@
     "status": [
       "只读"
     ],
-    "source": "设计补充：共享/权限/图片场景"
+    "source": "Design supplement: shared/permissions/image scenarios"
   },
   {
     "id": "custom-image",
-    "label": "自定义分类图片",
+    "label": "Custom category image",
     "title": "下午茶",
     "kind": "expense",
     "amount": "−18.00",
     "subtitle": "自定义分类 · 微信",
     "icon": "Coffee",
     "image": "assets/logo2.png",
-    "source": "设计补充：共享/权限/图片场景"
+    "source": "Design supplement: shared/permissions/image scenarios"
   },
   {
     "id": "minimal",
-    "label": "无备注、无账户、无标签",
+    "label": "No note, no account, no tags",
     "title": "其他支出",
     "kind": "expense",
     "amount": "−8.00",
@@ -457,7 +457,7 @@
   },
   {
     "id": "same-title",
-    "label": "备注等于分类，不重复拼接",
+    "label": "Note equals category, do not repeat concatenation",
     "title": "午餐",
     "kind": "expense",
     "amount": "−32.00",
@@ -467,7 +467,7 @@
   },
   {
     "id": "no-note",
-    "label": "无备注，保留分类",
+    "label": "No note, retain category",
     "title": "餐饮",
     "kind": "expense",
     "amount": "−32.00",
@@ -477,7 +477,7 @@
   },
   {
     "id": "all-ledgers",
-    "label": "全部账本模式显示账本标记",
+    "label": "All ledgers mode displays ledger marker",
     "title": "日用品",
     "kind": "expense",
     "amount": "−32.00",
@@ -488,7 +488,7 @@
   },
   {
     "id": "many-tags",
-    "label": "本币多标签，最多两个加 +N",
+    "label": "Local currency multi-tags, at most two plus +N",
     "title": "差旅餐费",
     "kind": "expense",
     "amount": "−32.00",
@@ -504,7 +504,7 @@
   },
   {
     "id": "fx-many-tags",
-    "label": "外币多标签，最多一个加 +N",
+    "label": "Foreign currency multi-tags, at most one plus +N",
     "title": "差旅咖啡",
     "kind": "expense",
     "amount": "−US$12.00",
@@ -520,7 +520,7 @@
   },
   {
     "id": "attachment-only",
-    "label": "仅附件，无账户和时间",
+    "label": "Attachment only, no account and time",
     "title": "付款凭证",
     "kind": "expense",
     "amount": "−32.00",
@@ -530,7 +530,7 @@
   },
   {
     "id": "stats-only",
-    "label": "仅不计收支",
+    "label": "Exclude from income/expense only",
     "title": "代垫款",
     "kind": "expense",
     "amount": "−32.00",
@@ -542,7 +542,7 @@
   },
   {
     "id": "budget-only",
-    "label": "仅不计预算",
+    "label": "Exclude from budget only",
     "title": "固定支出",
     "kind": "expense",
     "amount": "−32.00",
@@ -554,7 +554,7 @@
   },
   {
     "id": "foreign-no-snapshot",
-    "label": "外币无折算快照，不编造金额",
+    "label": "Foreign currency without conversion snapshot, do not fabricate amount",
     "title": "历史外币",
     "kind": "expense",
     "amount": "−US$8.00",
@@ -564,7 +564,7 @@
   },
   {
     "id": "foreign-equal",
-    "label": "外币折算值等于原值，不重复折算行",
+    "label": "Foreign currency conversion value equals original value, do not repeat conversion row",
     "title": "等值历史记录",
     "kind": "expense",
     "amount": "−US$8.00",
@@ -574,7 +574,7 @@
   },
   {
     "id": "zero-amount",
-    "label": "零金额记录",
+    "label": "Zero amount record",
     "title": "余额调整",
     "kind": "transfer",
     "amount": "0.00",
@@ -584,7 +584,7 @@
   },
   {
     "id": "transfer-no-account",
-    "label": "转账账户缺失时的兜底",
+    "label": "Fallback when transfer account is missing",
     "title": "账户转账",
     "kind": "transfer",
     "amount": "500.00",
@@ -593,7 +593,7 @@
   },
   {
     "id": "unknown-category",
-    "label": "原分类不可用时的兜底",
+    "label": "Fallback when original category is unavailable",
     "title": "未分类",
     "kind": "expense",
     "amount": "−32.00",
@@ -603,7 +603,7 @@
   },
   {
     "id": "huge-local",
-    "label": "本币大额，数字保持可读",
+    "label": "Large local currency, numbers remain readable",
     "title": "大额采购",
     "kind": "expense",
     "amount": "−12,345,678.90",

@@ -29,7 +29,7 @@ mixin CategoryMigrationActions<T extends ConsumerStatefulWidget>
   Future<void> selectMigrationFrom() async {
     final kind = migrationType;
     if (migrationWorking || kind == null) return;
-    // 迁移按个人分类跨账本更新。展示和选择复用实际会被迁移的直属笔数。
+    // Migration updates cross-ledger by personal category. Display and selection reuse the direct transaction count actually being migrated.
     final counts =
         await ref.read(repositoryProvider).getAllCategoryTransactionCounts();
     if (!mounted || migrationWorking || migrationType != kind) return;

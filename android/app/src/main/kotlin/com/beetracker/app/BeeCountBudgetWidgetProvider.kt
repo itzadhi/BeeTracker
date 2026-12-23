@@ -11,22 +11,22 @@ import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * 预算进度小组件(小/中两档)。
+ * Budget progress widget (small/medium tiers).
  *
- * 对应 `lib/widget/widget_spec.dart` 的 `budgetSmall/Medium`,渲染管线把
- * 图片分别写入 `widget_budget_small` / `widget_budget_medium` 两个 key。
+ * Corresponds to `budgetSmall/Medium` in `lib/widget/widget_spec.dart`, rendering pipeline writes
+ * images to `widget_budget_small` / `widget_budget_medium` keys respectively.
  *
- * 尺寸判定机制同 [BeeCountNetWorthWidgetProvider]:本 provider 类名覆盖
- * 两档尺寸,`onUpdate` 按 `AppWidgetManager.getAppWidgetOptions` 读到的实际
- * 尺寸选择图片 key(见 [resolveImageKey]);Dart 侧 `matchInstalledAll` 为
- * 命中类名渲染该类型全部尺寸的图,任意缩放档位都有现成图可显。
+ * Size determination mechanism same as [BeeCountNetWorthWidgetProvider]: this provider class name covers
+ * both size tiers, `onUpdate` selects image key based on actual size read via `AppWidgetManager.getAppWidgetOptions`
+ * (see [resolveImageKey]); Dart side `matchInstalledAll` renders all sizes of images for the matched class name,
+ * so any zoom tier has ready-to-display images.
  */
 open class BeeCountBudgetWidgetProvider : HomeWidgetProvider() {
     companion object {
         private const val TAG = "BeeCountBudgetWidget"
 
-        // 阈值取自 widget_spec.dart 的 logicalSize:small(155x155) 与
-        // medium(364x169) 宽度的中点,只是粗略分档,不代表精确换算。
+        // Threshold taken from logicalSize midpoint of small(155x155) and medium(364x169)
+        // widths in widget_spec.dart, just a rough tiering, not exact conversion.
         private const val WIDTH_BREAKPOINT_SMALL_MEDIUM_DP = 260
     }
 
@@ -46,8 +46,8 @@ open class BeeCountBudgetWidgetProvider : HomeWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.budget_widget).apply {
                     setWidgetArtwork(context, widgetData, imageKey)
 
-                    // 整块点击 → 预算页。第一版不分区。
-                    // TODO: 中号有分类用量列表时,考虑按行分区深链到该分类的筛选明细。
+                    // Whole block click -> Budget page. Version 1 unpartitioned.
+                    // TODO: When medium has category usage list, consider row-based partitioning for deep link to category filtered details.
                     try {
                         val intent = createLaunchIntentWithDeepLink(context, "beetracker://open?page=budget")
                         val pending = PendingIntent.getActivity(
@@ -70,9 +70,8 @@ open class BeeCountBudgetWidgetProvider : HomeWidgetProvider() {
     }
 
     /**
-     * 按当前 widget 实际尺寸(`OPTION_APPWIDGET_MIN_WIDTH`)判定 small/medium
-     * 档位,选择对应的图片 key。拿不到尺寸信息(选项缺失或为 0)时退化为
-     * medium。
+     * Determine small/medium tier based on current widget actual size (`OPTION_APPWIDGET_MIN_WIDTH`),
+     * and select the corresponding image key. Fall back to medium when size info cannot be obtained (option missing or 0).
      */
     private fun resolveImageKey(appWidgetManager: AppWidgetManager, widgetId: Int): String {
         val options = appWidgetManager.getAppWidgetOptions(widgetId)
@@ -89,7 +88,7 @@ open class BeeCountBudgetWidgetProvider : HomeWidgetProvider() {
     }
 
     private fun createLaunchIntentWithDeepLink(context: Context, url: String): Intent {
-        // 使用 launch intent 确保能打开 App，同时携带 deep link 数据
+        // Use launch intent to ensure App can be opened while carrying deep link data
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                 setPackage(context.packageName)

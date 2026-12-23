@@ -268,7 +268,7 @@ final class LocalAgentTransactionSummaryDataSource {
           : null;
       final group = parent ?? category;
       final categoryId = group?.id ?? localId;
-      final name = group?.name ?? row.read<String?>('category_name') ?? '未分类';
+      final name = group?.name ?? row.read<String?>('category_name') ?? 'Uncategorized';
       final icon = group == null ? row.read<String?>('category_icon') : group.icon;
       final key = categoryId == null ? 'uncategorized' : 'category:$categoryId';
       groups
@@ -390,7 +390,7 @@ final class LocalAgentTransactionSummaryDataSource {
     }
     final visible = sorted.take(groupLimit).toList();
     final other = _AccountSummaryGroup(
-      key: const {'kind': 'other', 'id': null, 'name': '其他'},
+      key: const {'kind': 'other', 'id': null, 'name': 'Other'},
     );
     for (final group in sorted.skip(groupLimit)) {
       other.merge(group);
@@ -477,7 +477,7 @@ final class LocalAgentTransactionSummaryDataSource {
       return sorted.map((group) => group.toToolData()).toList();
     }
     final other = _SummaryGroup(
-      key: {'kind': 'other', 'id': null, 'name': '更早期间'},
+      key: {'kind': 'other', 'id': null, 'name': 'Earlier periods'},
     );
     for (final group in sorted.take(sorted.length - groupLimit)) {
       for (final type in const ['income', 'expense', 'transfer']) {
@@ -768,17 +768,17 @@ final class LocalAgentTransactionSummaryDataSource {
     final byId = {for (final c in categories) c.id: c};
     final resolved = <Category>[];
     const synonyms = {
-      '伙食': ['餐饮', '餐飲', '饮食', '飲食'],
-      '伙食费': ['餐饮', '餐飲', '饮食', '飲食'],
-      '吃饭': ['餐饮', '餐飲', '饮食', '飲食'],
-      '飯錢': ['餐饮', '餐飲', '饮食', '飲食'],
-      '饭钱': ['餐饮', '餐飲', '饮食', '飲食'],
-      '午饭': ['午餐'],
-      '午飯': ['午餐'],
-      '早饭': ['早餐'],
-      '早飯': ['早餐'],
-      '晚饭': ['晚餐'],
-      '晚飯': ['晚餐'],
+      'food': ['dining', 'diet'],
+      'food expense': ['dining', 'diet'],
+      'eat': ['dining', 'diet'],
+      'meal money traditional': ['dining', 'diet'],
+      'meal money': ['dining', 'diet'],
+      'lunch': ['lunch'],
+      'lunch traditional': ['lunch'],
+      'breakfast': ['breakfast'],
+      'breakfast traditional': ['breakfast'],
+      'dinner': ['dinner'],
+      'dinner traditional': ['dinner'],
     };
     for (final input in names) {
       final name = input.trim().toLowerCase();
@@ -842,7 +842,7 @@ final class LocalAgentTransactionSummaryDataSource {
   Map<String, Object?> _accountToolKey(Map<String, Object?> row) => {
         'kind': 'account',
         'id': row['account_id'],
-        'name': row['account_name'] ?? '未知账户',
+        'name': row['account_name'] ?? 'Unknown account',
         'currency': row['account_currency'],
       };
 
@@ -923,7 +923,7 @@ final class LocalAgentTransactionSummaryDataSource {
           .putIfAbsent(
             'untagged',
             () => _SummaryGroup(
-              key: const {'kind': 'tag', 'id': null, 'name': '未标记'},
+              key: const {'kind': 'tag', 'id': null, 'name': 'Untagged'},
             ),
           )
           .add(

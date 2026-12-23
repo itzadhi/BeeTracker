@@ -1,8 +1,8 @@
 import 'db.dart';
 import 'repositories/base_repository.dart';
 
-/// 分类树节点
-/// 用于在 UI 层组织和展示分类的层级结构
+/// Category tree node
+/// Used to organize and display the hierarchical structure of categories in the UI layer
 class CategoryNode {
   final Category category;
   final List<Category> children;
@@ -16,12 +16,12 @@ class CategoryNode {
   bool get isTopLevel => category.level == 1;
 }
 
-/// 分类层级构建器
-/// 将扁平的分类列表转换为树形结构
+/// Category hierarchy builder
+/// Converts a flat category list into a tree structure
 class CategoryHierarchy {
-  /// 构建分类树
+  /// Build category tree
   static List<CategoryNode> buildHierarchy(List<Category> allCategories) {
-    // 分组：一级分类和二级分类
+    // Grouping: top-level and subcategories
     final topLevel = <Category>[];
     final subCategories = <int, List<Category>>{}; // parentId -> children
 
@@ -33,13 +33,13 @@ class CategoryHierarchy {
       }
     }
 
-    // 按 sortOrder 排序
+    // Sort by sortOrder
     topLevel.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     for (final children in subCategories.values) {
       children.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     }
 
-    // 构建节点
+    // Build nodes
     return topLevel.map((cat) {
       final children = subCategories[cat.id] ?? [];
       return CategoryNode(
@@ -49,7 +49,7 @@ class CategoryHierarchy {
     }).toList();
   }
 
-  /// 获取所有一级分类（不包含子分类）
+  /// Get all top-level categories (excluding subcategories)
   static List<Category> getTopLevelOnly(List<Category> allCategories) {
     return allCategories
         .where((c) => c.level == 1 || c.parentId == null)
@@ -57,7 +57,7 @@ class CategoryHierarchy {
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   }
 
-  /// 获取指定父分类的所有子分类
+  /// Get all subcategories of the specified parent category
   static List<Category> getSubCategoriesOf(
     List<Category> allCategories,
     int parentId,
@@ -68,13 +68,13 @@ class CategoryHierarchy {
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   }
 
-  /// 一级和二级均可用于记账，保留用户的分类排序。
+  /// Both top-level and subcategories can be used for bookkeeping, preserving the user's category sorting.
   static List<Category> getUsableCategories(List<Category> allCategories) {
     return [...allCategories]
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   }
 
-  /// 根据实际写入的账本选择分类树。共享账本成员使用 Owner 的本地镜像。
+  /// Select the category tree based on the ledger being written to. Shared ledger members use the owner's local mirror.
   static Future<List<Category>> forLedger(
       BaseRepository repository, Ledger? ledger) async {
     if (ledger != null && ledger.isShared && ledger.myRole != 'owner') {
@@ -84,9 +84,9 @@ class CategoryHierarchy {
     return repository.getAllCategories();
   }
 
-  /// 获取指定类型的可用分类
+  /// Get available categories of the specified type
   ///
-  /// [kind] 分类类型：'expense' 或 'income'
+  /// [kind] Category type: 'expense' or 'income'
   static List<Category> getUsableCategoriesByKind(
     List<Category> allCategories,
     String kind,

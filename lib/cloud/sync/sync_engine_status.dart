@@ -1,20 +1,19 @@
 part of 'sync_engine.dart';
 
-/// 同步健康检查 + 历史种子数据补登。
+/// Sync health check + historical seed data backfilling.
 ///
-/// `checkSyncHealth` 是云同步页下拉刷新时调用的,对比本地 / server 计数,
-/// UI 据此决定是否要触发一次 auto sync。`backfillUntrackedEntities` 给绕
-/// 过 changeTracker 插入的本地实体(tag / account / category)补写 create
-/// change,让它们能被 push 上去。
+/// `checkSyncHealth` is called during pull-to-refresh on the cloud sync page, comparing local / server counts,
+/// UI decides whether to trigger an auto sync based on this. `backfillUntrackedEntities` backfills create
+/// changes for local entities (tag / account / category) inserted bypassing changeTracker, allowing them to be pushed up.
 ///
-/// 这两个方法都是公开 API,但**不是** `SyncService` 接口方法,所以可以放
-/// 在 extension 里。`getStatus` / `markLocalChanged` / `clearStatusCache`
-/// 等 @override 接口实现必须留在主类里。
+/// Both methods are public APIs, but **not** `SyncService` interface methods, so they can be placed
+/// in the extension. @override interface implementations like `getStatus` / `markLocalChanged` / `clearStatusCache`
+/// must remain in the main class.
 ///
-/// 注意:extension 名是 **public**(没有 `_` 前缀)——因为方法本身是 public
-/// 且会被外部 caller(beecount_cloud_sync_page.dart)调用,private 扩展
-/// 在 library 外不可见。命名特意避开顶层 `SyncEngineStatus` enum,叫
-/// `SyncEngineHealthChecks` 区分。
+/// Note: Extension name is **public** (no `_` prefix) — because methods themselves are public
+/// and called by external callers (beecount_cloud_sync_page.dart), private extensions
+/// are not visible outside the library. Naming deliberately avoids top-level `SyncEngineStatus` enum, called
+/// `SyncEngineHealthChecks` to distinguish.
 extension SyncEngineHealthChecks on SyncEngine {
   /// A ledger sync also uploads this account's global categories, accounts and tags.
   Future<int> _countPendingUploads(int ledgerId) async {
@@ -45,34 +44,34 @@ extension SyncEngineHealthChecks on SyncEngine {
     return row.read<int>('count');
   }
 
-  /// 云同步页下拉刷新时用:对比本地 Drift 和 server `/read/ledgers/<id>/stats`
-  /// 返回的计数,如果有差异就返回 hasDiff=true,UI 据此决定是否触发一次
-  /// auto sync。server 端计数来源跟 web 实际展示一致(从最新 snapshot 读),
-  /// 所以对得上 web 就代表"对端用户眼里的真实状态"。
+  /// Used on cloud sync page pull-to-refresh: compare local Drift and server `/read/ledgers/<id>/stats`
+  /// returned counts, if there is a difference return hasDiff=true, UI decides whether to trigger an
+  /// auto sync based on this. Server side count source matches web actual display (read from latest snapshot),
+  /// so matching web represents "true state in peer user's eyes".
   Future<SyncHealthReport> checkSyncHealth({required int ledgerId}) async {
     final ledger = await (db.select(db.ledgers)
           ..where((l) => l.id.equals(ledgerId)))
         .getSingleOrNull();
     if (ledger == null) {
-      return SyncHealthReport.error('本地找不到 ledger=$ledgerId');
+      return SyncHealthReport.error('Local ledger not found ledger=$ledgerId');
     }
     final serverLedgerId = ledger.syncId ?? ledger.id.toString();
 
-    // ---------- 本地 per-ledger ----------
-    // 只数有 syncId 的行,跟服务端口径对齐 —— 没 syncId 的行无法 push,
-    // 云端不会有对应记录,统计它们会造成永久假阳性"本地比云端多"。
+    // ---------- Local per-ledger ----------
+    // Only count rows with syncId, aligned with server side guideline — rows without syncId cannot be pushed,
+    // cloud will not have corresponding record, counting them would cause permanent false positive "local has more than cloud".
     final ledgerTxRows = await (db.select(db.transactions)
           ..where((t) => t.ledgerId.equals(ledgerId))
           ..where((t) => t.syncId.isNotNull()))
         .get();
     final localLedgerTx = ledgerTxRows.length;
     final ledgerTxIds = ledgerTxRows.map((t) => t.id).toList();
-    // 本地交易附件:transaction_attachments 每 tx 一行 = server 端
-    // attachment_kind='transaction' 的物理文件数。分类自定义图标独立统计
-    // (见下面 localCategoryAttachments)。
-    // 多笔交易可共享同一附件:已上传的按 cloudSha256 去重(server 端同样按
-    // sha256 去重存 1 行)，未上传的按 fileName(各行独立)。避免把共享同一张图
-    // 的 N 笔交易算成 N 个附件。
+    // Local transaction attachments: transaction_attachments one row per tx = server side
+    // physical file count of attachment_kind='transaction'. Category custom icons are counted independently
+    // (see localCategoryAttachments below).
+    // Multiple transactions can share the same attachment: uploaded ones deduplicated by cloudSha256 (server side similarly deduplicated by
+    // sha256 storing 1 row), unuploaded ones by fileName (each row independent). Avoid counting N transactions sharing the same image
+    // as N attachments.
     int localLedgerAttachments = 0;
     if (ledgerTxIds.isNotEmpty) {
       final atts = await (db.select(db.transactionAttachments)
@@ -87,12 +86,12 @@ extension SyncEngineHealthChecks on SyncEngine {
             .get())
         .length;
 
-    // ---------- 本地 全量 ----------
+    // ---------- Local Total ----------
     final localTotalTx = (await (db.select(db.transactions)
               ..where((t) => t.syncId.isNotNull()))
             .get())
         .length;
-    // 全量交易附件 = 所有 tx 附件(分类图标不算)，同样按 cloudSha256 去重
+    // Total tx attachments = all tx attachments (excluding category icons), similarly deduplicated by cloudSha256
     final localTotalAttachments =
         (await db.select(db.transactionAttachments).get())
             .map((a) => a.cloudSha256 ?? a.fileName)
@@ -103,15 +102,15 @@ extension SyncEngineHealthChecks on SyncEngine {
             .get())
         .length;
 
-    // ---------- 本地 分类自定义图标 ----------
-    // user-global,不分账本。跟 server attachment_kind='category_icon' 对齐。
+    // ---------- Local Category Custom Icons ----------
+    // user-global, ledger-independent. Aligned with server attachment_kind='category_icon'.
     final localCategoryAttachments = (await (db.select(db.categories)
               ..where((c) => c.iconType.equals('custom'))
               ..where((c) => c.customIconPath.isNotNull()))
             .get())
         .length;
 
-    // ---------- 本地 用户级 ----------
+    // ---------- Local User-Level ----------
     final localAccounts = (await (db.select(db.accounts)
               ..where((a) => a.syncId.isNotNull()))
             .get())
@@ -128,7 +127,7 @@ extension SyncEngineHealthChecks on SyncEngine {
     final receiptScope = _receiptScope;
     final conflicts = await _countRecentConflicts(ledgerId, receiptScope);
 
-    // ---------- 远端 /read/ledgers/<id>/stats ----------
+    // ---------- Remote /read/ledgers/<id>/stats ----------
     try {
       final stats = await provider.readLedgerStats(ledgerId: serverLedgerId);
       return SyncHealthReport(
@@ -156,7 +155,7 @@ extension SyncEngineHealthChecks on SyncEngine {
         recentConflicts: _receiptScope == receiptScope ? conflicts : 0,
       );
     } catch (e, st) {
-      logger.warning('SyncEngine', 'checkSyncHealth 拉 stats 失败: $e', st);
+      logger.warning('SyncEngine', 'checkSyncHealth fetch stats failed: $e', st);
       return SyncHealthReport(
         ledgerTx: SyncCountPair(local: localLedgerTx, remote: -1),
         ledgerAttachments:
@@ -178,28 +177,28 @@ extension SyncEngineHealthChecks on SyncEngine {
     }
   }
 
-  /// 为"绕过 changeTracker 插入"的本地 tag / account / category / budget
-  /// 补写 `create` 变更记录,让后续 push 能把它们推到云端。
+  /// Backfill `create` change records for local tags / accounts / categories / budgets
+  /// inserted bypassing changeTracker, allowing subsequent push to push them to the cloud.
   ///
-  /// 典型场景:早期的种子代码(TagSeedService)直接 `db.into(...).insert()`,
-  /// 不经 `LocalRepository.createTag` → 这批标签永远不会被 push。
-  /// `checkSyncHealth` 检测到 `localTags > remoteTags` 且 `unpushed == 0` 时
-  /// 调这个方法 backfill 一次,再触发 sync 就能把种子标签送上云。
+  /// Typical scenario: early seed code (TagSeedService) directly `db.into(...).insert()`,
+  /// bypassing `LocalRepository.createTag` → these tags will never be pushed.
+  /// When `checkSyncHealth` detects `localTags > remoteTags` and `unpushed == 0`
+  /// call this method to backfill once, then trigger sync to send seed tags to the cloud.
   ///
-  /// 幂等:只对没有对应 sync_change 记录的实体补写 create。重复调用是安全的。
+  /// Idempotency: only backfill create for entities without corresponding sync_change records. Repeated calls are safe.
   Future<int> backfillUntrackedEntities({required int ledgerId}) async {
     final allUnpushed =
         await changeTracker.getUnpushedChangesForLedger(ledgerId);
     final allPushedIds =
-        <String>{}; // syncId 集合 —— unpushed 的先留着,判断"从未写过 change"用的是下面的专用查询
+        <String>{}; // syncId set — keep unpushed for now, using the dedicated query below for checking "never wrote change"
     for (final c in allUnpushed) {
       allPushedIds.add(c.entitySyncId);
     }
-    // 用 change_tracker 的 hasAnyChangeForEntity(若有) / 直接查 local_changes 表。
-    // 这里用更稳妥的方式:对每个 entity 调 recordChange,recordChange 自身会
-    // 判断"同 entitySyncId + action 是否已经存在",不会造成重复(依赖
-    // ChangeTracker 的 upsert 语义,若没有就是直接 insert,重复的会被 unique
-    // 约束拦住 —— 重复 insert catch 住 = 无害重复)。
+    // Use change_tracker's hasAnyChangeForEntity (if any) / query local_changes table directly.
+    // Using a safer approach here: call recordChange for each entity, recordChange itself will
+    // determine "if same entitySyncId + action already exists", avoiding duplication (relying on
+    // ChangeTracker's upsert semantics, if none it directly inserts, duplicates will be caught by unique
+    // constraint — duplicate insert caught = harmless duplicate).
     int backfilled = 0;
 
     // Tags
@@ -216,7 +215,7 @@ extension SyncEngineHealthChecks on SyncEngine {
         );
         backfilled++;
       } catch (e) {
-        // 已存在的 change 会撞唯一约束,忽略即可。
+        // Existing changes will hit unique constraint, can be ignored.
         logger.debug('SyncEngine', 'backfill tag ${tag.syncId} skip: $e');
       }
     }
@@ -239,7 +238,7 @@ extension SyncEngineHealthChecks on SyncEngine {
       }
     }
 
-    // Categories（按 level 升序回填，确保一级父分类先于二级子分类推送）
+    // Categories (backfill ordered by level ascending, ensuring level-1 parent categories are pushed before level-2 child categories)
     final categories = await db.select(db.categories).get()
       ..sort((a, b) {
         final cmp = a.level.compareTo(b.level);
@@ -262,7 +261,7 @@ extension SyncEngineHealthChecks on SyncEngine {
     }
 
     logger.info('SyncEngine',
-        'backfillUntrackedEntities: 共补写 $backfilled 条 sync_change');
+        'backfillUntrackedEntities: Total backfilled $backfilled sync_changes');
     return backfilled;
   }
 }

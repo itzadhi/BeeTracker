@@ -29,7 +29,7 @@ class BeeCountWidgetProvider : HomeWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.beecount_widget).apply {
                     setWidgetArtwork(context, widgetData, "widgetImage")
 
-                    // 左侧区域 → 打开支出记账
+                    // Left area -> Open expense entry
                     try {
                         val expenseIntent = createLaunchIntentWithDeepLink(context, "beetracker://new?type=expense")
                         val expensePending = PendingIntent.getActivity(
@@ -42,7 +42,7 @@ class BeeCountWidgetProvider : HomeWidgetProvider() {
                         Log.e(TAG, "Failed to set expense click", e)
                     }
 
-                    // 右侧区域 → 打开收入记账
+                    // Right area -> Open income entry
                     try {
                         val incomeIntent = createLaunchIntentWithDeepLink(context, "beetracker://new?type=income")
                         val incomePending = PendingIntent.getActivity(
@@ -65,7 +65,7 @@ class BeeCountWidgetProvider : HomeWidgetProvider() {
     }
 
     private fun createLaunchIntentWithDeepLink(context: Context, url: String): Intent {
-        // 使用 launch intent 确保能打开 App，同时携带 deep link 数据
+        // Use launch intent to ensure app opens while carrying deep link data
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                 setPackage(context.packageName)

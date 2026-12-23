@@ -3,13 +3,13 @@ import 'dart:io';
 import '../db.dart';
 import '../../services/custom_icon_service.dart';
 
-/// 图标类型枚举
+/// Icon type enum
 enum CategoryIconType {
   material, // Flutter Material Icons (默认)
   custom, // 用户自定义图片
 }
 
-/// 分类图标数据封装
+/// Category icon data wrapper
 class CategoryIconData {
   final CategoryIconType type;
   final String? materialIcon; // type=material 时使用
@@ -21,7 +21,7 @@ class CategoryIconData {
     this.customIconPath,
   });
 
-  /// 从数据库 Category 记录构建
+  /// Build from database Category record
   factory CategoryIconData.fromCategory(Category category) {
     final typeStr = category.iconType;
     CategoryIconType iconType;
@@ -42,7 +42,7 @@ class CategoryIconData {
     );
   }
 
-  /// 创建 Material Icon 类型
+  /// Create Material Icon type
   factory CategoryIconData.material(String iconName) {
     return CategoryIconData(
       type: CategoryIconType.material,
@@ -50,7 +50,7 @@ class CategoryIconData {
     );
   }
 
-  /// 创建自定义图标类型
+  /// Create custom icon type
   factory CategoryIconData.custom(String path) {
     return CategoryIconData(
       type: CategoryIconType.custom,
@@ -58,33 +58,33 @@ class CategoryIconData {
     );
   }
 
-  /// 是否有有效图标
+  /// Whether there is a valid icon
   bool get hasIcon =>
       materialIcon != null ||
       customIconPath != null;
 
-  /// 是否为自定义图标
+  /// Whether it is a custom icon
   bool get isCustom => type == CategoryIconType.custom;
 
-  /// 是否为 Material 图标
+  /// Whether it is a Material icon
   bool get isMaterial => type == CategoryIconType.material;
 
-  /// 获取自定义图标文件（如果存在）
-  /// 注意：customIconPath 现在是相对路径，需要解析为绝对路径
+  /// Get custom icon file (if it exists)
+  /// Note: customIconPath is now a relative path and needs to be resolved to an absolute path
   Future<File?> getCustomIconFile() async {
     if (customIconPath == null) return null;
     final absolutePath = await CustomIconService().resolveIconPath(customIconPath!);
     return File(absolutePath);
   }
 
-  /// 自定义图标文件是否存在
+  /// Whether the custom icon file exists
   Future<bool> get customIconExists async {
     final file = await getCustomIconFile();
     if (file == null) return false;
     return file.exists();
   }
 
-  /// 转换为数据库字段值
+  /// Convert to database field value
   String get iconTypeValue {
     switch (type) {
       case CategoryIconType.custom:

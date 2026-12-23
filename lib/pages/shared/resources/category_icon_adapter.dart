@@ -8,27 +8,27 @@ import '../../../data/db.dart';
 import '../../../data/models/category_icon.dart';
 import '../../../providers/theme_providers.dart';
 
-/// 获取分类的图标数据。**永远只读 `category.icon` 字段**,不再按名字推导。
+/// Get category icon data. **Always read `category.icon` field only**, no longer infer by name.
 ///
-/// 历史上本函数在 icon 为空时走 `getCategoryIconByName`(40 条中文关键字正则)
-/// 模糊推导 —— 问题多(改名换图标、只认中文、web/server 必须复刻两套)。v23
-/// DB migration 已把所有 icon 为空的分类按 byName 一次性固化到 DB,此后渲染
-/// 路径只信任 icon 字段。彻底删除 byName 逻辑的毒瘤。
+/// Historically, this function used `getCategoryIconByName` (40 Chinese keyword regexes)
+/// for fuzzy deduction when icon was empty — causing many issues (renaming/changing icons, recognizing only Chinese, web/server needing two replicated sets). v23
+/// DB migration has already persisted all empty-icon categories to DB via byName once-off, so rendering paths
+/// hereafter trust only the icon field. Completely eliminated the tumor of byName logic.
 ///
-/// [category] 分类对象
-/// [categoryName] 兼容保留:当 category 为 null 但需要提示性显示时使用(兜底
-///   永远是 `Icons.category`,不再按名字推导)
+/// [category] Category object
+/// [categoryName] Compatibility reserved: used when category is null but suggestive display is needed (fallback
+///   is always `Icons.category`, no longer inferred by name)
 IconData getCategoryIconData({Category? category, String? categoryName}) {
   if (category != null && category.icon != null && category.icon!.isNotEmpty) {
     return CategoryService.getCategoryIcon(category.icon);
   }
-  // icon 空(v23 后理论上不应该发生,除非分类刚创建还没走过 migration)→
-  // 统一兜底 Icons.category,跟 getCategoryIcon(null) 行为一致。
+  // Icon is empty (theoretically shouldn't happen after v23, unless category was just created and hasn't gone through migration) →
+  // uniformly fallback to Icons.category, consistent with getCategoryIcon(null) behavior.
   return CategoryService.getCategoryIcon(null);
 }
 
-/// 分类图标组件
-/// 支持 Material Icons 和自定义图片
+/// Category icon component
+/// Supports Material Icons and custom images
 class CategoryIconWidget extends ConsumerWidget {
   final Category? category;
   final String? categoryName;
@@ -37,7 +37,7 @@ class CategoryIconWidget extends ConsumerWidget {
   final Color? backgroundColor;
   final bool showBackground;
   final Widget? fallback;
-  final bool circular; // 是否使用完全圆形（50%圆角），默认为微圆角（20%）
+  final bool circular; // Whether to use fully circular (50% border radius), defaults to slight corner rounding (20%)
 
   const CategoryIconWidget({
     super.key,
@@ -56,14 +56,14 @@ class CategoryIconWidget extends ConsumerWidget {
     final primaryColor = ref.watch(displaySkinPrimaryColorProvider);
     final iconColor = color ?? primaryColor;
 
-    // 检查是否有自定义图标
+    // Check if there is a custom icon
     if (category != null &&
         category!.iconType == 'custom' &&
         category!.customIconPath != null) {
       return _buildCustomIcon(category!.customIconPath!, iconColor);
     }
 
-    // 使用 Material Icon
+    // Use Material Icon
     final iconData =
         getCategoryIconData(category: category, categoryName: categoryName);
 
@@ -88,12 +88,12 @@ class CategoryIconWidget extends ConsumerWidget {
     Widget wrap(String absolutePath) {
       final file = File(absolutePath);
 
-      // 图标本身 - 不做圆角裁剪，但填满1:1区域
+      // Icon itself - no corner radius cropping, but fills 1:1 area
       final iconWidget = Image.file(
         file,
         width: size,
         height: size,
-        fit: BoxFit.cover, // 填满整个区域，保持1:1比例
+        fit: BoxFit.cover, // Fills the entire area, maintaining 1:1 aspect ratio
         errorBuilder: (_, __, ___) =>
             fallback ??
             Icon(
@@ -104,7 +104,7 @@ class CategoryIconWidget extends ConsumerWidget {
       );
 
       if (showBackground) {
-        // circular 参数只影响背景容器的形状
+        // circular parameter affects only the shape of the background container
         final backgroundRadius = circular ? size * 0.75 : size * 0.375;
         return Container(
           width: size * 1.5,
@@ -142,7 +142,7 @@ class CategoryIconWidget extends ConsumerWidget {
   }
 }
 
-/// 从 Category 创建 CategoryIconData
+/// Create CategoryIconData from Category
 CategoryIconData getCategoryIconDataFromCategory(Category category) {
   return CategoryIconData.fromCategory(category);
 }

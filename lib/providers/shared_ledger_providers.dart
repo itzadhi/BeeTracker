@@ -133,7 +133,7 @@ Future<BeeCountCloudInviteAcceptResult> acceptInvite(
   return result;
 }
 
-/// preview(不写)
+/// preview (not written)
 Future<BeeCountCloudInvitePreview> previewInvite(
   WidgetRef ref, {
   required String code,

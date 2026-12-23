@@ -4,7 +4,7 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
-// Google Play 自动保护要求 AAB 至少 API 24；APK 继续支持 API 23。
+// Google Play auto-protection requires AAB to be at least API 24; APK continues to support API 23.
 def buildingAppBundle = gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
 // Explicit APK-only switch used by the audited Beta/local wrapper. Normal
 // release builds retain the established multi-ABI outputs.
@@ -48,9 +48,9 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
-        // 硬编码 36(Android 16):Google Play 自 2026-11-01 起要求 targetSdk >= 36,
-        // 而当前锁定的 Flutter 3.27.3 内置 flutter.targetSdkVersion 仍为 35。
-        // 升 Flutter 后可考虑改回 flutter.targetSdkVersion。
+        // Hardcoded 36 (Android 16): Google Play requires targetSdk >= 36 starting 2026-11-01,
+        // while currently locked Flutter 3.27.3 built-in flutter.targetSdkVersion is still 35.
+        // Consider reverting to flutter.targetSdkVersion after upgrading Flutter.
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -59,7 +59,7 @@ android {
         if (arm64OnlyApk) {
             ndk { abiFilters 'arm64-v8a' }
         }
-    // 当未在命令行指定 --flavor 时，默认选择 dev 风味，避免 Flutter 调试找不到 APK。
+    // When --flavor is not specified in the command line, default to the dev flavor to prevent Flutter debugging from failing to find the APK.
     missingDimensionStrategy "env", "dev"
     }
 
@@ -75,20 +75,20 @@ android {
         }
     }
 
-    // 按 ABI 拆 APK 产出多个独立分发包(2026-05-24):
-    //   - arm64-v8a:99% 现代真机 + Apple Silicon 模拟器,主分发
-    //   - armeabi-v7a:2014 前 32-bit only 老设备兼容
-    //   - x86_64:Intel/Win/Linux 模拟器
-    //   - universal:三 ABI 全打,兜底 / 不知道 ABI 的用户
-    // 单包 ~30-42 MB(原 universal 52 MB,主流 arm64-only 用户实际下载 ~40 MB)。
-    // x86 32-bit ABI 完全去掉(无真机用户,32 位 Intel 模拟器极少)。
+    // Split APK by ABI to produce multiple independent distribution packages (2026-05-24):
+    //   - arm64-v8a: 99% modern physical devices + Apple Silicon simulator, main distribution
+    //   - armeabi-v7a: pre-2014 32-bit only old device compatibility
+    //   - x86_64: Intel/Win/Linux simulator
+    //   - universal: all three ABIs built, fallback / users with unknown ABI
+    // Single package ~30-42 MB (original universal 52 MB, mainstream arm64-only users actual download ~40 MB).
+    // x86 32-bit ABI completely removed (no physical device users, very few 32-bit Intel simulators).
     //
-    // !!! AAB(App Bundle)build 不能开 splits.abi !!!
-    // AAB 本身就按 ABI 自动 split(Google Play 给设备分发对应 ABI),再开
-    // splits.abi 会让 R8 同一次 minify 产出 4 份 shrunk-resources,AGP 报
-    // "Multiple shrunk-resources files found"。所以根据 task name 动态启用:
-    // - assembleProdRelease(APK): splits 开,产 4 个 APK
-    // - bundleProdRelease(AAB):splits 关,正常 AAB
+    // !!! AAB (App Bundle) build cannot enable splits.abi !!!
+    // AAB automatically splits by ABI itself (Google Play distributes corresponding ABI to devices); enabling
+    // splits.abi causes R8 to produce 4 shrunk-resources in the same minify, resulting in AGP reporting
+    // "Multiple shrunk-resources files found". Therefore, dynamically enable based on task name:
+    // - assembleProdRelease (APK): splits enabled, produces 4 APKs
+    // - bundleProdRelease (AAB): splits disabled, normal AAB
     splits {
         abi {
             // A single-ABI Beta uses NDK filtering without splits. Flutter's
@@ -163,7 +163,7 @@ android {
 
     buildTypes {
         debug {
-            // Debug 构建追加独立后缀，名称显示为测试版，便于与生产包共存
+            // Append independent suffix for debug build, name shown as test version for coexistence with production package
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
             manifestPlaceholders += [appName: "@string/app_name_test"]
@@ -178,7 +178,7 @@ android {
         }
     }
 
-    // 支持 16KB 页面大小 (Google Play 2024+ 要求)
+    // Support 16KB page size (Google Play 2024+ requirement)
     packaging {
         jniLibs {
             useLegacyPackaging = true
@@ -190,9 +190,9 @@ android {
         abortOnError = false
     }
 
-    // 当存在 flavors 时，assembleDebug 会聚合构建所有 debug 变体（devDebug、prodDebug），
-    // 这会让 Flutter 工具无法确定唯一 APK 路径。这里忽略 prodDebug，仅保留 devDebug，
-    // 从而让不带 --flavor 的 `flutter run` 正常工作并默认使用 dev。
+    // When flavors exist, assembleDebug aggregates and builds all debug variants (devDebug, prodDebug),
+    // which prevents the Flutter tool from determining a unique APK path. Ignore prodDebug here, keeping only devDebug,
+    // allowing `flutter run` without --flavor to work normally and default to dev.
     variantFilter { variant ->
         def names = variant.flavors*.name
         if (variant.buildType.name == 'debug' && names.contains('prod')) {
@@ -201,11 +201,11 @@ android {
     }
 }
 
-// 自定义 Release APK 命名:
-//   - arm64-v8a:  app-<flavor>-release-v<ver>(<code>).apk           (主分发,保持原名)
+// Custom Release APK naming:
+//   - arm64-v8a:  app-<flavor>-release-v<ver>(<code>).apk           (main distribution, keep original name)
 //   - armeabi-v7a: app-<flavor>-armeabi-v7a-release-v<ver>(<code>).apk
 //   - x86_64:     app-<flavor>-x86_64-release-v<ver>(<code>).apk
-//   - universal:  app-<flavor>-universal-release-v<ver>(<code>).apk (三 ABI 兜底)
+//   - universal:  app-<flavor>-universal-release-v<ver>(<code>).apk (three ABI fallback)
 android.applicationVariants.all { variant ->
     if (variant.buildType.name == 'release') {
         variant.outputs.all { output ->
@@ -215,12 +215,12 @@ android.applicationVariants.all { variant ->
             def abi = output.getFilter(com.android.build.OutputFile.ABI)
             def baseName
             if (abi == null) {
-                // splits.abi.universalApk=true 产出的 universal 包(含所有 include 的 ABI)
+                // universal package produced by splits.abi.universalApk=true (contains all included ABIs)
                 baseName = arm64OnlyApk
                     ? "app-${flavor}-release-v${vName}(${vCode}).apk"
                     : "app-${flavor}-universal-release-v${vName}(${vCode}).apk"
             } else if (abi == "arm64-v8a") {
-                // 主分发保持原命名
+                // Main distribution keeps original name
                 baseName = "app-${flavor}-release-v${vName}(${vCode}).apk"
             } else {
                 baseName = "app-${flavor}-${abi}-release-v${vName}(${vCode}).apk"
@@ -239,7 +239,7 @@ flutter {
 }
 
 dependencies {
-    // 与 Flutter integration_test 传递依赖的 AndroidX Test 版本保持一致。
+    // Keep consistent with the AndroidX Test version transitively depended on by Flutter integration_test.
     androidTestImplementation 'androidx.test:runner:1.2.0'
     androidTestImplementation 'androidx.test.ext:junit:1.1.1'
     androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.2.0'

@@ -1,19 +1,19 @@
-# UI 改动完成标准
+# UI Change Completion Criteria
 
-组件、入口接通、提交数量与局部测试通过不等于整页完成。整页迁移应满足以下条件：
+Components, endpoint integration, commit counts, and passing local tests do not equal page completion. A full-page migration should meet the following conditions:
 
-1. 对照原页字段、入口、默认值、权限、平台分支和错误/空态，不能因改设计静默丢功能；未决定的产品问题保留原行为并记录。
-2. 基础与业务布局使用独立组件包，App 保留真实数据、资金口径、身份、权限、平台服务与生命周期；同一组件同步 Flutter 目录、HTML 设计源和覆盖契约。
-3. 验证窄屏、长短屏、明暗、字体放大、长文、多标签、外币、缺率与自定义图像。普通交易行优先两行，复杂最多三行，完整字段仍可访问。
-4. 运行改动所需单元/Widget 检查。使用同一个有归属的隔离环境完成真实读取、写入、取消、返回与正常重启；清楚区分本轮原生动作、历史证据和未执行项。
-5. 更新 App 前备份当前数据库、偏好与附件；核验实际 APK 包名、Provider和签名。禁止将 Flutter integration test 指向用户安装包，禁止卸载/清空来解决验收失败。
-6. 报告固定源码、产物、实际数据规模和独立证据。原始日志、真实库、签名、密钥和备份只保存在 `.docs` 或私有 run；公开发布说明只描述已交付行为和用户应知限制。
+1. Compare against the original page fields, entries, default values, permissions, platform branches, and error/empty states; do not silently drop features due to redesigns; preserve original behavior and record undecided product issues.
+2. Foundation and business layouts use independent component packs; the App retains real data, financial criteria, identity, permissions, platform services, and lifecycle; the same component synchronizes the Flutter directory, HTML design source, and overlay contracts.
+3. Validate narrow screens, long/short screens, dark/light modes, font scaling, long text, multi-tabs, foreign currency, rate deficits, and custom images. Standard transaction rows take at most two lines, complex ones take at most three, and full fields remain accessible.
+4. Run the unit/widget checks required for the changes. Use the same attributed isolated environment to complete real reads, writes, cancellations, returns, and normal restarts; clearly distinguish this round's native actions, historical evidence, and unexecuted items.
+5. Back up the current database, preferences, and attachments before updating the App; verify the actual APK package name, Provider, and signature. Prohibit pointing Flutter integration tests to user installation packages, and prohibit uninstalling/clearing to resolve QA failures.
+6. Report fixed source code, artifacts, actual data scale, and independent evidence. Raw logs, real databases, signatures, keys, and backups are stored only in `.docs` or private runs; public release notes describe only delivered behaviors and user-known limitations.
 
-设计资源在 [独立设计仓](https://github.com/TNT-Likely/BeeCount-Design)，App 只保留构建与回归所需最小契约。临时进度和迁移问答在本机 `.docs/development`，长期产品行为与技术兼容约定应整理到 `docs/decisions` 和 `docs/architecture`。
+Design resources are in the [Independent Design Repository](https://github.com/TNT-Likely/BeeCount-Design), and the App retains only the minimal contracts required for build and regression. Temporary progress and migration Q&A are in local `.docs/development`, and long-term product behavior and technical compatibility conventions should be organized into `docs/decisions` and `docs/architecture`.
 
 
-## 皮肤发布开关
+## Skin Release Switch
 
-Beta.4 的已发布包暂停皮肤；后续源码在页面材质方案通过验收后恢复皮肤，`headerSkinsEnabledProvider` 默认启用。需要紧急暂停时使用 `--dart-define=BEECOUNT_SKINS_ENABLED=false`。
+Beta.4 released packages pause skins; subsequent source code will restore skins after the page material scheme passes acceptance, with `headerSkinsEnabledProvider` enabled by default. Use `--dart-define=BEECOUNT_SKINS_ENABLED=false` when an emergency pause is needed.
 
-页面、Header、首卡、底栏装饰和配色绑定读取 `effectiveHeaderSkinProvider`；选择入口及直接旧路由受同一开关保护。原始 `headerSkinProvider` 只负责保留和同步用户偏好，不能用将其重置为 `none` 的方式关闭功能。页面装饰统一放在 PageLayout 背景，基础包 `BeePageMaterial` 提供 40% 卡片材质，弹窗使用不透明 `overlay`；不再按文字矩形裁切图案，也不为图案增加顶部占位。新版与历史 Beta.4 视觉失败必须分别记录。
+Pages, Headers, primary cards, bottom bar decorations, and color bindings read `effectiveHeaderSkinProvider`; selection entries and direct legacy routes are protected by the same switch. The original `headerSkinProvider` is only responsible for retaining and synchronizing user preferences; resetting it to `none` cannot be used to disable the feature. Page decorations are uniformly placed in the PageLayout background, the base package `BeePageMaterial` provides 40% card material, and popups use opaque `overlay`; patterns are no longer clipped to text rectangles, nor are top placeholders added for patterns. Visual failures between the new version and historical Beta.4 must be recorded separately.

@@ -8,7 +8,7 @@ import '../../../utils/ui_scale_extensions.dart';
 import '../../shared/resources/category_icon_adapter.dart';
 import 'budget_progress_bar.dart';
 
-/// 分类预算条目组件
+/// Category budget tile component
 class CategoryBudgetTile extends ConsumerWidget {
   final CategoryBudgetUsage usage;
   final String currencySymbol;
@@ -36,9 +36,8 @@ class CategoryBudgetTile extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            // 分类图标 —— 优先用 CategoryIconWidget(支持 iconType='custom' 的
-            // 上传图片);Category 缺失(老数据 / 云端模式)才回退到 switch 拿
-            // Material icon。
+            // Category icon — preferentially use CategoryIconWidget (supporting iconType='custom'
+            // uploaded images); only fallback to switch to get Material icon when Category is missing (legacy data / cloud mode).
             Container(
               width: 36.0.scaled(context, ref),
               height: 36.0.scaled(context, ref),
@@ -60,7 +59,7 @@ class CategoryBudgetTile extends ConsumerWidget {
                     ),
             ),
             SizedBox(width: 12.0.scaled(context, ref)),
-            // 分类信息和进度
+            // Category info and progress
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

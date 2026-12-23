@@ -61,7 +61,7 @@ Future<Map<String, dynamic>> recurringCloudRoundTrip({
   required String address,
 }) async {
   final ledgerId =
-      await repo.createLedger(name: 'QA Cloud 周期账本', currency: 'CNY');
+      await repo.createLedger(name: 'QA Cloud Periodic Ledger', currency: 'CNY');
   final ledger = (await repo.getLedgerById(ledgerId))!;
   final key = ledger.syncId!;
   await engine.fullPush(ledgerId: ledgerId);
@@ -86,12 +86,12 @@ Future<Map<String, dynamic>> recurringCloudRoundTrip({
   // A browser can save a future rule. App edits its first posting and amount.
   final today = ruleDate(DateTime.now().toUtc());
   final data = <String, dynamic>{
-    'name': 'QA 云端合账',
+    'name': 'QA Cloud Ledger Merge',
     'frequency': 'daily',
     'interval': 1,
     'starts_at': ruleDate(DateTime.now().toUtc().add(const Duration(days: 2))),
     'time_zone': 'UTC',
-    'transaction': {'tx_type': 'expense', 'amount': 31, 'note': 'QA 服务端入账'}
+    'transaction': {'tx_type': 'expense', 'amount': 31, 'note': 'QA Server Entry'}
   };
   final create = {
     'action': 'create',
@@ -111,7 +111,7 @@ Future<Map<String, dynamic>> recurringCloudRoundTrip({
     'data': {
       ...data,
       'starts_at': today,
-      'transaction': {'amount': 43, 'note': 'QA 服务端入账', 'tx_type': 'expense'}
+      'transaction': {'amount': 43, 'note': 'QA Server Entry', 'tx_type': 'expense'}
     }
   };
   final preview =
@@ -176,17 +176,17 @@ Future<Map<String, dynamic>> recurringCloudRoundTrip({
     'tx_sync_id': posted.syncId,
     'amount': posted.amount,
     'local_rule_id': localId,
-    'normal_ui_markers': ['QA 服务端入账', '43.00'],
+    'normal_ui_markers': ['QA Server Entry', '43.00'],
     'cases': [
       for (final name in [
-        '无入口点击自动接管，保留暂停状态',
-        'Web 新建与幂等重试',
-        'App 编辑后网页可见',
-        '陈旧版本收到冲突',
-        '绑定 Cloud 后启动和断网均无本机流水',
-        '实际调度后台入账一笔',
-        'App 两次拉取保持同一流水',
-        '网页暂停后 App 可见'
+        'Auto-takeover without entry click, keeping paused state',
+        'Web creation and idempotent retry',
+        'App-edited visible on web',
+        'Stale version receives conflict',
+        'No local flow upon startup and offline after Cloud binding',
+        'Actual schedule background entry one',
+        'App pulls twice keep same flow',
+        'App visible after web pause',
       ])
         {'id': name, 'status': 'PASS', 'detail': name}
     ]

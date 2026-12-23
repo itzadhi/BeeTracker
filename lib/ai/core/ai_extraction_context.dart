@@ -5,38 +5,38 @@ import '../../data/db.dart' show Category;
 import '../../data/repositories/base_repository.dart';
 import '../providers/ai_constants.dart';
 
-/// 喂给 AI 的账户候选:名称 + 币种。
+/// Account candidates fed to the AI: name + currency.
 ///
-/// 带币种是多币种记账的前提(.docs/multi-currency-ai A3)——AI 要能看出
-/// 「Chase 是美元账户」,才可能在用户说「用我的美元卡付的」时选中它。
+/// Having currency is a prerequisite for multi-currency bookkeeping (.docs/multi-currency-ai A3) — the AI needs to recognize
+/// "Chase is a USD account" to select it when the user says "paid with my USD card".
 typedef AiAccountRef = ({String name, String currency});
 typedef AiCategoryGroup = ({String name, List<String> children});
 
-/// AI 多模态记账底座 · 上下文
+/// AI multimodal bookkeeping foundation · Context
 ///
-/// 把 prompt 拼装需要的「用户可用分类 / 账户 / 币种 / 自定义模板」打包成 value
-/// object,由应用层显式构造后传入底座。底座只读取字段,**不**反向依赖
-/// Repository / SharedPreferences。
+/// Packs the "user available categories / accounts / currencies / custom template" required for prompt assembly into a value
+/// object, explicitly constructed by the application layer and passed to the foundation. The foundation only reads fields and does **not** inversely depend on
+/// Repository / SharedPreferences.
 class AiExtractionContext {
-  /// 用户可用支出分类
+  /// User available expense categories
   final List<String> expenseCategories;
 
-  /// 用户可用收入分类
+  /// User available income categories
   final List<String> incomeCategories;
   final List<AiCategoryGroup> expenseHierarchy, incomeHierarchy;
 
-  /// 可用账户(名称 + 币种)。**不再按账本本位币过滤** —— 见 [AiAccountRef]。
+  /// Available accounts (name + currency). **No longer filtered by ledger base currency** — see [AiAccountRef].
   final List<AiAccountRef> accounts;
 
-  /// 账本本位币(ISO 大写)。AI 未给币种时交易回落到它。
+  /// Ledger base currency (ISO uppercase). Transactions fallback to this when the AI doesn't provide a currency.
   final String ledgerCurrency;
 
-  /// 这个账本上下文里「见得到」的币种:本位币 ∪ 账户币种。
-  /// 用途有二:prompt 里列给 AI 参考;口语别名的消歧上下文
-  /// (`$` 在只有 CNY/USD 的账本里就能确定是 USD)。
+  /// Currencies "visible" in this ledger context: base currency ∪ account currencies.
+  /// Two uses: listed in the prompt for AI reference; disambiguation context for colloquial aliases
+  /// (`$` can be determined as USD in a ledger with only CNY/USD).
   final List<String> availableCurrencies;
 
-  /// 用户自定义 prompt 模板。`null` 或空白 = 使用默认模板。
+  /// User custom prompt template. `null` or blank = use default template.
   final String? customPromptTemplate;
 
   const AiExtractionContext({
@@ -50,14 +50,14 @@ class AiExtractionContext {
     this.customPromptTemplate,
   });
 
-  /// 无账本场景的 fallback。prompt 走 hardcoded 默认分类,至少能识别金额。
+  /// Fallback for non-ledger scenarios. Prompt uses hardcoded default categories, at least capable of recognizing amounts.
   static const AiExtractionContext fallback = AiExtractionContext();
 
-  /// 根据当前账本查询用户可用分类 + 账户(带币种),再加载用户自定义 prompt
-  /// 模板,组装成 context。
+  /// Query user available categories + accounts (with currency) according to the current ledger, then load user custom prompt
+  /// template, and assemble into context.
   ///
-  /// 5 个调用渠道(chat / image / voice / auto-screenshot / auto-text)统一
-  /// 用这个工厂,避免重复 query 与漏传字段。
+  /// 5 invocation channels (chat / image / voice / auto-screenshot / auto-text) uniformly
+  /// use this factory to avoid duplicate queries and missing fields.
   static Future<AiExtractionContext> forLedger({
     required BaseRepository repository,
     required int ledgerId,
@@ -75,12 +75,12 @@ class AiExtractionContext {
         ledgerCurrency = ledger.currency.toUpperCase();
       }
       final allAccounts = await repository.getAllAccounts();
-      // 账户隐藏(#240):不把隐藏账户喂给 AI 作候选 —— 隐藏账户不再作为新交易
-      // 的记账目标,与手动选择器 / Web AI 候选一致。
+      // Account hiding (#240): Do not feed hidden accounts to AI as candidates — hidden accounts are no longer used as new transaction
+      // bookkeeping targets, consistent with manual selector / Web AI candidates.
       //
-      // 多币种(A3):**不再**按 `a.currency == ledger.currency` 过滤。过滤掉外币
-      // 账户会让 AI 永远看不见它们,「用我的美元卡付的」这类指令无解(#437);
-      // 币种匹配下沉到 BillCreationService,按这笔交易的币种去筛。
+      // Multi-currency (A3): **No longer** filtered by `a.currency == ledger.currency`. Filtering out foreign currency
+      // accounts would make them invisible to the AI forever, making instructions like "paid with my USD card" unsolvable (#437);
+      // Currency matching is lowered to BillCreationService, filtering by the transaction's currency.
       for (final a in allAccounts) {
         if (a.hidden) continue;
         final code =

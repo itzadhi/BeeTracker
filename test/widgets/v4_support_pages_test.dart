@@ -3,15 +3,10 @@ import 'package:beetracker/data/db.dart';
 import 'package:beetracker/data/repositories/local/local_repository.dart';
 import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/l10n/app_localizations_en.dart';
-import 'package:beetracker/pages/settings/about_page.dart';
-import 'package:beetracker/pages/settings/help_center_page.dart';
 import 'package:beetracker/pages/settings/privacy_policy_page.dart';
 import 'package:beetracker/pages/settings/shortcuts_guide_page.dart';
-import 'package:beetracker/pages/donation/donation_page.dart';
 import 'package:beetracker/pages/settings/support/bindings/feedback_link.dart';
 import 'package:beetracker/pages/settings/support/bindings/support_platform.dart';
-import 'package:beetracker/dev/component_gallery/support_sample.dart';
-import 'package:beetracker/pages/donation/bindings/support_donation_controls.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/services/update/update_dialogs.dart';
 import 'package:beetracker/services/platform/app_link_service.dart';
@@ -22,7 +17,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:beetracker/services/payment/donation_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
@@ -103,49 +97,6 @@ class _Platform extends SupportPlatform {
         context, '9.0.1', 'QA changes');
     setLoading(false);
     setProgress(0, '');
-  }
-}
-
-class _Donation extends SupportDonationGateway {
-  final successes = StreamController<String>.broadcast(),
-      errors = StreamController<String>.broadcast();
-  bool available = true, accepted = true;
-  Completer<bool>? initialization;
-  int donations = 0;
-  List<DonationProduct> values = [
-    DonationProduct(
-        id: 'coffee_small',
-        title: 'QA small coffee',
-        description: 'QA synthetic product',
-        price: 'USD 6.00',
-        rawPrice: 6,
-        currencyCode: 'USD'),
-    DonationProduct(
-        id: 'coffee_medium',
-        title: 'QA medium coffee',
-        description: 'QA synthetic product',
-        price: 'USD 12.00',
-        rawPrice: 12,
-        currencyCode: 'USD')
-  ];
-  @override
-  Future<bool> initialize() async =>
-      initialization == null ? available : await initialization!.future;
-  @override
-  Future<List<DonationProduct>> products() async => values;
-  @override
-  Stream<String> get success => successes.stream;
-  @override
-  Stream<String> get error => errors.stream;
-  @override
-  Future<bool> donate(DonationProduct product) async {
-    donations++;
-    return accepted;
-  }
-
-  Future<void> close() async {
-    await successes.close();
-    await errors.close();
   }
 }
 
@@ -259,7 +210,6 @@ void main() {
   late BeeDatabase db;
   late LocalRepository repo;
   late _Platform platform;
-  late _Donation donation;
   late _Web browser;
   late GlobalKey<NavigatorState> navigator;
   final launched = <String>[];
@@ -268,7 +218,6 @@ void main() {
     db = BeeDatabase.forTesting(NativeDatabase.memory());
     repo = LocalRepository(db);
     platform = _Platform();
-    donation = _Donation();
     browser = _Web();
     web.WebViewPlatform.instance = browser;
     navigator = GlobalKey<NavigatorState>();
@@ -283,7 +232,6 @@ void main() {
     });
   });
   tearDown(() async {
-    await donation.close();
     await db.close();
   });
   Future<void> host(WidgetTester t, Widget child,
@@ -295,7 +243,6 @@ void main() {
           databaseProvider.overrideWithValue(db),
           repositoryProvider.overrideWithValue(repo),
           supportPlatformProvider.overrideWithValue(platform),
-          supportDonationProvider.overrideWithValue(donation)
         ],
         child: MaterialApp(
             navigatorKey: navigator,
@@ -334,182 +281,6 @@ void main() {
     }
   }
 
-  check(
-      'about version, story, social targets, developer debug and original products',
-      (t) async {
-    await host(t, const AboutPage());
-    await t.pumpAndSettle();
-    expect(find.text('dev-9.0.0 (QA)'), findsOneWidget);
-    expect(find.byKey(const ValueKey('support-headline')), findsNothing);
-    expect(find.byKey(const ValueKey('support-help')), findsNothing);
-    expect(find.byKey(const ValueKey('support-gallery')), findsOneWidget);
-    await tap(t, const ValueKey('support-story'));
-    expect(find.text(l.aboutDeveloperStory), findsOneWidget);
-    navigator.currentState!.pop();
-    await t.pumpAndSettle();
-    for (final id in [
-      'website',
-      'github',
-      'telegram',
-      'xiaohongshu',
-      'douyin'
-    ]) {
-      await tap(t, ValueKey('support-social-$id'));
-    }
-    expect(platform.opened.map((u) => u.toString()), [
-      'https://count.beejz.com/en',
-      'https://github.com/TNT-Likely/BeeCount',
-      'https://t.me/beecount',
-      'https://xhslink.com/m/8K1ekg7EFOq',
-      'https://v.douyin.com/YG7tUweYYyQ/'
-    ]);
-    await tap(t, const ValueKey('support-development'));
-    expect(platform.opened.last.path.endsWith('README_EN.md'), isTrue);
-    await tap(t, const ValueKey('support-product-6763686675'));
-    expect(find.byType(BeeDialog), findsOneWidget);
-    expect(platform.products.single.googlePlayUrl,
-        contains('com.tntlikely.beeassets'));
-    navigator.currentState!.pop();
-    await t.pumpAndSettle();
-  });
-  check(
-      'simplified about keeps ICP and hides Telegram; Traditional still shows it',
-      (t) async {
-    await host(t, const AboutPage(), locale: const Locale('zh'));
-    await t.pumpAndSettle();
-    expect(find.byKey(const ValueKey('support-social-telegram')), findsNothing);
-    expect(find.text('浙ICP备2025214907号-2A'), findsOneWidget);
-    await tap(t, const ValueKey('support-development'));
-    expect(platform.opened.single.path.endsWith('README_ZH.md'), isTrue);
-    await host(t, const AboutPage(), locale: const Locale('zh', 'TW'));
-    await t.pumpAndSettle();
-    expect(
-        find.byKey(const ValueKey('support-social-telegram')), findsOneWidget);
-  });
-  check('about update remains original confirmation dialog and cancellation',
-      (t) async {
-    await host(t, const AboutPage());
-    await t.pumpAndSettle();
-    await tap(t, const ValueKey('support-update'));
-    expect(find.byType(Dialog), findsOneWidget);
-    expect(platform.updates, 1);
-    navigator.currentState!.pop(false);
-    await t.pumpAndSettle();
-    expect(platform.downloaded, isFalse);
-    expect(find.byType(AboutPage), findsOneWidget);
-  });
-  check('closing the feedback type picker reads no metadata and opens no link',
-      (t) async {
-    await host(t, const AboutPage());
-    await tap(t, const ValueKey('support-feedback'));
-    expect(find.text(l.feedbackChooseType), findsOneWidget);
-    for (final text in [
-      l.feedbackBug,
-      l.feedbackBugHint,
-      l.feedbackQuestion,
-      l.feedbackQuestionHint,
-      l.feedbackFeature,
-      l.feedbackFeatureHint,
-    ]) {
-      expect(find.text(text), findsOneWidget);
-    }
-    expect(platform.feedbackRequests, isEmpty);
-    await t.tap(find.byType(CloseButton));
-    await t.pumpAndSettle();
-    expect(find.text(l.feedbackChooseType), findsNothing);
-    expect(platform.feedbackRequests, isEmpty);
-    expect(launched, isEmpty);
-  });
-  check('each type opens its corresponding template in the app language',
-      (t) async {
-    const locale = Locale('zh', 'TW');
-    await host(t, const AboutPage(), locale: locale, scale: 1.6);
-    const templates = {
-      FeedbackKind.bug: '01-bug_report_zh.yml',
-      FeedbackKind.question: '03-question_zh.yml',
-      FeedbackKind.feature: '02-feature_request_zh.yml',
-    };
-    for (final entry in templates.entries) {
-      await tap(t, const ValueKey('support-feedback'));
-      await tap(t, ValueKey(entry.key));
-      expect(platform.feedbackRequests.last, (entry.key, locale));
-      final launchedUri = Uri.parse(launched.last);
-      expect(launchedUri.path, '/TNT-Likely/BeeCount/issues/new');
-      expect(launchedUri.queryParameters, {
-        'template': entry.value,
-        if (entry.key != FeedbackKind.feature) 'app_version': '4.0.1 (412)',
-        if (entry.key == FeedbackKind.bug) ...{
-          'os_version': 'Android 15',
-          'device': 'QA model',
-        },
-      });
-    }
-    expect(launched, hasLength(3));
-  });
-  check(
-      'feedback opens the selected bug form once and can retry a failed launch',
-      (t) async {
-    final uri = Uri.https('github.com', '/TNT-Likely/BeeCount/issues/new', {
-      'template': '04-bug_report_en.yml',
-      'app_version': '4.0.1 (412)',
-      'device': 'QA model'
-    });
-    platform.feedbackGate = Completer<Uri>();
-    var succeeds = false;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/url_launcher'),
-            (call) async {
-      launched.add((call.arguments as Map)['url'] as String);
-      return succeeds;
-    });
-    await host(t, const AboutPage());
-    const feedback = ValueKey('support-feedback');
-    await tap(t, feedback);
-    expect(platform.feedbackRequests, isEmpty);
-    await tap(t, const ValueKey(FeedbackKind.bug));
-    await tap(t, feedback);
-    expect(platform.feedbackRequests, [(FeedbackKind.bug, const Locale('en'))]);
-    expect(launched, isEmpty);
-    platform.feedbackGate!.complete(uri);
-    await t.pumpAndSettle();
-    expect(launched, [uri.toString()]);
-    expect(find.text(l.updateCannotOpenLink), findsOneWidget);
-    succeeds = true;
-    await tap(t, feedback);
-    await tap(t, const ValueKey(FeedbackKind.bug));
-    expect(launched, [uri.toString(), uri.toString()]);
-  });
-  check('closing About during feedback metadata lookup skips the launch',
-      (t) async {
-    platform.feedbackGate = Completer<Uri>();
-    await host(t, const AboutPage());
-    await tap(t, const ValueKey('support-feedback'));
-    await tap(t, const ValueKey(FeedbackKind.question));
-    await host(t, const SizedBox.shrink());
-    platform.feedbackGate!.complete(Uri.https('github.com', '/'));
-    await t.pumpAndSettle();
-    expect(launched, isEmpty);
-    expect(t.takeException(), isNull);
-  });
-  for (final store in ['ios', 'play']) {
-    check('$store build hides check update', (t) async {
-      platform.ios = store == 'ios';
-      platform.google = store == 'play';
-      await host(t, const AboutPage());
-      await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('support-update')), findsNothing);
-    });
-  }
-  check('closing about during package version load has no late state error',
-      (t) async {
-    platform.versionGate = Completer<String>();
-    await host(t, const AboutPage());
-    await host(t, const SizedBox.shrink());
-    platform.versionGate!.complete('QA late');
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-  });
   check('six shortcut rows copy original builders, never launch records',
       (t) async {
     platform.ios = true;
@@ -553,90 +324,49 @@ void main() {
       expect(find.text(name), findsOneWidget);
     }
   });
-  for (final privacy in [false, true]) {
-    check(
-        '${privacy ? 'privacy' : 'help'} keeps source URL, progress, main-frame failure, retry and browser fallback',
-        (t) async {
-      await host(
-          t, privacy ? const PrivacyPolicyPage() : const HelpCenterPage());
-      await t.pump();
-      final webview = browser.controller!;
-      final expected =
-          'https://count.beejz.com/en/${privacy ? 'privacy' : 'docs/intro'}';
-      expect(webview.loaded.toString(),
-          startsWith('$expected?embed=1&theme=light&primary='));
-      expect(webview.js, web.JavaScriptMode.unrestricted);
-      webview.delegate!.progress!(50);
-      await t.pump();
-      expect(
-          t
-              .widget<LinearProgressIndicator>(
-                  find.byType(LinearProgressIndicator))
-              .value,
-          .5);
-      webview.delegate!.error!(web.WebResourceError(
-          errorCode: 404,
-          description: 'QA image failed',
-          isForMainFrame: false));
-      await t.pump();
-      expect(find.text(l.helpCenterLoadFailed), findsNothing);
-      webview.delegate!.error!(web.WebResourceError(
-          errorCode: -1, description: 'QA main failed', isForMainFrame: true));
-      await t.pump();
-      expect(find.text(l.helpCenterLoadFailed), findsOneWidget);
-      await tap(t, const ValueKey('support-document-browser'));
-      expect(launched.last, expected);
-      await tap(t, const ValueKey('support-document-retry'));
-      expect(webview.reloads, 1);
-      expect(find.text(l.helpCenterLoadFailed), findsNothing);
-      expect(
-          await webview.delegate!.request!(const web.NavigationRequest(
-              url: 'https://count.beejz.com/en/docs/test', isMainFrame: true)),
-          web.NavigationDecision.navigate);
-      expect(
-          await webview.delegate!.request!(const web.NavigationRequest(
-              url: 'https://example.org/qa', isMainFrame: true)),
-          web.NavigationDecision.prevent);
-      expect(launched.last, 'https://example.org/qa');
-    });
-  }
   check(
-      'help retains custom title/initial route and strips embed when opening current browser URL',
+      'privacy keeps source URL, progress, main-frame failure, retry and browser fallback',
       (t) async {
-    await host(
-        t,
-        const HelpCenterPage(
-            title: 'QA custom doc',
-            initialUrl:
-                'https://count.beejz.com/en/docs/changelog?embed=1&theme=dark&primary=abcdef'));
+    await host(t, const PrivacyPolicyPage());
     await t.pump();
-    expect(find.text('QA custom doc'), findsOneWidget);
-    expect(browser.controller!.loaded!.path, '/en/docs/changelog');
-    browser.controller!.current =
-        'https://count.beejz.com/en/docs/next?embed=1&theme=light';
-    await tap(t, const ValueKey('support-document-open'));
-    expect(launched.last, 'https://count.beejz.com/en/docs/next');
+    final webview = browser.controller!;
+    const expected = 'https://count.beejz.com/en/privacy';
+    expect(webview.loaded.toString(),
+        startsWith('$expected?embed=1&theme=light&primary='));
+    expect(webview.js, web.JavaScriptMode.unrestricted);
+    webview.delegate!.progress!(50);
+    await t.pump();
+    expect(
+        t
+            .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator))
+            .value,
+        .5);
+    webview.delegate!.error!(web.WebResourceError(
+        errorCode: 404, description: 'QA image failed', isForMainFrame: false));
+    await t.pump();
+    expect(find.text(l.helpCenterLoadFailed), findsNothing);
+    webview.delegate!.error!(web.WebResourceError(
+        errorCode: -1, description: 'QA main failed', isForMainFrame: true));
+    await t.pump();
+    expect(find.text(l.helpCenterLoadFailed), findsOneWidget);
+    await tap(t, const ValueKey('support-document-browser'));
+    expect(launched.last, expected);
+    await tap(t, const ValueKey('support-document-retry'));
+    expect(webview.reloads, 1);
+    expect(find.text(l.helpCenterLoadFailed), findsNothing);
+    expect(
+        await webview.delegate!.request!(const web.NavigationRequest(
+            url: 'https://count.beejz.com/en/docs/test', isMainFrame: true)),
+        web.NavigationDecision.navigate);
+    expect(
+        await webview.delegate!.request!(const web.NavigationRequest(
+            url: 'https://example.org/qa', isMainFrame: true)),
+        web.NavigationDecision.prevent);
+    expect(launched.last, 'https://example.org/qa');
   });
-  check('iOS help path-based pop and privacy direct pop remain distinct',
-      (t) async {
+  check('iOS privacy direct pop remains enabled', (t) async {
     platform.ios = true;
-    await host(t, const HelpCenterPage());
-    await t.pump();
-    expect(
-        t.widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope)).canPop,
-        isTrue);
-    browser.controller!.delegate!.urlChanged!(
-        web.UrlChange(url: 'https://count.beejz.com/en/docs/next'));
-    await t.pump();
-    expect(
-        t.widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope)).canPop,
-        isFalse);
-    browser.controller!.delegate!.urlChanged!(
-        web.UrlChange(url: 'https://count.beejz.com/en/docs/intro/'));
-    await t.pump();
-    expect(
-        t.widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope)).canPop,
-        isTrue);
     await host(t, const PrivacyPolicyPage());
     await t.pump();
     browser.controller!.delegate!.urlChanged!(
@@ -649,79 +379,32 @@ void main() {
   check('Android document back consumes actual web history before route pop',
       (t) async {
     await host(t, const Scaffold(body: Text('QA root')));
-    navigator.currentState!
-        .push(MaterialPageRoute<void>(builder: (_) => const HelpCenterPage()));
+    navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyPage()));
     await t.pumpAndSettle();
     browser.controller!.history = true;
     await t.pageBack();
     await t.pumpAndSettle();
     expect(browser.controller!.backs, 1);
-    expect(find.byType(HelpCenterPage), findsOneWidget);
+    expect(find.byType(PrivacyPolicyPage), findsOneWidget);
     await t.pageBack();
     await t.pumpAndSettle();
-    expect(find.byType(HelpCenterPage), findsNothing);
-  });
-  check(
-      'donation original store data, duplicate guard, cancel/error and thank dialog',
-      (t) async {
-    await host(t, const DonationPage());
-    await t.pumpAndSettle();
-    expect(find.text('USD 6.00'), findsOneWidget);
-    await tap(t, const ValueKey('support-donate-coffee_small'), settle: false);
-    await tap(t, const ValueKey('support-donate-coffee_medium'), settle: false);
-    expect(donation.donations, 1);
-    donation.errors.add('');
-    await t.pumpAndSettle();
-    expect(find.byType(BeeDialog), findsNothing);
-    await tap(t, const ValueKey('support-donate-coffee_medium'), settle: false);
-    expect(donation.donations, 2);
-    donation.errors.add('QA failed');
-    await t.pumpAndSettle();
-    expect(find.text('QA failed'), findsWidgets);
-    await tap(t, const ValueKey('support-donate-coffee_small'), settle: false);
-    donation.successes.add('coffee_small');
-    await t.pumpAndSettle();
-    expect(find.byType(BeeDialog), findsOneWidget);
-    expect(find.text(l.donationThankYouMessage('QA small coffee')),
-        findsOneWidget);
-  });
-  check('unavailable donation and unmount during initialization remain safe',
-      (t) async {
-    donation.available = false;
-    await host(t, const DonationPage());
-    await t.pumpAndSettle();
-    expect(find.text(l.donationNoProducts), findsOneWidget);
-    await host(t, const SizedBox.shrink());
-    donation.initialization = Completer<bool>();
-    await host(t, const DonationPage());
-    await host(t, const SizedBox.shrink());
-    donation.initialization!.complete(true);
-    await t.pumpAndSettle();
-    expect(donation.successes.hasListener, isFalse);
-    expect(t.takeException(), isNull);
+    expect(find.byType(PrivacyPolicyPage), findsNothing);
   });
   for (final locale in [const Locale('zh'), const Locale('en')]) {
-    for (final name in ['about', 'shortcuts', 'donation', 'document-error']) {
+    for (final name in ['shortcuts', 'document-error']) {
       check('${locale.languageCode} $name 320 140% dark fits', (t) async {
         t.view.physicalSize = const Size(320, 568);
         t.view.devicePixelRatio = 1;
         addTearDown(t.view.resetPhysicalSize);
         addTearDown(t.view.resetDevicePixelRatio);
         final page = switch (name) {
-          'about' => const AboutPage(),
           'shortcuts' => const ShortcutsGuidePage(),
-          'donation' => const DonationPage(),
-          _ => const HelpCenterPage()
+          _ => const PrivacyPolicyPage()
         };
         await host(t, page,
             scale: 1.4, brightness: Brightness.dark, locale: locale);
         await t.pumpAndSettle();
-        if (name == 'about') {
-          await tap(t, const ValueKey('support-update'));
-          expect(find.byType(AlertDialog), findsOneWidget);
-          navigator.currentState!.pop(false);
-          await t.pumpAndSettle();
-        }
         if (name == 'document-error') {
           browser.controller!.delegate!.error!(web.WebResourceError(
               errorCode: -1, description: 'QA failure', isForMainFrame: true));
@@ -731,31 +414,4 @@ void main() {
       });
     }
   }
-  check('pure support gallery invokes local callbacks without native actions',
-      (t) async {
-    await host(
-        t, const Scaffold(body: SingleChildScrollView(child: SupportSample())));
-    await t.pumpAndSettle();
-    await t.tap(find.text(l.mineCheckUpdate));
-    await t.pump();
-    expect(find.text('QA · ${l.mineCheckUpdate}'), findsOneWidget);
-    expect(platform.updates, 0);
-    expect(donation.donations, 0);
-    expect(platform.opened, isEmpty);
-  });
-  check(
-      'About footer preserves changelog custom URL/title and original PrivacyPage',
-      (t) async {
-    await host(t, const AboutPage());
-    await t.pumpAndSettle();
-    await tap(t, const ValueKey('support-changelog'));
-    expect(find.byType(HelpCenterPage), findsOneWidget);
-    expect(browser.controller!.loaded!.path, '/en/docs/changelog');
-    expect(find.text(l.aboutChangelog), findsWidgets);
-    await t.pageBack();
-    await t.pumpAndSettle();
-    await tap(t, const ValueKey('support-privacy'));
-    expect(find.byType(PrivacyPolicyPage), findsOneWidget);
-    expect(browser.controller!.loaded!.path, '/en/privacy');
-  });
 }

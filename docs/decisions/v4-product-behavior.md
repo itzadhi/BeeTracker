@@ -1,49 +1,49 @@
-# V4 已确认行为与兼容边界
+# V4 Confirmed Behaviors and Compatibility Boundaries
 
-本文件保存会持续影响产品和数据的决定。逐次实现状态、待办和验收 run 仍在本机 `.docs/development/v4-migration-questions.md`，不以此表代替整页验收报告。
+This file stores decisions that continuously affect products and data. Successive implementation statuses, todos, and QA runs remain in local `.docs/development/v4-migration-questions.md`, and this table does not replace a full-page QA report.
 
-| 原问题 | 已确认行为 |
+| Original Issue | Confirmed Behavior |
 | --- | --- |
-| Q01 | 点击交易行直接编辑，另设详情入口；分类图标仍进入分类详情 |
-| Q04 | 新增转账只允许同币种账户；历史跨币种账户对编辑保留快照，复制作为新记录遵守新增规则 |
-| Q05 | 更多分类只展示当前收支类型，保留搜索、二级图标、自定义图片和选择草稿 |
-| Q06 | 允许在其他本位币账本选择同一外币账户对，例如人民币账本 USD→USD；缺率阻断提交 |
-| Q07 | 保留分类优先默认与已有标题偏好。备注有值时不再重复额外一行分类名；普通优先两行，复杂最多三行 |
-| Q08 | 本轮不增加成功后的批量撤销；沿用操作前确认与失败事务回滚 |
-| Q09 | 转账账户对和金额同屏录入，复用金额、元信息、键盘与保存流程 |
-| Q10 | 分类详情默认全部时间；入口传入周期与父子范围继承保持。全部时不再显示重复时间筛选器 |
-| Q11/Q23 | 分类/标签跨账本汇总统一为当前账本币种：先保留每笔来源账本历史 native 金额，再按查询时汇率投影；不回写账单，缺率明确提示 |
-| Q15 | 皮肤选择页缩略图持续播放；整页皮肤背景遵循原全局动效设置 |
-| Q16 | 附件归档只支持 TAR.GZ，移除不可用的原始 TAR 入口；覆盖/跳过语义保持 |
-| Q18 | 已有预算保持原分类，仅编辑金额、历史起始日和启用状态；不新增预算迁移或合并 |
-| Q19 | 无年月的分享保留原用户档案与应用模板，不新增全部账本总览模板 |
-| Q20 | 当前月/年的平均值按截至今天已发生天/月计算；已结束周期按完整周期。金额仅展示，不回写交易 |
-| Q22 | AI 对话保留文本输入与原工具授权、始终允许、停止和成功后的编辑/撤销；不新增语音或统一保存前预览 |
+| Q01 | Clicking a transaction row directly edits it, with a separate details entry; category icons still enter category details |
+| Q04 | New transfers only allow same-currency accounts; history cross-currency account pairs retain snapshots on edit, and duplication as new records follows new addition rules |
+| Q05 | More categories only display the current income/expense type, retaining search, sub-category icons, custom images, and selection drafts |
+| Q06 | Allow selecting the same foreign currency account pair in other base-currency ledgers, e.g., RMB ledger USD→USD; exchange rate deficits block submission |
+| Q07 | Retain category priority defaults and existing title preferences. When notes have a value, do not repeat an extra line of category name; standard defaults to two lines, complex to at most three |
+| Q08 | This round does not add batch undo after success; retain pre-operation confirmation and failed transaction rollback |
+| Q09 | Transfer account pairs and amounts are entered on the same screen, reusing amount, meta info, keyboard, and saving flows |
+| Q10 | Category details default to all-time; period passed via entry and parent-child range inheritance are maintained. When all-time is selected, duplicate time filters are no longer displayed |
+| Q11/Q23 | Category/tag cross-ledger aggregation is unified to the current ledger currency: first retain each source ledger's historical native amount, then project by exchange rate at query time; do not write back to bills, and clearly prompt for rate deficits |
+| Q15 | Skin selection page thumbnails continuously play; full-page skin backgrounds follow original global animation settings |
+| Q16 | Attachment archiving only supports TAR.GZ, removing unavailable raw TAR entries; overwrite/skip semantics are maintained |
+| Q18 | Existing budgets keep their original categories, only editing amount, historical start date, and enabled status; no new budget migration or merging |
+| Q19 | Shares without year/month retain original user profiles and application templates, without adding a total ledger overview template |
+| Q20 | Current month/year averages are calculated based on elapsed days/months up to today; ended periods use full periods. Amounts are displayed only and not written back to transactions |
+| Q22 | AI chat retains text input, original tool authorization, always-allow, stop, and post-success edit/undo; no new voice or unified pre-save preview |
 
-## 持续有效的 UI 约定
+## Continuously Valid UI Conventions
 
-- 表单备注原位编辑；附件在右上角；元信息与数字键盘保留间距。长屏分类用剩余空间，短屏可折叠备注与压缩金额。
-- 二级分类默认四格，长名称自适应占两格，保持顺序。
-- 交易行排除标记使用“不计收支 / 不计预算”文字，账本名使用标签。完整备注、标签与金额仍可从字段层访问。
-- 顶部 Tab 紧凑且无越界水波纹；底部导航保持原皮肤支持。账户图标使用原色，头像圆形。
-- 皮肤采用批准 B 的顶部延展，保留原渐变与动态绘制；皮肤内容不把页面下推。一周年铭文可移动到顶部空位。
-- 分类排序提供明确把手，避免把普通长按作为唯一入口。原为弹窗的短流程保留弹窗。
+- Form notes are edited in place; attachments are in the top right; meta info and numeric keyboards retain spacing. Long-screen categories use remaining space, while short-screen ones can collapse notes and compress amounts.
+- Sub-categories default to a 4-cell grid, with long names adapting to take 2 cells, maintaining order.
+- Transaction row exclusion flags use "Exclude from Income/Expense / Exclude from Budget" text, and ledger names use tags. Full notes, tags, and amounts remain accessible from the field layer.
+- Top tabs are compact with no overflow ripple effects; bottom navigation maintains original skin support. Account icons use original colors, and avatars are circular.
+- Skins adopt the top extension of approved B, retaining original gradients and dynamic rendering; skin contents do not push the page down. The first-anniversary inscription can be moved to the top empty space.
+- Category sorting provides a clear handle, avoiding making regular long-press the sole entry point. Short flows that were originally dialogs retain their dialogs.
 
-## 保留的技术边界
+## Retained Technical Boundaries
 
-这些是独立跟进项，不由页面重绘自动解决，也不能在报告中冒称通过。
+These are independent follow-up items that are not automatically solved by page repainting, nor can they be claimed as passed in reports.
 
-| 原问题 | 边界 |
+| Original Issue | Boundary |
 | --- | --- |
-| Q02 | PIN、生物识别和失败策略沿用原实现，具体设备能力单独验证 |
-| Q03 | 模型、视觉/语音与不同 Cloud 渠道按实际请求分别验收；凭据不进入仓库 |
-| Q12 | BeeCount Cloud/SyncEngine remote-only 账本删除尚缺旧菜单适配桥，不以本地删除代替云端级联删除 |
-| Q13 | 共享负 synthetic 标签目录写入仍需权限与远端写桥；本地零行操作不能代表远端成功 |
-| Q14 | 原提醒页的平台说明保留，后续需按实际系统行为单独核对 |
-| Q17 | 共享分类批量迁移尚缺专用资源范围适配；保留本地迁移和负身份不可迁移反馈 |
-| Q21 | 已有原币/历史折算快照不可根据当前汇率擅自恢复或重写；用户手动补算按实际授权记录 |
-| Q24 | App Drift 时间当前按 Unix 秒存储；毫秒跨端持久化范围需连历史迁移单独决定 |
-| Q25 | 首次 fullPush 创建账本必须传原 monthStartDay，不能让默认1覆盖合法原账期 |
-| Q26 | 首次加入/恢复只水合新目标账本，保护其他已同步数据与未推变更；普通增量游标规则保持 |
-| Q27 | 既有年度趋势整月聚合与汇总截止日期可能不同，本轮保留原查询；均线明确分子和已发生月份分母 |
-| Q28 | 旧首次恢复的资源到达顺序/游标推进存在关联丢失风险，协议级乱序与历史坏库修复需专项，不能用重灌数据库冒充解决 |
+| Q02 | PIN, biometrics, and failure policies follow original implementations; specific device capabilities are verified separately |
+| Q03 | Models, vision/voice, and different Cloud channels are accepted separately based on actual requests; credentials do not enter the repository |
+| Q12 | BeeCount Cloud/SyncEngine remote-only ledger deletion still lacks legacy menu adaptation bridges, and local deletion cannot replace cloud cascading deletion |
+| Q13 | Shared negative synthetic tag directory writes still require permissions and remote write bridges; local zero-row operations cannot represent remote success |
+| Q14 | Platform notes on the original reminder page are retained and need to be checked separately against actual system behavior later |
+| Q17 | Shared category batch migration still lacks dedicated resource scope adaptation; retain local migration and negative identity non-migratable feedback |
+| Q21 | Existing original currency/historical conversion snapshots cannot be arbitrarily restored or rewritten based on current rates; user manual calculations are recorded based on actual authorization |
+| Q24 | App Drift time is currently stored as Unix seconds; millisecond cross-platform persistence ranges require a separate decision tied to historical migration |
+| Q25 | Initial fullPush ledger creation must pass the original monthStartDay, preventing the default 1 from overwriting legitimate original accounting periods |
+| Q26 | Initial join/recovery only hydrates the new target ledger, protecting other synchronized data and unpushed changes; regular incremental cursor rules are maintained |
+| Q27 | Existing annual trend full-month aggregation and summary cutoff dates may differ; this round retains the original query; moving averages clarify the numerator and elapsed month denominator |
+| Q28 | Old initial recovery resource arrival order/cursor advancement has association loss risks; protocol-level out-of-order and historical broken database repairs require special handling, and database re-seeding cannot be used as a substitute solution |

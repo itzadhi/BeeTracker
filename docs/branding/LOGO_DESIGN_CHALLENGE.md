@@ -69,71 +69,52 @@ The existing yellow/black palette can be a reference, but it is not mandatory. A
 
 现有黄黑配色可以作为参考，但不是硬性要求。如果有更合适的配色方案，也欢迎提出，并说明设计理由及跨平台适配方式。
 
-## 4. What to submit / 投稿内容
+## 4. What to submit
 
 A complete proposal should include as many of the following as possible:
 
 - **Primary mark**: the core symbol, preferably editable vector artwork.
 - **App icon**: a 1024 × 1024 px preview, with a note about safe area and background treatment.
-- **Wordmark**: BeeCount, and optionally the Chinese name 蜜蜂记账.
+- **Wordmark**: BeeCount, and optionally the Chinese name.
 - **Variants**: icon-only, horizontal/stacked lockup, monochrome, light-background, and dark-background versions.
 - **Usage previews**: at least one app-icon mockup and one brand/application mockup.
 - **Design rationale**: a short explanation of the idea, shape, color, and typography.
 - **Source**: a Figma link with view access, or editable SVG/source files.
 
-尽可能提交以下内容：
+**Preferred formats**: SVG for vector artwork; PNG for previews; Figma for editable source. Please ensure font and third-party asset licenses allow the intended use.
 
-- **核心图形**：可编辑的矢量设计稿。
-- **App 图标**：1024 × 1024 px 预览，并说明安全区和背景处理。
-- **品牌字标**：BeeCount 字样，可选附带中文名「蜜蜂记账」。
-- **衍生版本**：纯图形、横版/竖版组合、单色、浅色背景和深色背景版本。
-- **应用效果**：至少提供一张 App 图标效果图和一张品牌应用场景效果图。
-- **设计说明**：简要介绍创意、图形、配色和字体思路。
-- **源文件**：可公开查看的 Figma 链接，或可编辑 SVG/源文件。
-
-**Preferred formats / 推荐格式**: SVG for vector artwork; PNG for previews; Figma for editable source. Please ensure font and third-party asset licenses allow the intended use.
-
-矢量稿优先使用 SVG，预览图使用 PNG，可编辑源文件优先使用 Figma。请确保字体和第三方素材的许可允许预期用途。
-
-## 5. How to participate / 如何参与
+## 5. How to participate
 
 1. Explore the [BeeCount app repository](https://github.com/TNT-Likely/BeeCount), [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design), and [Figma source](https://www.figma.com/design/s7bi4zexefEZkHf6TlHiWX/BeeCount).
 2. Publish your proposal as a comment in the [Logo Design Challenge issue](https://github.com/TNT-Likely/BeeCount/issues). Include preview images and a Figma/source link.
 3. You may submit more than one direction, but label each proposal clearly.
 4. Please do not open an implementation PR against the app before a design is selected. We will coordinate implementation with the selected designer.
 
-参与步骤：
-
-1. 了解 [BeeCount App 仓库](https://github.com/TNT-Likely/BeeCount)、[BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design) 和 [Figma 设计源文件](https://www.figma.com/design/s7bi4zexefEZkHf6TlHiWX/BeeCount)。
-2. 在 [Logo 共创活动 Issue](https://github.com/TNT-Likely/BeeCount/issues) 下评论投稿，附上预览图和 Figma/源文件链接。
-3. 可以提交多个方向，但请为每个方案标注清楚名称和说明。
-4. 方案入选前，请不要直接向 App 仓库提交 Logo 替换 PR；后续会与入选设计者一起协调落地。
-
-### Submission template / 投稿模板
+### Submission template
 
 ```markdown
-### Proposal name / 作品名称
+### Proposal name
 
-### Designer / 设计者
-GitHub username (optional) / GitHub 用户名（可选）
+### Designer
+GitHub username (optional)
 
-### Design rationale / 设计理念
-What does the mark communicate? / 希望传达什么？
+### Design rationale
+What does the mark communicate?
 
-### Preview / 预览图
-Attach PNG/JPG previews here. / 在此附上预览图。
+### Preview
+Attach PNG/JPG previews here.
 
-### Source / 源文件
-Figma or editable SVG link / Figma 或可编辑 SVG 链接
+### Source
+Figma or editable SVG link
 
-### Variants / 衍生版本
-App icon, wordmark, monochrome, light/dark / App 图标、字标、单色、深浅色版本
+### Variants
+App icon, wordmark, monochrome, light/dark
 
-### Fonts, assets & AI assistance / 字体、素材与 AI 辅助
-List third-party assets, font licenses, and any AI-assisted steps. / 说明第三方素材、字体许可及 AI 辅助情况。
+### Fonts, assets & AI assistance
+List third-party assets, font licenses, and any AI-assisted steps.
 
-### Notes / 其他说明
-Anything else we should know. / 其他补充信息。
+### Notes
+Anything else we should know.
 ```
 
 ## 6. Open call and review / 长期征集与评审

@@ -15,21 +15,21 @@ import androidx.core.app.NotificationManagerCompat
 
 class NotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Log.d("NotificationReceiver", "收到广播: ${intent.action}")
+        Log.d("NotificationReceiver", "Received broadcast: ${intent.action}")
 
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_PACKAGE_REPLACED -> {
-                Log.d("NotificationReceiver", "系统启动或应用更新，需要重新调度通知")
-                // 这里可以发送一个广播给Flutter应用，让它重新调度通知
-                // 但由于Flutter应用可能还没启动，我们先记录日志
+                Log.d("NotificationReceiver", "System booted or app updated, need to reschedule notifications")
+                // Here we could send a broadcast to the Flutter app to let it reschedule notifications
+                // But since the Flutter app might not be started yet, we record the log first
                 rescheduleNotifications(context)
             }
             else -> {
-                // 处理定时通知
-                val title = intent.getStringExtra("title") ?: "记账提醒"
-                val body = intent.getStringExtra("body") ?: "别忘了记录今天的收支哦 💰"
+                // Handle scheduled notifications
+                val title = intent.getStringExtra("title") ?: "Expense Reminder"
+                val body = intent.getStringExtra("body") ?: "Don't forget to record today's income and expenses 💰"
                 val notificationId = intent.getIntExtra("notificationId", 1001)
                 showNotification(context, title, body, notificationId)
             }
@@ -37,33 +37,33 @@ class NotificationReceiver : BroadcastReceiver() {
     }
 
     private fun rescheduleNotifications(context: Context) {
-        // 发送一个隐式Intent来启动MainActivity并告知需要重新调度通知
+        // Send an implicit Intent to start MainActivity and notify that notifications need to be rescheduled
         try {
             val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             launchIntent?.let {
                 it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 it.putExtra("reschedule_notifications", true)
                 context.startActivity(it)
-                Log.d("NotificationReceiver", "已启动应用来重新调度通知")
+                Log.d("NotificationReceiver", "Started app to reschedule notifications")
             }
         } catch (e: Exception) {
-            Log.e("NotificationReceiver", "无法启动应用重新调度通知: $e")
+            Log.e("NotificationReceiver", "Failed to start app to reschedule notifications: $e")
         }
     }
 
     private fun showNotification(context: Context, title: String, body: String, notificationId: Int) {
-        Log.d("NotificationReceiver", "开始显示通知: ID=$notificationId")
-        Log.d("NotificationReceiver", "标题: $title")
-        Log.d("NotificationReceiver", "内容: $body")
+        Log.d("NotificationReceiver", "Starting to show notification: ID=$notificationId")
+        Log.d("NotificationReceiver", "Title: $title")
+        Log.d("NotificationReceiver", "Content: $body")
 
         try {
             val channelId = "accounting_reminder"
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-            // 创建通知渠道（Android 8.0+）
-            // 渠道正常由 Flutter 侧以应用内语言创建；这里仅在缺失时兜底创建。
-            // 不能无条件重建：createNotificationChannel 会把渠道名覆盖为这里的
-            // 文案，导致英文用户在系统设置里看到中文名（#576）。
+            // Create notification channel (Android 8.0+)
+            // Channels are normally created by the Flutter side in-app language; this is a fallback only when missing.
+            // Do not recreate unconditionally: createNotificationChannel overrides the channel name with this
+            // text, causing English users to see Chinese names in system settings (#576).
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                 notificationManager.getNotificationChannel(channelId) == null) {
                 val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -75,33 +75,33 @@ class NotificationReceiver : BroadcastReceiver() {
                 val channel = NotificationChannel(
                     channelId,
                     context.getString(R.string.notification_channel_reminder),
-                    NotificationManager.IMPORTANCE_MAX // 使用最高重要性来显示横幅
+                    NotificationManager.IMPORTANCE_MAX // Use maximum importance to show banner
                 ).apply {
                     description = context.getString(R.string.notification_channel_reminder_description)
                     enableVibration(true)
                     enableLights(true)
-                    setBypassDnd(true) // 允许在勿扰模式下显示
+                    setBypassDnd(true) // Allow showing in Do Not Disturb mode
                     setSound(soundUri, audioAttributes)
                     vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 500)
                     lightColor = android.graphics.Color.BLUE
                     lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
                 }
                 notificationManager.createNotificationChannel(channel)
-                Log.d("NotificationReceiver", "通知渠道已创建 - 包含声音和震动")
+                Log.d("NotificationReceiver", "Notification channel created - with sound and vibration")
             }
 
-            // 检查通知权限
+            // Check notification permissions
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 if (!notificationManager.areNotificationsEnabled()) {
-                    Log.w("NotificationReceiver", "⚠️ 通知权限未开启")
+                    Log.w("NotificationReceiver", "⚠️ Notification permission not enabled")
                     return
                 }
             }
 
-            // 创建点击通知的PendingIntent - 尝试多种方法
-            Log.d("NotificationReceiver", "开始创建PendingIntent")
+            // Create PendingIntent for notification click - try multiple methods
+            Log.d("NotificationReceiver", "Starting to create PendingIntent")
 
-            // 直接使用MainActivity处理通知点击
+            // Directly use MainActivity to handle notification clicks
             val clickIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra("from_notification", true)
@@ -117,7 +117,7 @@ class NotificationReceiver : BroadcastReceiver() {
 
             val pendingIntent = PendingIntent.getActivity(
                 context,
-                notificationId, // 使用通知ID作为requestCode
+                notificationId, // Use notification ID as requestCode
                 clickIntent,
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -126,36 +126,36 @@ class NotificationReceiver : BroadcastReceiver() {
                 }
             )
 
-            Log.d("NotificationReceiver", "PendingIntent创建完成: $pendingIntent")
+            Log.d("NotificationReceiver", "PendingIntent creation completed: $pendingIntent")
 
-            // 创建通知 - 简化配置，重点确保点击功能
+            // Create notification - simplified configuration, focusing on ensuring click functionality
             val notificationBuilder = NotificationCompat.Builder(context, channelId)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setAutoCancel(true) // 点击后自动取消
+                .setAutoCancel(true) // Automatically cancel after click
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setContentIntent(pendingIntent) // 关键：设置点击Intent
+                .setContentIntent(pendingIntent) // Key: set click Intent
 
-            // 验证点击Intent是否正确设置
+            // Verify if click Intent is correctly set
             if (pendingIntent != null) {
-                Log.d("NotificationReceiver", "✅ 已设置通知点击Intent: $pendingIntent")
+                Log.d("NotificationReceiver", "✅ Notification click Intent set: $pendingIntent")
             } else {
-                Log.e("NotificationReceiver", "❌ PendingIntent为null，通知无法点击")
+                Log.e("NotificationReceiver", "❌ PendingIntent is null, notification cannot be clicked")
             }
 
             val notification = notificationBuilder.build()
 
-            // 显示通知
+            // Show notification
             notificationManager.notify(notificationId, notification)
-            Log.d("NotificationReceiver", "✅ 通知已发送: ID=$notificationId")
+            Log.d("NotificationReceiver", "✅ Notification sent: ID=$notificationId")
         } catch (e: Exception) {
-            Log.e("NotificationReceiver", "❌ 显示通知失败: $e")
+            Log.e("NotificationReceiver", "❌ Failed to show notification: $e")
         }
     }
 }

@@ -7,13 +7,13 @@ import '../../../../services/data/note_history_service.dart';
 import '../../../../styles/tokens.dart';
 import '../../../../providers.dart';
 
-/// 备注选择弹窗
-/// 支持本地与共享账本分类标识，用于筛选历史备注。
+/// Note selection dialog
+/// Supports local and shared ledger category identifiers for filtering historical notes.
 class NotePickerDialog extends ConsumerStatefulWidget {
   final int ledgerId;
   final bool useV4;
-  final int? categoryId; // 可选：本地分类ID
-  final String? categorySyncId; // 可选：共享账本分类同步ID
+  final int? categoryId; // Optional: local category ID
+  final String? categorySyncId; // Optional: shared ledger category sync ID
   final ValueChanged<String> onNotePicked;
 
   const NotePickerDialog({
@@ -120,7 +120,7 @@ class _NotePickerDialogState extends ConsumerState<NotePickerDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // 标题
+            // Title
             Text(
               l10n.appearanceNoteHistory,
               textAlign: TextAlign.center,
@@ -129,7 +129,7 @@ class _NotePickerDialogState extends ConsumerState<NotePickerDialog> {
                   color: BeeTokens.textPrimary(context)),
             ),
             const SizedBox(height: 12),
-            // 备注列表
+            // Notes list
             if (_isLoading)
               const Padding(
                 padding: EdgeInsets.all(32),
@@ -206,7 +206,7 @@ class _NotePickerDialogState extends ConsumerState<NotePickerDialog> {
                 ),
               ),
             const SizedBox(height: 16),
-            // 关闭按钮
+            // Close button
             FilledButton(
               onPressed: () => Navigator.pop(context),
               style: FilledButton.styleFrom(

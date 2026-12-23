@@ -11,8 +11,6 @@ import 'package:beetracker/l10n/app_localizations_en.dart';
 import 'package:beetracker/pages/data/import_page.dart';
 import 'package:beetracker/pages/data/import_confirm_page.dart';
 import 'package:beetracker/pages/data/import/bindings/import_confirm_controls.dart';
-import 'package:beetracker/dev/component_gallery/bindings/import_context_preview.dart';
-import 'package:beetracker/dev/component_gallery/import_flow_sample.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beecount_business_ui/transaction_import.dart';
 import 'package:beecount_ui/beecount_ui.dart';
@@ -222,33 +220,6 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-
-  scenario('画廊受控示例选择文件、字段及分类不调用平台', (t) async {
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(child: ImportFlowSample()))));
-    await t.tap(find.text(l.importChooseFile).last);
-    await t.pumpAndSettle();
-    expect(find.text('example.csv'),
-        findsNothing); // field stage replaces file slot
-    expect(find.byType(BeeImportMappingField<int>), findsOneWidget);
-    await t.ensureVisible(find.text(l.importNextStep));
-    await t.tap(find.text(l.importNextStep));
-    await t.pumpAndSettle();
-    expect(find.byType(BeeImportMappingField<int?>), findsOneWidget);
-    expect(picker.calls, 0);
-  });
-
-  scenario('画廊真实绑定读取当前账本和账户但不导入', (t) async {
-    await repo.createAccount(
-        ledgerId: 1, name: 'QA USD account', type: 'cash', currency: 'USD');
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(child: LiveImportContextPreview()))));
-    await flush(t);
-    expect(find.text('QA import'), findsOneWidget);
-    expect(find.text('QA USD account · USD'), findsOneWidget);
-    expect(picker.calls, 0);
-    expect(await db.select(db.transactions).get(), isEmpty);
-  });
 
   scenario('默认通用CSV及原四种后缀、取消文件选择不导航', (t) async {
     await t.pumpWidget(host(const ImportPage()));

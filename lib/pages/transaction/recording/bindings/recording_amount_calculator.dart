@@ -55,7 +55,7 @@ class RecordingAmountCalculator {
     return expected.abs() != recorded.abs();
   }
 
-  /// v4 卡片主金额行文本（待输入态不补假 `0`、无尾随空格）。
+  /// v4 card main amount line text (no fake `0` added in awaiting input state, no trailing spaces).
   String get cardDisplayText {
     if (_operator == null) {
       return _input.contains('.') ? _input : '$_input.00';
@@ -65,13 +65,13 @@ class RecordingAmountCalculator {
     return _input.isEmpty ? '$left $glyph' : '$left $glyph $_input';
   }
 
-  /// 旧版弹窗左侧累加值文本（保留负号避免视觉误差，>= 10^21 保持紧凑展示）。
+  /// Legacy dialog left accumulated value text (preserves negative sign to avoid visual error, >= 10^21 keeps compact display).
   String get legacyAccumulatedText => formatDisplayNumber(_accumulator);
 
-  /// 旧版弹窗右侧输入文本（待输入态为空串，不补假 `0`）。
+  /// Legacy dialog right input text (awaiting input state is empty string, does not pad fake `0`).
   String get legacyAmountText => _input;
 
-  /// 旧版弹窗底部实时结果文本。
+  /// Legacy dialog bottom real-time result text.
   String? get legacyResultText {
     if (_operator == null) return null;
     final total = effectiveTotal;
@@ -114,7 +114,7 @@ class RecordingAmountCalculator {
     _input += token;
   }
 
-  /// 退格：删右操作数 -> 删运算符并还原左操作数 -> 删左操作数 -> 归 `'0'`。
+  /// Backspace: delete right operand -> delete operator and restore left operand -> delete left operand -> reset to `'0'`.
   void backspace() {
     if (_operator != null) {
       if (_input.isNotEmpty) {
@@ -122,7 +122,7 @@ class RecordingAmountCalculator {
         if (_input == '-') _input = '';
         return;
       }
-      // 右操作数为空：删除运算符并还原左操作数为可编辑数字（优先保留原输入格式）
+      // Right operand is empty: delete operator and restore left operand to editable number (prefer preserving original input format)
       _input = _leftInput ?? formatInputNumber(_accumulator);
       _leftInput = null;
       _accumulator = 0.0;
@@ -159,7 +159,7 @@ class RecordingAmountCalculator {
     _input = '';
   }
 
-  /// 按下等号：存在运算符时收敛为单数字结果，返回是否实际执行了结算。
+  /// Press equals: converges to single number result when operator exists, returns whether settlement was actually executed.
   bool applyEquals() {
     if (_operator == null) return false;
     final total = _input.isEmpty
@@ -173,7 +173,7 @@ class RecordingAmountCalculator {
     return true;
   }
 
-  /// 清空输入与运算状态。
+  /// Clear input and calculation state.
   void clear() {
     _input = '0';
     _leftInput = null;
@@ -185,7 +185,7 @@ class RecordingAmountCalculator {
 
   static double _normalizeZero(double value) => value == 0 ? 0.0 : value;
 
-  /// 只读展示用数字格式化（>= 10^21 保留紧凑科学计数法，不截断指数尾零）。
+  /// Read-only presentation number formatting (>= 10^21 keeps compact scientific notation, does not truncate exponent trailing zeros).
   static String formatDisplayNumber(double value) {
     if (!value.isFinite) return '0';
     final fixed = _normalizeZero(value).toStringAsFixed(2);
@@ -195,11 +195,11 @@ class RecordingAmountCalculator {
     return trimmed == '-0' ? '0' : trimmed;
   }
 
-  /// 可逐位编辑输入串格式化（>= 10^21 展开为普通十进制，避免退格误删指数）。
+  /// Digit-by-digit editable input string formatting (>= 10^21 expands to plain decimal, prevents backspace from mistakenly deleting exponent).
   static String formatInputNumber(double value) {
     if (!value.isFinite) return '0';
     final fixed = _normalizeZero(value).toStringAsFixed(2);
-    // double 从 10^21 起改用指数表示，进入逐位编辑前需展开为普通十进制。
+    // double starts using exponential notation from 10^21, needs to be expanded to plain decimal before digit-by-digit editing.
     final decimal =
         fixed.contains('e') ? Decimal.parse(fixed).toStringAsFixed(2) : fixed;
     final trimmed = decimal
@@ -208,7 +208,7 @@ class RecordingAmountCalculator {
     return trimmed == '-0' ? '0' : trimmed;
   }
 
-  /// 运算符显示字形（减号用真减号 −，而非连字符 -）。
+  /// Operator display glyph (minus sign uses true minus sign − instead of hyphen -).
   static String operatorGlyph(String op) {
     switch (_normalizeOperator(op)) {
       case '-':
@@ -222,7 +222,7 @@ class RecordingAmountCalculator {
     }
   }
 
-  /// 实际落库金额的精确展示串（>= 10^21 使用 double 真实整数值，避免科学计数法掩盖舍入）。
+  /// Precise display string for actual stored amount (>= 10^21 uses double true integer value, prevents scientific notation from masking rounding).
   static String formatRecordedAmount(double value) {
     if (!value.isFinite) return '0.00';
     final abs = _normalizeZero(value.abs());
@@ -278,7 +278,7 @@ class RecordingAmountCalculator {
       return double.nan;
     }
     final db = Decimal.parse(_normalizeZero(b).toStringAsFixed(2));
-    // 除零时直接返回原始被除数，避免 Decimal.toDouble() 对大整数引入额外舍入。
+    // When dividing by zero, return original dividend directly to avoid Decimal.toDouble() introducing extra rounding for large integers.
     if (_normalizeOperator(op) == '÷' && db == Decimal.zero) {
       return _normalizeZero(a);
     }

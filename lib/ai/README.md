@@ -1,23 +1,23 @@
-# AI 多模态记账 · 代码导览
+# AI Multimodal Bookkeeping · Code Guide
 
-> 单一入口:`AiBookkeeper.fromText / fromImage / fromAudio`
-> 单一数据模型:`BillInfo`
-> 三层架构:**渠道入口** → **应用层** → **底座**
+> Single Entry Point:`AiBookkeeper.fromText / fromImage / fromAudio`
+> Single Data Model:`BillInfo`
+> Three-Tier Architecture:**Channel Entry** → **Application Layer** → **Base Core**
 
-5 个调用渠道(对话/相册/相机/语音/自动截图/自动通知文本)共享同一套流水线。
-本文档帮你**3 分钟搞清楚一段代码应该改哪个文件**。
+5 input channels (Chat/Album/Camera/Voice/Auto-Screenshot/Auto-Notification Text) share the same processing pipeline.
+This document helps you **figure out which file to modify within 3 minutes**.
 
 ---
 
-## 1. 三层架构
+## 1. Three-Tier Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │ Layer 3 · Channel Entry                                              │
 │                                                                      │
-│  ai_chat_page          利用 ai_chat_service ─┐                       │
+│  ai_chat_page          uses ai_chat_service ─┐                       │
 │  image_billing_helper                        │                       │
-│  voice_billing_helper                        │  调用                  │
+│  voice_billing_helper                        │  Calls                │
 │  auto_billing_service                        ▼                       │
 └────────────────────────────────────────────┬─────────────────────────┘
                                              │
@@ -25,165 +25,165 @@
 │ Layer 2 · AiBookkeeper (services/ai/ai_bookkeeper.dart)              │
 │                                                                      │
 │  fromText / fromImage / fromAudio                                    │
-│   ↓ 1. AiExtractionContext.forLedger     (查分类 + 账户 + 自定义模板)   │
-│   ↓ 2. AiExtractionEngine.extractFromX   (拿到 List<BillInfo>)        │
-│   ↓ 3. BillCreationService.createFromBill(每笔落库 + 匹配分类账户标签)  │
-│   ↓ 4. 聚合返回 BookkeepingResult        (savedBills/txIds/failedCount)│
+│   ↓ 1. AiExtractionContext.forLedger     (Query categories + accounts + custom template) │
+│   ↓ 2. AiExtractionEngine.extractFromX   (Get List<BillInfo>)        │
+│   ↓ 3. BillCreationService.createFromBill(Store each record + match category/account/tags) │
+│   ↓ 4. Aggregate and return BookkeepingResult (savedBills/txIds/failedCount) │
 └────────────────────────────────────────────┬─────────────────────────┘
-                                             │ 调用
+                                             │ Calls
 ┌────────────────────────────────────────────▼─────────────────────────┐
-│ Layer 1 · AI 底座(ai/core/)无业务依赖                                 │
+│ Layer 1 · AI Base Core (ai/core/) - No business dependencies         │
 │                                                                      │
 │  AiExtractionEngine.extractFromText/Image/Audio                      │
-│   ↓ PromptBuilder.build       (拼装 prompt,注入分类/账户/时间)         │
-│   ↓ AIProviderFactory.chat/vision/speechToText  (调服务商 API)        │
-│   ↓ JsonResponseParser.parse  (JSON5 容错,sanitize 兜底)              │
-│   ↓ List<BillInfo>            (amount 已校验,time 已兜底)             │
+│   ↓ PromptBuilder.build       (Assemble prompt, inject categories/accounts/time) │
+│   ↓ AIProviderFactory.chat/vision/speechToText  (Call provider APIs) │
+│   ↓ JsonResponseParser.parse  (JSON5 fault tolerance, sanitize fallback) │
+│   ↓ List<BillInfo>            (amount validated, time fallen back)   │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-**强制依赖方向(单向)**:L3 → L2 → L1,绝不反向。
-**L1 / L2 之间通过纯数据 `AiExtractionContext` + `BillInfo` 通信,无 Riverpod / Repository 反向耦合**。
+**Mandatory Dependency Direction (Unidirectional)**: L3 → L2 → L1, never reverse.
+**Communication between L1 / L2 uses pure data `AiExtractionContext` + `BillInfo`, with no Riverpod / Repository reverse coupling**.
 
 ---
 
-## 2. 文件清单
+## 2. File Manifest
 
-### Layer 1 · 底座(`lib/ai/`)
+### Layer 1 · Base Core (`lib/ai/`)
 
-| 文件 | 职责 | 何时改 |
+| File | Responsibility | When to Modify |
 |---|---|---|
-| `core/bill_info.dart` | `BillInfo` + `BillType` 数据模型 | 加字段、调 JSON 兼容性 |
-| `core/ai_extraction_context.dart` | 上下文 DTO + `forLedger` 工厂 | 改要传给 AI 的用户上下文 |
-| `core/prompt_builder.dart` | Prompt 拼装(默认模板 + 占位符替换) | 调 prompt 文本 |
-| `core/json_response_parser.dart` | JSON 解析、JSON5 容错、`_sanitize` 校验 | AI 偶发返回新的奇怪格式 |
-| `core/ai_extraction_engine.dart` | 抽象 + `DefaultAiExtractionEngine` | 加新模态(如视频)或换服务商集成方式 |
-| `providers/ai_provider_factory.dart` | 服务商 SDK 工厂(chat/vision/speech) | 加新服务商、调超时 |
-| `providers/ai_provider_manager.dart` | Provider 配置存取(SharedPrefs) | 改配置存储格式 |
-| `providers/ai_provider_config.dart` | 服务商配置 model | 加新配置字段 |
-| `providers/ai_constants.dart` | SharedPrefs key 常量 | 加新本地存储 key |
+| `core/bill_info.dart` | `BillInfo` + `BillType` data models | Adding fields, adjusting JSON compatibility |
+| `core/ai_extraction_context.dart` | Context DTO + `forLedger` factory | Modifying user context passed to AI |
+| `core/prompt_builder.dart` | Prompt assembly (default template + placeholder replacement) | Adjusting prompt text |
+| `core/json_response_parser.dart` | JSON parsing, JSON5 fault tolerance, `_sanitize` validation | AI occasionally returns new strange formats |
+| `core/ai_extraction_engine.dart` | Abstraction + `DefaultAiExtractionEngine` | Adding new modalities (e.g., video) or changing provider integration |
+| `providers/ai_provider_factory.dart` | Provider SDK factory (chat/vision/speech) | Adding new providers, adjusting timeouts |
+| `providers/ai_provider_manager.dart` | Provider configuration storage (SharedPrefs) | Changing config storage format |
+| `providers/ai_provider_config.dart` | Provider configuration model | Adding new config fields |
+| `providers/ai_constants.dart` | SharedPrefs key constants | Adding new local storage keys |
 
-### Layer 2 · 应用层(`lib/services/ai/`)
+### Layer 2 · Application Layer (`lib/services/ai/`)
 
-| 文件 | 职责 | 何时改 |
+| File | Responsibility | When to Modify |
 |---|---|---|
-| `ai_bookkeeper.dart` | **唯一对外入口**,5 个渠道都调它 | 加新渠道、调整落库前后处理 |
-| `bookkeeping_result.dart` | 统一结果模型 | 加汇总字段(如总金额) |
-| `ai_chat_service.dart` | 对话编排(意图判定 + 自由对话) | 调对话意图判断、自由对话 prompt |
-| `ai_quick_command_service.dart` | 快捷指令模板 | 加新快捷指令 |
+| `ai_bookkeeper.dart` | **Sole external entry point**, called by all 5 channels | Adding new channels, adjusting pre/post-storage processing |
+| `bookkeeping_result.dart` | Unified result model | Adding summary fields (e.g., total amount) |
+| `ai_chat_service.dart` | Conversation orchestration (intent determination + free chat) | Adjusting chat intent judgment, free chat prompt |
+| `ai_quick_command_service.dart` | Quick command templates | Adding new quick commands |
 
-### Layer 2 · 落库(`lib/services/billing/`)
+### Layer 2 · Storage (`lib/services/billing/`)
 
-| 文件 | 职责 | 何时改 |
+| File | Responsibility | When to Modify |
 |---|---|---|
-| `bill_creation_service.dart` | `BillInfo` → `transactions` 表 + 分类账户标签匹配 | 改匹配逻辑、改类型推断 |
-| `category_matcher.dart` | 关键词字典 → 分类 ID | 调字典 |
-| `post_processor.dart` | 落库后刷统计 + 触发同步 | 改后处理时机 |
+| `bill_creation_service.dart` | `BillInfo` → `transactions` table + category/account/tag matching | Modifying matching logic, type inference |
+| `category_matcher.dart` | Keyword dictionary → Category ID | Adjusting dictionary |
+| `post_processor.dart` | Refresh statistics after storage + trigger sync | Adjusting post-processing timing |
 
-### Layer 3 · 渠道入口
+### Layer 3 · Channel Entry
 
-| 文件 | 渠道 | 何时改 |
+| File | Channel | When to Modify |
 |---|---|---|
-| `lib/pages/ai/ai_chat_page.dart` | AI 对话 UI + 多笔卡片 | 改对话页 UI / 卡片交互 |
-| `lib/services/ai/ai_chat_service.dart` | 对话编排 | 已在 Layer 2(同时担两职) |
-| `lib/utils/image_billing_helper.dart` | 相册/相机 | 改图片记账流程 / toast 文案 |
-| `lib/utils/voice_billing_helper.dart` | 录音 | 改录音 UI / 静音检测 |
-| `lib/services/automation/auto_billing_service.dart` | 后台监听(截图 + 通知文本) | 改文件等待 / 通知格式 |
+| `lib/pages/ai/ai_chat_page.dart` | AI Chat UI + multi-record cards | Modifying chat page UI / card interaction |
+| `lib/services/ai/ai_chat_service.dart` | Conversation orchestration | Already in Layer 2 (handles dual roles) |
+| `lib/utils/image_billing_helper.dart` | Album/Camera | Modifying image bookkeeping flow / toast copy |
+| `lib/utils/voice_billing_helper.dart` | Voice recording | Modifying recording UI / silence detection |
+| `lib/services/automation/auto_billing_service.dart` | Background monitoring (screenshots + notification text) | Modifying file waiting / notification format |
 
 ---
 
-## 3. 五个渠道时序
+## 3. Five-Channel Sequence
 
-### 3.1 AI 对话(文本)
+### 3.1 AI Chat (Text)
 
 ```
-User 输入 → ai_chat_page._sendMessageText
+User input → ai_chat_page._sendMessageText
               ↓
-            chatService.processMessage  (意图判定)
-              ↓ 是记账意图
+            chatService.processMessage  (Intent determination)
+              ↓ Is transaction intent
             chatService._handleTransaction
               ↓
             bookkeeper.fromText(text, ledgerId, billingTypes=['ai'])
               ↓
-            (Layer 2 三步:context → engine.extractFromText → 逐笔 createFromBill)
+            (Layer 2 three steps: context → engine.extractFromText → createFromBill per record)
               ↓
             AIResponse.billCards(bills, txIds)
               ↓
-            ai_chat_page 把多笔渲染成 N 张 BillCardWidget
+            ai_chat_page renders multiple records into N BillCardWidgets
 ```
 
-### 3.2 相册/相机
+### 3.2 Album/Camera
 
 ```
-User 选图 → image_billing_helper.pickImageForBilling
-              ↓ AI vision 配置检查 + 取当前账本
+User selects image → image_billing_helper.pickImageForBilling
+              ↓ AI vision config check + get current ledger
             bookkeeper.fromImage(image, ledgerId, billingTypes=['image','ai'],
                                  onSaved: attachmentService.saveAttachment)
               ↓
-            (Layer 2 三步;onSaved 每笔回调挂图片附件)
+            (Layer 2 three steps; onSaved attaches image to each record)
               ↓
-            PostProcessor.run + toast 「成功 × N」
+            PostProcessor.run + toast "Success × N"
 ```
 
-### 3.3 录音
+### 3.3 Voice Recording
 
 ```
-User 长按麦克风 → voice_billing_helper 录音 + 静音检测
-              ↓ 停止录音
+User holds microphone → voice_billing_helper records + silence detection
+              ↓ Stop recording
             bookkeeper.fromAudio(audio, ledgerId, billingTypes=['voice','ai'])
-              ↓ (内部先 STT → 文本再走 fromText 流水线)
-            返回 ({result, recognizedText})
+              ↓ (Internal STT first → text flows through fromText pipeline)
+              Returns ({result, recognizedText})
               ↓
-            UI 立即显示 recognizedText 给用户看
+            UI immediately displays recognizedText to user
               ↓ + PostProcessor.run + toast
 ```
 
-### 3.4 自动截图(后台监听)
+### 3.4 Auto-Screenshot (Background Monitoring)
 
 ```
-ScreenshotMonitorService 检测到新截图
+ScreenshotMonitorService detects new screenshot
               ↓
             auto_billing_service.processScreenshot
-              ↓ 文件就绪 + 防重复 + AI vision 配置检查
-            bookkeeper.fromImage(...)  ← 同 3.2
+              ↓ File ready + deduplication + AI vision config check
+            bookkeeper.fromImage(...)  ← Same as 3.2
               ↓
-            通知中心展示「✅ 自动记账成功」
+            Notification center displays "✅ Auto bookkeeping successful"
 ```
 
-### 3.5 自动通知文本(快捷指令)
+### 3.5 Auto-Notification Text (Quick Commands)
 
 ```
-iOS 快捷指令 / Android 通知监听 → text payload
+iOS Quick Commands / Android Notification Listener → text payload
               ↓
             auto_billing_service.processText
-              ↓ AI text 配置检查
-            bookkeeper.fromText(...)  ← 同 3.1
+              ↓ AI text config check
+            bookkeeper.fromText(...)  ← Same as 3.1
               ↓
-            通知中心展示
+            Notification center displays
 ```
 
 ---
 
-## 4. 「我想改 X,应该改哪个文件」
+## 4. "I Want to Modify X, Which File Should I Modify?"
 
-| 我想改… | 改这个文件 |
+| I Want to Modify… | Modify This File |
 |---|---|
-| AI prompt 模板 | `lib/ai/core/prompt_builder.dart` `defaultTemplate` |
-| Prompt 占位符(如新增 `{{LEDGER_NAME}}`) | `prompt_builder.dart` + `ai_extraction_context.dart` |
-| AI 返回的 JSON 解析容错(新格式异常) | `lib/ai/core/json_response_parser.dart` |
-| amount/time 校验规则 | `json_response_parser.dart` `_sanitize` |
-| BillInfo 字段(新增 currency 等) | `lib/ai/core/bill_info.dart` |
-| AI 服务商接入 | `lib/ai/providers/ai_provider_factory.dart` |
-| AI 请求超时 | `ai_provider_factory.dart` `_getDio` |
-| 分类匹配算法 | `lib/services/billing/category_matcher.dart` + `bill_creation_service.dart` `_matchCategory` |
-| 账户匹配算法 | `bill_creation_service.dart` `_matchAccountByName` |
-| 落库后的标签自动挂上 | `bill_creation_service.dart` `_addTags` |
-| 对话意图判定 | `ai_chat_service.dart` `_isTransactionIntent` |
-| 多笔卡片 UI | `ai_chat_page.dart` `_buildMultiBillBubble` |
-| 单笔卡片 UI | `lib/widgets/ai/bill_card_widget.dart` |
-| 撤销/编辑/换账本 | `ai_chat_page.dart` `_handleUndoOne / _handleEdit / _handleChangeLedger` |
-| 图片附件挂法(全笔/首笔) | `image_billing_helper.dart` 的 `onSaved` 回调 |
-| 后台监听通知文案 | `auto_billing_service.dart` `_successTitle / _successBody` |
+| AI prompt template | `lib/ai/core/prompt_builder.dart` `defaultTemplate` |
+| Prompt placeholders (e.g., adding `{{LEDGER_NAME}}`) | `prompt_builder.dart` + `ai_extraction_context.dart` |
+| JSON parsing fault tolerance for AI response (new format exceptions) | `lib/ai/core/json_response_parser.dart` |
+| amount/time validation rules | `json_response_parser.dart` `_sanitize` |
+| BillInfo fields (adding currency, etc.) | `lib/ai/core/bill_info.dart` |
+| AI provider integration | `lib/ai/providers/ai_provider_factory.dart` |
+| AI request timeout | `ai_provider_factory.dart` `_getDio` |
+| Category matching algorithm | `lib/services/billing/category_matcher.dart` + `bill_creation_service.dart` `_matchCategory` |
+| Account matching algorithm | `bill_creation_service.dart` `_matchAccountByName` |
+| Automatic tag attachment after storage | `bill_creation_service.dart` `_addTags` |
+| Conversation intent determination | `ai_chat_service.dart` `_isTransactionIntent` |
+| Multi-record card UI | `ai_chat_page.dart` `_buildMultiBillBubble` |
+| Single record card UI | `lib/widgets/ai/bill_card_widget.dart` |
+| Undo/Edit/Switch Ledger | `ai_chat_page.dart` `_handleUndoOne / _handleEdit / _handleChangeLedger` |
+| Image attachment method (all records / first record) | `image_billing_helper.dart` `onSaved` callback |
+| Background monitoring notification copy | `auto_billing_service.dart` `_successTitle / _successBody` |
 
 ---
 
@@ -206,58 +206,58 @@ iOS 快捷指令 / Android 通知监听 → text payload
 这些样板代码以前每个渠道都写一遍,改一处漏一处。
 现在 `AiBookkeeper._persistAll` 一处实现,5 渠道复用。
 
-### 5.3 为什么 `JsonResponseParser._sanitize` 把 time 缺失兜底成 `DateTime.now()`?
+### 5.3 Why does `JsonResponseParser._sanitize` fall back missing time to `DateTime.now()`?
 
-AI 偶发吐出不可解析的时间(`"2222 - 2 2 - 2T18:08:00"`)。如果丢弃这笔,
-用户明明输入了「买菜30」却被告知失败,体感差。
-amount 是硬要求(没有就丢);time 软兜底,记到当前时间。
+AI occasionally outputs unparseable timestamps (`"2222 - 2 2 - 2T18:08:00"`). If this record were discarded,
+the user explicitly entered "groceries 30" but was told it failed, leading to a poor user experience.
+amount is a hard requirement (discard if missing); time is a soft fallback, recorded at the current time.
 
-### 5.4 为什么 `BillCreationService.createBillTransaction(OcrResult)` 被删了?
+### 5.4 Why was `BillCreationService.createBillTransaction(OcrResult)` deleted?
 
-`OcrResult` 是 OCR 时代的遗留模型,字段与 `BillInfo` 大量重复。
-重构后所有 AI 渠道都走 `BillInfo`,`OcrResult` 没有 caller。
-保留唯一公开 API `createFromBill(BillInfo)`。
+`OcrResult` is a legacy model from the OCR era, with fields largely overlapping with `BillInfo`.
+After refactoring, all AI channels use `BillInfo`, and `OcrResult` has no callers.
+Kept the only public API `createFromBill(BillInfo)`.
 
-### 5.5 图片附件为什么多笔时每笔都挂?
+### 5.5 Why do image attachments attach to every record when there are multiple?
 
-之前设计是「只挂首笔」省存储。但用户期望从任意一笔都能溯源到原图(查账单时
-不需要"先找姐妹笔"),改成每笔都挂。代价是几百 KB × N 的复制,可接受。
+Previous design was "attach only to the first record" to save storage. However, users expect to trace back to the original image from any record (when checking bills
+without needing to "find the sibling record first"), so it was changed to attach to every record. The cost is a few hundred KB × N duplication, which is acceptable.
 
 ---
 
-## 6. 测试
+## 6. Testing
 
-| 测试文件 | 覆盖 |
+| Test File | Coverage |
 |---|---|
-| `test/ai/core/prompt_builder_test.dart` | Prompt 占位符替换 / 自定义模板 / fallback |
-| `test/ai/core/json_response_parser_test.dart` | 数组/单对象/Markdown/Trailing comma/sanitize |
-| `test/ai/core/bill_info_test.dart` | fromJson 字段兼容 / copyWith / 时间 strip |
-| `test/ai/core/ai_extraction_context_test.dart` | forLedger 真 DB 集成 / 币种过滤 |
-| `test/services/ai/ai_bookkeeper_test.dart` | 单笔 / 多笔 / 失败 / ledgerId 注入 / recognizedText |
+| `test/ai/core/prompt_builder_test.dart` | Prompt placeholder replacement / custom template / fallback |
+| `test/ai/core/json_response_parser_test.dart` | Array / single object / Markdown / trailing comma / sanitize |
+| `test/ai/core/bill_info_test.dart` | fromJson field compatibility / copyWith / time strip |
+| `test/ai/core/ai_extraction_context_test.dart` | forLedger real DB integration / currency filtering |
+| `test/services/ai/ai_bookkeeper_test.dart` | Single / multiple / failure / ledgerId injection / recognizedText |
 
-跑全部:`flutter test test/ai/ test/services/ai/`
+Run all: `flutter test test/ai/ test/services/ai/`
 
 ---
 
-## 7. 常见调试技巧
+## 7. Common Debugging Tips
 
-### 7.1 看 AI 实际收到的 prompt
+### 7.1 View the prompt actually received by AI
 
-`logger.debug('AiExtraction', '完整 prompt:\n$prompt')` — 调试模式下控制台可见。
-搜「`AiExtraction`」标签。
+`logger.debug('AiExtraction', 'Full prompt:\n$prompt')` — Visible in the console in debug mode.
+Search for the "`AiExtraction`" tag.
 
-### 7.2 看 AI 原始响应
+### 7.2 View the raw AI response
 
-`logger.debug('JsonResponseParser', '原始响应: $response')` — 同上。
-搜「`JsonResponseParser`」标签。
+`logger.debug('JsonResponseParser', 'Raw response: $response')` — Same as above.
+Search for the "`JsonResponseParser`" tag.
 
-### 7.3 看落库时实际匹配到的分类/账户
+### 7.3 View category/account actually matched during storage
 
-`logger.info('BillCreation', '[自动记账] 成功 | ID:X | ...')` 会列出完整字段。
+`logger.info('BillCreation', '[自动记账] 成功 | ID:X | ...')` lists full fields.
 
-### 7.4 reasoning 模型(DeepSeek-R1 / o1)超时
+### 7.4 Reasoning models (DeepSeek-R1 / o1) timeout
 
-`receiveTimeout` 默认 60s。reasoning 模型推理常 60-180s,会断流。
-解决:换非 reasoning 模型(GLM-4-Flash / DeepSeek-V3 / Qwen-Turbo),
-对结构化抽取任务准确率不输 R1,且 1-3 秒出结果。
+`receiveTimeout` defaults to 60s. Reasoning model inference often takes 60-180s, causing connection drops.
+Solution: Switch to non-reasoning models (GLM-4-Flash / DeepSeek-V3 / Qwen-Turbo),
+which match R1 accuracy on structured extraction tasks while responding in 1-3 seconds.
 

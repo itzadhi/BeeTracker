@@ -13,8 +13,8 @@ import '../data/db.dart';
 import '../providers.dart';
 import 'system/logger_service.dart';
 
-/// 附件服务
-/// 负责图片的选择、压缩、存储和管理
+/// Attachment service
+/// Responsible for image selection, compression, storage, and management
 class AttachmentService {
   static const int maxAttachments = 9;
   static const int maxWidth = 1920;
@@ -28,7 +28,7 @@ class AttachmentService {
   AttachmentService(this.ref, {ImagePicker? picker})
       : _picker = picker ?? ImagePicker();
 
-  /// 获取附件存储目录
+  /// Get attachment storage directory
   Future<Directory> getAttachmentDirectory() async {
     final appDir = await getApplicationDocumentsDirectory();
     final dir = Directory('${appDir.path}/attachments');
@@ -38,7 +38,7 @@ class AttachmentService {
     return dir;
   }
 
-  /// 获取缩略图缓存目录
+  /// Get thumbnail cache directory
   Future<Directory> getThumbnailDirectory() async {
     final cacheDir = await getTemporaryDirectory();
     final dir = Directory('${cacheDir.path}/attachment_thumbs');
@@ -48,8 +48,8 @@ class AttachmentService {
     return dir;
   }
 
-  /// 从相册选择图片
-  /// 返回选择的图片文件列表
+    /// Pick image from gallery
+  /// Returns the list of selected image files
   Future<List<File>> pickFromGallery({int maxCount = 9}) async {
     final remaining = maxCount.clamp(0, maxAttachments);
     if (remaining == 0) return [];
@@ -75,12 +75,12 @@ class AttachmentService {
       // Some vendor pickers ignore the requested limit.
       return images.take(remaining).map((x) => File(x.path)).toList();
     } catch (e) {
-      logger.error('AttachmentService', '从相册选择图片失败', e);
+      logger.error('AttachmentService', 'Failed to pick image from gallery', e);
       return [];
     }
   }
 
-  /// 拍照
+  /// Take a photo
   Future<File?> takePhoto() async {
     try {
       final keepOriginal =
@@ -93,21 +93,21 @@ class AttachmentService {
       );
       return image != null ? File(image.path) : null;
     } catch (e) {
-      logger.error('AttachmentService', '拍照失败', e);
+      logger.error('AttachmentService', 'Failed to take photo', e);
       return null;
     }
   }
 
-  /// 保存附件
+  /// Save attachment
   ///
-  /// 按原图设置决定是否再次压缩传入图片，并在数据库中创建记录。
+  /// Decides whether to compress the incoming image again based on the original image setting, and creates a record in the database.
   ///
-  /// [urgent] 紧急模式:跳过 `FlutterImageCompress`,直接 sync 文件复制。
-  /// 用于 iOS 后台 launch 场景 —— `FlutterImageCompress` 是 platform channel,
-  /// 一旦 iOS 把 app 推到 background,channel 调用会被冻结,attachment 永远
-  /// 保存不完。`File.copySync()` 是纯 Dart sync 调用,几十 ms 内必返回,不会
-  /// 卡在 platform channel 上。代价是单张图占空间多(原图通常 2-3MB,压缩后
-  /// 200-500KB),自动记账场景一般可接受。
+  /// [urgent] Urgent mode: skips `FlutterImageCompress`, directly syncs file copy.
+  /// Used for iOS background launch scenarios -- `FlutterImageCompress` is a platform channel,
+  /// once iOS pushes the app to background, channel calls are frozen, and attachments can never
+  /// finish saving. `File.copySync()` is a pure Dart sync call that returns within tens of milliseconds and will not
+  /// get stuck on the platform channel. The trade-off is that a single image takes up more space (original is usually 2-3MB, compressed is
+  /// 200-500KB), which is generally acceptable for automatic bookkeeping scenarios.
   Future<TransactionAttachment?> saveAttachment({
     required int transactionId,
     required File sourceFile,
@@ -119,17 +119,17 @@ class AttachmentService {
       final ext = path.extension(sourceFile.path).toLowerCase();
       final finalExt = ext.isEmpty ? '.jpg' : ext;
 
-      // 按内容 sha256 命名:多笔/多次记账用到同一张图时复用同一物理文件,
-      // 不再每笔复制一份(配合删除处的引用计数,避免误删共享文件)。
+      // Named by content sha256: reuse the same physical file when multiple transactions/entries use the same image,
+      // without copying once per entry (with reference counting at deletion to avoid deleting shared files by mistake).
       final String fileName;
       final File savedFile;
       int? width;
       int? height;
       final Uint8List bytes;
       if (urgent) {
-        // 跳过压缩,sync copy。iOS background launch 状态下唯一可靠的写法。
-        // 同时跳过 _getImageInfo:它走 ui.instantiateImageCodec 也是 platform
-        // channel,后台冻结时也卡。width/height 留 null 不影响主功能。
+        // Skip compression, sync copy. The only reliable way in iOS background launch state.
+        // Also skips _getImageInfo: it goes through ui.instantiateImageCodec which is also a platform
+        // channel, and freezes when backgrounded. Leaving width/height as null does not affect main functionality.
         bytes = sourceFile.readAsBytesSync();
         fileName = 'sha_${sha256.convert(bytes)}$finalExt';
         final destPath = '${dir.path}/$fileName';
@@ -144,12 +144,12 @@ class AttachmentService {
         if (keepOriginal) {
           fileToStore = sourceFile;
         } else {
-          // 先压缩到临时文件，再按实际保存内容的 sha256 命名（同图去重）。
+          // Compress to temporary file first, then name by the sha256 of the actual saved content (deduplication for identical images).
           final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
           final tempPath = '${dir.path}/_tmp_${timestamp}_$index$finalExt';
           final compressedFile = await _compressImage(sourceFile, tempPath);
           if (compressedFile == null) {
-            logger.error('AttachmentService', '图片压缩失败');
+            logger.error('AttachmentService', 'Failed to compress image');
             return null;
           }
           fileToStore = compressedFile;
@@ -170,7 +170,7 @@ class AttachmentService {
         height = imageInfo?.height;
       }
 
-      // 保存到数据库(Drift FFI,纯 Dart,不走 platform channel,不受冻结影响)
+      // Save to database (Drift FFI, pure Dart, doesn't go through platform channel, unaffected by freezing)
       final repo = ref.read(repositoryProvider);
       final id = await repo.createAttachment(
         transactionId: transactionId,
@@ -193,15 +193,15 @@ class AttachmentService {
       }
 
       logger.info('AttachmentService',
-          '附件保存成功${urgent ? "(urgent/sync copy)" : ""}: $fileName');
+          'Attachment saved successfully${urgent ? "(urgent/sync copy)" : ""}: $fileName');
       return await repo.getAttachmentById(id);
     } catch (e, stackTrace) {
-      logger.error('AttachmentService', '保存附件失败', e, stackTrace);
+      logger.error('AttachmentService', 'Failed to save attachment', e, stackTrace);
       return null;
     }
   }
 
-  /// 批量保存附件
+  /// Batch save attachments
   Future<List<TransactionAttachment>> saveAttachments({
     required int transactionId,
     required List<File> sourceFiles,
@@ -221,41 +221,40 @@ class AttachmentService {
     return results;
   }
 
-  /// 删除附件
+  /// Delete attachment
   Future<void> deleteAttachment(int attachmentId) async {
     try {
       final repo = ref.read(repositoryProvider);
       final attachment = await repo.getAttachmentById(attachmentId);
 
       if (attachment != null) {
-        // 先删数据库记录,再按引用计数删物理文件(多笔/多次共享同一文件时,
-        // 仅当没有其他行引用该 fileName 才删物理文件)
+        // Delete database record first, then delete physical file by reference count (when multiple entries/times share the same file,
+        // delete physical file only when no other rows reference this fileName)
         await repo.deleteAttachment(attachmentId);
         await _deletePhysicalFileIfUnreferenced(attachment.fileName);
-        logger.info('AttachmentService', '附件删除成功: ${attachment.fileName}');
+        logger.info('AttachmentService', 'Attachment deleted successfully: ${attachment.fileName}');
       }
     } catch (e, stackTrace) {
-      logger.error('AttachmentService', '删除附件失败', e, stackTrace);
+      logger.error('AttachmentService', 'Failed to delete attachment', e, stackTrace);
     }
   }
 
-  /// 引用计数删物理文件:仅当没有其他 transaction_attachments 行引用该 fileName
-  /// 时才删物理文件 + 缩略图。多笔/多次共享同一张图时避免误删。
+  /// Reference-counted physical file deletion: delete physical file + thumbnail only when no other transaction_attachments rows reference this fileName.
+  /// Avoids accidental deletion when multiple entries/times share the same image.
   Future<void> _deletePhysicalFileIfUnreferenced(String fileName) async {
     final repo = ref.read(repositoryProvider);
     final refCount = await repo.countAttachmentsByFileName(fileName);
-    if (refCount > 0) return; // 仍有其他行引用,保留物理文件
+    if (refCount > 0) return; // Other rows still reference it, keep physical file
     final dir = await getAttachmentDirectory();
     final file = File('${dir.path}/$fileName');
     if (await file.exists()) {
       await file.delete();
-      logger.debug('AttachmentService', '已删除原图: $fileName');
+      logger.debug('AttachmentService', 'Deleted original image: $fileName');
     }
     await _deleteThumbnail(fileName);
   }
 
-  /// 对一组 fileName 逐个按引用计数删物理文件(清空/删账本后,精准清理该账本
-  /// 关联的附件文件;其他账本/交易仍引用同一 fileName 的不会被删)。
+  /// Delete physical files by reference count for a group of fileNames (after clearing/deleting a ledger, precisely clean up attachment files associated with that ledger; other ledgers/transactions still referencing the same fileName will not be deleted).
   Future<void> deletePhysicalFilesIfUnreferenced(
       Iterable<String> fileNames) async {
     for (final fileName in fileNames) {
@@ -263,49 +262,49 @@ class AttachmentService {
     }
   }
 
-  /// 删除交易的所有附件
+  /// Delete all attachments for a transaction
   Future<void> deleteAttachmentsByTransaction(int transactionId) async {
     try {
       final repo = ref.read(repositoryProvider);
       final attachments = await repo.getAttachmentsByTransaction(transactionId);
       final fileNames = attachments.map((a) => a.fileName).toSet();
 
-      // 先删数据库记录,再逐个按引用计数删物理文件
+      // Delete database record first, then delete physical files by reference count one by one
       await repo.deleteAttachmentsByTransaction(transactionId);
       for (final fileName in fileNames) {
         await _deletePhysicalFileIfUnreferenced(fileName);
       }
-      logger.info('AttachmentService', '已删除交易 $transactionId 的所有附件');
+      logger.info('AttachmentService', 'Deleted all attachments for transaction $transactionId');
     } catch (e, stackTrace) {
-      logger.error('AttachmentService', '删除交易附件失败', e, stackTrace);
+      logger.error('AttachmentService', 'Failed to delete transaction attachments', e, stackTrace);
     }
   }
 
-  /// 获取附件文件路径
+  /// Get attachment file path
   Future<String> getAttachmentPath(String fileName) async {
     final dir = await getAttachmentDirectory();
     return '${dir.path}/$fileName';
   }
 
-  /// 获取缩略图路径
-  /// 如果缩略图不存在，会自动生成
+  /// Get thumbnail path
+  /// If the thumbnail does not exist, it will be automatically generated
   Future<String?> getThumbnailPath(String fileName) async {
     try {
       final thumbDir = await getThumbnailDirectory();
       final thumbName = '${path.basenameWithoutExtension(fileName)}_thumb.jpg';
       final thumbPath = '${thumbDir.path}/$thumbName';
 
-      // 如果缩略图已存在，直接返回
+      // If the thumbnail already exists, return it directly
       if (await File(thumbPath).exists()) {
         return thumbPath;
       }
 
-      // 生成缩略图
+      // Generate thumbnail
       final attachmentDir = await getAttachmentDirectory();
       final sourcePath = '${attachmentDir.path}/$fileName';
 
       if (!await File(sourcePath).exists()) {
-        logger.warning('AttachmentService', '原图不存在: $fileName');
+        logger.warning('AttachmentService', 'Original image does not exist: $fileName');
         return null;
       }
 
@@ -319,18 +318,18 @@ class AttachmentService {
       );
 
       if (result != null) {
-        logger.debug('AttachmentService', '生成缩略图: $thumbName');
+        logger.debug('AttachmentService', 'Generated thumbnail: $thumbName');
         return thumbPath;
       }
 
       return null;
     } catch (e) {
-      logger.error('AttachmentService', '获取缩略图失败', e);
+      logger.error('AttachmentService', 'Failed to get thumbnail', e);
       return null;
     }
   }
 
-  /// 清理孤立图片（数据库中没有记录的图片文件）
+  /// Clean orphaned attachments (image files with no records in the database)
   Future<int> cleanOrphanedAttachments() async {
     try {
       final dir = await getAttachmentDirectory();
@@ -347,22 +346,22 @@ class AttachmentService {
           await file.delete();
           await _deleteThumbnail(fileName);
           deletedCount++;
-          logger.debug('AttachmentService', '清理孤立图片: $fileName');
+          logger.debug('AttachmentService', 'Cleaned orphaned image: $fileName');
         }
       }
 
       if (deletedCount > 0) {
-        logger.info('AttachmentService', '清理了 $deletedCount 个孤立图片');
+        logger.info('AttachmentService', 'Cleaned $deletedCount orphaned images');
       }
 
       return deletedCount;
     } catch (e, stackTrace) {
-      logger.error('AttachmentService', '清理孤立图片失败', e, stackTrace);
+      logger.error('AttachmentService', 'Failed to clean orphaned images', e, stackTrace);
       return 0;
     }
   }
 
-  /// 获取附件目录总大小（字节）
+  /// Get total size of attachment directory (bytes)
   Future<int> getAttachmentDirectorySize() async {
     try {
       final dir = await getAttachmentDirectory();
@@ -375,16 +374,16 @@ class AttachmentService {
 
       return totalSize;
     } catch (e) {
-      logger.error('AttachmentService', '获取附件目录大小失败', e);
+      logger.error('AttachmentService', 'Failed to get attachment directory size', e);
       return 0;
     }
   }
 
   // ============================================
-  // 私有方法
+  // Private methods
   // ============================================
 
-  /// 压缩图片
+  /// Compress image
   Future<File?> _compressImage(File source, String targetPath) async {
     try {
       final result = await FlutterImageCompress.compressAndGetFile(
@@ -400,34 +399,34 @@ class AttachmentService {
         return File(result.path);
       }
 
-      // 如果压缩失败，直接复制原文件
+      // If compression fails, copy original file directly
       await source.copy(targetPath);
       return File(targetPath);
     } catch (e) {
-      logger.error('AttachmentService', '压缩图片失败', e);
-      // 尝试直接复制
+      logger.error('AttachmentService', 'Failed to compress image', e);
+      // Try copying directly
       try {
         await source.copy(targetPath);
         return File(targetPath);
       } catch (copyError) {
-        logger.error('AttachmentService', '复制图片也失败', copyError);
+        logger.error('AttachmentService', 'Failed to copy image as well', copyError);
         return null;
       }
     }
   }
 
-  /// 获取图片尺寸信息
+  /// Get image dimension information
   Future<({int width, int height})?> _getImageInfo(Uint8List bytes) async {
     ui.ImmutableBuffer? buffer;
     ui.ImageDescriptor? descriptor;
     try {
-      // 只读取尺寸，避免为长截图解码整张原图而占用大量内存。
+      // Only read dimensions to avoid decoding the entire original image for long screenshots, which would consume a lot of memory.
       buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
       descriptor = await ui.ImageDescriptor.encoded(buffer);
 
       return (width: descriptor.width, height: descriptor.height);
     } catch (e) {
-      logger.error('AttachmentService', '获取图片尺寸失败', e);
+      logger.error('AttachmentService', 'Failed to get image dimensions', e);
       return null;
     } finally {
       descriptor?.dispose();
@@ -435,7 +434,7 @@ class AttachmentService {
     }
   }
 
-  /// 删除缩略图
+  /// Delete thumbnail
   Future<void> _deleteThumbnail(String fileName) async {
     try {
       final thumbDir = await getThumbnailDirectory();
@@ -444,10 +443,10 @@ class AttachmentService {
 
       if (await thumbFile.exists()) {
         await thumbFile.delete();
-        logger.debug('AttachmentService', '已删除缩略图: $thumbName');
+        logger.debug('AttachmentService', 'Deleted thumbnail: $thumbName');
       }
     } catch (e) {
-      logger.error('AttachmentService', '删除缩略图失败', e);
+      logger.error('AttachmentService', 'Failed to delete thumbnail', e);
     }
   }
 }
@@ -457,7 +456,7 @@ final attachmentServiceProvider = Provider<AttachmentService>((ref) {
   return AttachmentService(ref);
 });
 
-/// 交易附件列表 Provider
+/// Transaction attachments list Provider
 final transactionAttachmentsProvider =
     StreamProvider.family<List<TransactionAttachment>, int>(
   (ref, transactionId) {
@@ -466,10 +465,10 @@ final transactionAttachmentsProvider =
   },
 );
 
-/// 附件列表刷新触发器
+/// Attachment list refresh trigger
 final attachmentListRefreshProvider = StateProvider<int>((ref) => 0);
 
-/// 交易附件数量 Provider
+/// Transaction attachment count Provider
 final attachmentCountProvider = FutureProvider.family<int, int>(
   (ref, transactionId) async {
     ref.watch(attachmentListRefreshProvider);
@@ -478,7 +477,7 @@ final attachmentCountProvider = FutureProvider.family<int, int>(
   },
 );
 
-/// 批量获取交易附件数量 Provider
+/// Batch get transaction attachment count Provider
 final attachmentCountsProvider =
     FutureProvider.family<Map<int, int>, List<int>>(
   (ref, transactionIds) async {

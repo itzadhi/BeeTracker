@@ -9,7 +9,7 @@ import android.net.Uri
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider
 
-/** 中号消费节奏组件，展示 Flutter 离屏渲染的 `widget_consumptionRhythm_medium`。 */
+/** Medium consumption rhythm widget, displaying Flutter offscreen-rendered `widget_consumptionRhythm_medium`. */
 class BeeCountConsumptionRhythmWidgetProvider : HomeWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray, data: SharedPreferences) {
         ids.forEach { id ->

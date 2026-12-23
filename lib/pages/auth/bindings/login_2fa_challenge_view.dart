@@ -7,20 +7,20 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/theme_providers.dart';
 import '../../../styles/tokens.dart';
 
-/// 2FA 输码对话框 — 当 BeeCountCloudAuthService.signInWithEmail 收到 server 的
-/// requires_2fa=true 响应时,通过 [BeeCountCloudProvider.globalTwoFactorHandler]
-/// 注册的回调把它弹出来,让用户输 6 位 TOTP 或 recovery code。
+/// 2FA code entry dialog — When BeeCountCloudAuthService.signInWithEmail receives the server's
+/// requires_2fa=true response, via [BeeCountCloudProvider.globalTwoFactorHandler]
+/// registered callback, it pops up allowing the user to enter a 6-digit TOTP or recovery code.
 ///
-/// 失败 → 内部调 [TwoFactorChallengeRequest.verify] 拿 server 错误消息,就地
-/// 展示让用户重试,**不会跳走 / 关闭**。成功 → 关闭并 pop true。用户取消 → pop false。
+/// Failure → internally calls [TwoFactorChallengeRequest.verify] to get server error message, displaying
+/// it in place for user retry, **without navigating away / closing**. Success → closes and pops true. User cancellation → pops false.
 ///
-/// 设计文档:.docs/2fa-design.md(第 4.6 节)。
+/// Design document: .docs/2fa-design.md (Section 4.6).
 class Login2FAChallengeDialog extends ConsumerStatefulWidget {
   final TwoFactorChallengeRequest request;
 
   const Login2FAChallengeDialog({super.key, required this.request});
 
-  /// 用法:`final ok = await Login2FAChallengeDialog.show(context, request);`
+  /// Usage: `final ok = await Login2FAChallengeDialog.show(context, request);`
   static Future<bool> show(
     BuildContext context,
     TwoFactorChallengeRequest request,
@@ -73,7 +73,7 @@ class _Login2FAChallengeDialogState
       final err = await widget.request.verify(_method, raw);
       if (!mounted) return;
       if (err == null) {
-        // 验证通过 → 关闭对话框,handler resolve true
+        // Verification passed → closes dialog, handler resolves true
         Navigator.of(context).pop(true);
       } else {
         setState(() {

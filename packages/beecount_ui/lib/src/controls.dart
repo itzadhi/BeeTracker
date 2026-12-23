@@ -220,20 +220,20 @@ class BeeRadioTile<T> extends StatelessWidget {
   final T? groupValue;
   final ValueChanged<T>? onChanged;
   @override
-  Widget build(BuildContext context) => RadioListTile<T>(
-      value: value,
+  Widget build(BuildContext context) => RadioGroup<T>(
       groupValue: groupValue,
-      onChanged: onChanged == null
-          ? null
-          : (v) {
-              if (v != null) onChanged!(v);
-            },
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-      title: Text(label, style: const TextStyle(fontSize: 13)),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle!, style: const TextStyle(fontSize: 11)),
-      activeColor: Theme.of(context).colorScheme.primary);
+      onChanged: (v) {
+        if (v != null) onChanged?.call(v);
+      },
+      child: RadioListTile<T>(
+          value: value,
+          enabled: onChanged != null,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          title: Text(label, style: const TextStyle(fontSize: 13)),
+          subtitle: subtitle == null
+              ? null
+              : Text(subtitle!, style: const TextStyle(fontSize: 11)),
+          activeColor: Theme.of(context).colorScheme.primary));
 }
 
 class BeeSliderField extends StatelessWidget {

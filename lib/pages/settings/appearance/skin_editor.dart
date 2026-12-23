@@ -15,7 +15,7 @@ String activeSkinId(String freeId, PremiumSkins runtime) =>
     runtime.selectedSkin?.id ?? headerSkinById(freeId)?.id ?? kHeaderSkinNone;
 
 String skinAdjustmentTitle(BuildContext context) =>
-    skinText(context, '皮肤调节', 'Skin settings');
+    skinText(context, 'Skin adjustment', 'Skin settings');
 
 Future<void> showSkinEditor(BuildContext context, String id,
     {required bool editingActive}) {
@@ -147,7 +147,7 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
     } else {
       setState(() {
         _working = false;
-        _message = skinText(context, '暂时无法保存皮肤，请稍后重试。',
+        _message = skinText(context, 'Temporarily unable to save skin, please try again later.',
             'Unable to save the skin. Try again later.');
       });
     }
@@ -199,8 +199,8 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
         ? free?.nameOf(l) ?? l.headerSkinNone
         : premiumSkinName(context, skin);
     final details = widget.editingActive
-        ? skinText(context, '当前皮肤设置', 'Current skin settings')
-        : skinText(context, '皮肤试穿', 'Skin preview');
+        ? skinText(context, 'Current skin settings', 'Current skin settings')
+        : skinText(context, 'Skin preview', 'Skin preview');
     final accent = palette == null
         ? base.colorScheme
         : base.colorScheme
@@ -214,7 +214,7 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(skinText(context, '一次购买', 'One-time purchase'),
+              Text(skinText(context, 'One-time purchase', 'One-time purchase'),
                   style: base.textTheme.bodySmall),
               SkinStoreActions(pack: collection, fromPreview: true),
             ],
@@ -244,7 +244,7 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
               Row(children: [
                 TextButton(
                   onPressed: _working ? null : _reset,
-                  child: Text(skinText(context, '恢复默认', 'Reset')),
+                  child: Text(skinText(context, 'Restore default', 'Reset')),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -270,8 +270,8 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
                                 ? l.githubSkinLockedHintIOS
                                 : l.githubSkinUnlockAction)
                             : widget.editingActive
-                                ? skinText(context, '保存设置', 'Save settings')
-                                : skinText(context, '应用皮肤', 'Apply skin')),
+                                ? skinText(context, 'Save settings', 'Save settings')
+                                : skinText(context, 'Apply skin', 'Apply skin')),
                   ),
                 ),
               ]),
@@ -353,7 +353,7 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
                   ]),
                   const SizedBox(height: 8),
                   Column(children: [
-                    _ledgerLine(skinText(context, '本月支出', 'Monthly spending'),
+                    _ledgerLine(skinText(context, 'Monthly spending', 'Monthly spending'),
                         '¥ 1,286.50', text.titleLarge ?? const TextStyle()),
                     const SizedBox(height: 5),
                     _ledgerLine(AppLocalizations.of(context).skinPreviewLunch,
@@ -424,7 +424,7 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
   Widget _controls(BuildContext context, AppLocalizations l) {
     final isPaid = paid != null;
     final hasMotion = isPaid || free?.isAnimated == true;
-    final material = skinText(context, '卡片材质', 'Card material');
+    final material = skinText(context, 'Card material', 'Card material');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -437,8 +437,8 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
               BeeSegment(
                   _SkinSection.artwork,
                   isPaid
-                      ? skinText(context, '景物与动效', 'Scenery and motion')
-                      : skinText(context, '动效', 'Motion')),
+                      ? skinText(context, 'Scenery and motion', 'Scenery and motion')
+                      : skinText(context, 'Motion', 'Motion')),
             ],
             onChanged: (value) => setState(() => _section = value),
           )
@@ -467,7 +467,7 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
         ] else ...[
           if (isPaid)
             BeeSliderField(
-              label: skinText(context, '景物浓度', 'Scenery intensity'),
+              label: skinText(context, 'Scenery intensity', 'Scenery intensity'),
               value: _draft.scene,
               valueLabel: _percent(_draft.scene),
               onChanged: (value) => _update(scene: value),
@@ -479,7 +479,7 @@ class _SkinEditorState extends ConsumerState<SkinEditor> {
           ),
           if (isPaid)
             BeeSliderField(
-              label: skinText(context, '动态强度', 'Motion intensity'),
+              label: skinText(context, 'Motion intensity', 'Motion intensity'),
               value: _draft.motion,
               valueLabel: _percent(_draft.motion),
               onChanged:

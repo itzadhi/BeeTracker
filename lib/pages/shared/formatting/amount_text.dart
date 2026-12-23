@@ -6,14 +6,14 @@ import '../../../utils/format_money.dart';
 
 class AmountText extends ConsumerWidget {
   final double value;
-  final bool? hide; // 改为可选,null时使用全局状态
-  final bool signed; // 是否显示正负号
+  final bool? hide; // Changed to optional, uses global state when null
+  final bool signed; // Whether to show positive/sign prefix
   final int decimals;
   final TextStyle? style;
-  final bool showCurrency; // 是否显示币种符号(¥/$等),默认false
-  final bool useCompactFormat; // 是否使用大金额缩写(万/千/k/M等),默认false
-  final String? currencyCode; // 指定币种代码,null时自动获取当前账本币种
-  final bool colorizeIncome; // 是否给收入添加绿色,默认false
+  final bool showCurrency; // Whether to show currency symbol (¥/$ etc.), default false
+  final bool useCompactFormat; // Whether to use large amount abbreviations (ten thousand/thousand/k/M etc.), default false
+  final String? currencyCode; // Specifies currency code, automatically gets current ledger currency when null
+  final bool colorizeIncome; // Whether to add green color for income, default false
 
   const AmountText({
     super.key,
@@ -30,7 +30,7 @@ class AmountText extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 优先使用传入的hide,否则使用全局状态
+    // Prioritize passed hide, otherwise use global state
     final shouldHide = hide ?? ref.watch(hideAmountsProvider);
 
     if (shouldHide == true) {
@@ -62,7 +62,7 @@ class AmountText extends ConsumerWidget {
         signed: signed,
         decimals: decimals);
 
-    // 计算最终样式：收入且开启着色时使用绿色
+    // Calculate final style: use green for income when colorization is enabled
     final isIncome = value > 0;
     final baseStyle = style ??
         Theme.of(context)

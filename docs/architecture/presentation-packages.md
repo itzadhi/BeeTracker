@@ -1,35 +1,35 @@
-# 展示层与组件职责
+# Presentation Layer and Component Responsibilities
 
-页面与应用适配代码按业务域放在 `lib/pages`；纯展示分成 `beecount_ui`、`beecount_business_ui`。组件验收入口在 `lib/dev/component_gallery`。不再增加 `lib/widgets` 或 `lib/presentation/v4` 兼容桶目录。
+Page and application adaptation code are organized by business domain under `lib/pages`; pure presentation is split into `beecount_ui` and `beecount_business_ui`. Component acceptance entries are located in `lib/dev/component_gallery`. No additional `lib/widgets` or `lib/presentation/v4` compatibility bucket directories will be added.
 
-## 依赖方向
+## Dependency Direction
 
-`pages → beecount_business_ui → beecount_ui → Flutter`。App 的 Repository、Riverpod、Drift、HTTP、文件与平台服务不能被展示包反向依赖。
+`pages → beecount_business_ui → beecount_ui → Flutter`. The App's Repository, Riverpod, Drift, HTTP, file, and platform services must not be inversely depended upon by presentation packages.
 
-| 位置 | 职责 |
+| Location | Responsibility |
 | --- | --- |
-| `packages/beecount_ui` | 通用主题、布局、按钮、输入、紧凑 Tab、多选、弹层、反馈、动效。仅接收受控值与回调 |
-| `packages/beecount_business_ui` | 账户、分类、交易行、录入、统计、云任务、认证和分享等业务语义布局；接收展示模型、已格式化金额、ImageProvider 与回调 |
-| `lib/pages/<domain>/<feature>/bindings` | 原资源查询、身份与权限、默认值、本地化、汇率、格式化、平台操作、原子写入与同步 |
-| `lib/pages/<domain>/<feature>/controllers` | 跨事件的页面状态与生命周期；保存重试、防重复、异步请求过期检查 |
-| `lib/pages/<domain>/<feature>/widgets` | 当前页面的私有组合、App 资产和主题适配。不作为跨域公共组件入口 |
-| `lib/pages/shared` | 确实跨域的应用适配，如账本选择、页面皮肤与品牌资产。仍不承担第二套数据访问 |
-| `lib/dev/component_gallery` | 调试组件目录、合成场景与真实数据绑定的显式预览；发布构建不得引用这些入口 |
-| `lib/widget` | 桌面与平台现有模块，按实际消费者单独维护，不因目录名相近而删除 |
+| `packages/beecount_ui` | General themes, layouts, buttons, inputs, compact tabs, multi-select, popups, feedback, animations. Accepts controlled values and callbacks only |
+| `packages/beecount_business_ui` | Business semantic layouts for accounts, categories, transaction rows, recording, statistics, cloud tasks, authentication, and sharing; receives display models, formatted amounts, ImageProvider, and callbacks |
+| `lib/pages/<domain>/<feature>/bindings` | Original resource queries, identity & permissions, default values, localization, exchange rates, formatting, platform operations, atomic writes, and sync |
+| `lib/pages/<domain>/<feature>/controllers` | Page state and lifecycle across events; save retries, duplicate prevention, asynchronous request expiration checks |
+| `lib/pages/<domain>/<feature>/widgets` | Private compositions, App assets, and theme adaptations for the current page. Not used as cross-domain public component entries |
+| `lib/pages/shared` | Truly cross-domain application adaptations, such as ledger selection, page skins, and brand assets. Still does not undertake a second set of data access |
+| `lib/dev/component_gallery` | Explicit preview of debug component directories, synthetic scenarios, and real data bindings; release builds must not reference these entries |
+| `lib/widget` | Existing desktop and platform modules, maintained separately by actual consumers, not deleted due to similar directory names |
 
-## 业务包分组
+## Business Package Grouping
 
-内部 `src` 按 `shared`、`recording`、`transactions`、`resources`、`insights`、`automation`、`assistant`、`cloud_data`、`sharing`、`app_profile` 分组。资源域继续分账户、分类、标签、账本等子目录。公开导出保持稳定；App 使用包的公开 API，不直接 import `src`。
+Internal `src` is grouped by `shared`, `recording`, `transactions`, `resources`, `insights`, `automation`, `assistant`, `cloud_data`, `sharing`, `app_profile`. The resources domain continues to subdivide into accounts, categories, tags, ledgers, etc. Public exports remain stable; the App uses the package's public API and does not directly import `src`.
 
-纯布局先抽组件，再由 App 注入真实行为。例如二次验证弹窗由业务包收集输入、显示错误和忙碌态，实际校验仍由 App 请求；年度海报由业务包绘制，日期分母、币种与图片导出仍归 App；推荐卡片不在展示包里打开 URL 或发起支付。
+Pure layouts extract components first, and then the App injects real behavior. For example, two-factor authentication popups collect input, show errors and busy states via the business package, while actual validation is still requested by the App; annual posters are drawn by the business package, while date denominators, currencies, and image exports still belong to the App; recommendation cards do not open URLs or initiate payments inside presentation packages.
 
-`AgentMarkdownText` 属于 App 的 Markdown 内容适配，现有 `flutter_agent_ui` SDK 明确由宿主提供内容，不为了清空目录向 SDK 添加 Markdown 依赖。皮肤绘制继续使用 App 原有注册表、Painter 和底部 Tab builder，不复制一套皮肤协议进 UI 包。
+`AgentMarkdownText` belongs to the App's Markdown content adaptation; the existing `flutter_agent_ui` SDK explicitly expects the host to provide content, and Markdown dependencies are not added to the SDK merely to empty directories. Skin rendering continues to use the App's original registry, Painter, and bottom tab builder, without copying a skin protocol into the UI package.
 
-## 组件与设计维护
+## Component and Design Maintenance
 
-设计源、HTML 交互稿与里程碑图在 [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design)。App 只保留 `tool/design/contracts`、版本锁、测试 fixture 和自身图标生成 vendor。
+Design sources, HTML interaction drafts, and milestone charts are at [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design). The App retains only `tool/design/contracts`, version locks, test fixtures, and its own icon generation vendor.
 
-`tool/v4/component_coverage.json`、`component_catalog_coverage.json` 与 `foundation_inventory.json` 分别维护样例、HTML 卡与基础 Widget 的映射。新增或拆出组件时，同步真实 Flutter 目录构造、代表状态、设计源和契约；禁止只填索引而无可达样例。
+`tool/v4/component_coverage.json`, `component_catalog_coverage.json`, and `foundation_inventory.json` respectively maintain mappings for samples, HTML cards, and foundation widgets. When adding or splitting components, synchronize the real Flutter directory structure, representative states, design sources, and contracts; filling indexes without reachable samples is prohibited.
 
 ```sh
 python3 tool/v4/verify_component_coverage.py
@@ -37,4 +37,4 @@ python3 tool/v4/test_verify_component_coverage.py
 flutter test --no-pub test/widgets/v4_component_gallery_test.dart
 ```
 
-组件覆盖、Widget 测试与整页原生验收分别提供证据，不能互相替代。整页完成标准见 [UI 质量与验收](../contributing/ui-quality.md)。
+Component coverage, widget tests, and full-page native acceptance provide separate evidence and cannot replace each other. See [UI Quality and Acceptance](../contributing/ui-quality.md) for full-page completion criteria.

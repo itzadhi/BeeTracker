@@ -58,7 +58,7 @@ void listenForAppWidgetUpdates(ProviderContainer container) {
       },
       fireImmediately: true,
       onError: (error, stack) {
-        logger.error('WidgetManager', '读取小组件设置失败', error, stack);
+        logger.error('WidgetManager', 'Failed to read widget settings', error, stack);
       });
 }
 
@@ -66,7 +66,7 @@ Future<void> updateAppWidget(WidgetRef ref) async {
   try {
     await _update(ref.read(widgetManagerProvider), ref.read(_widgetSettings));
   } catch (e, st) {
-    logger.error('WidgetManager', '刷新桌面小组件失败', e, st);
+    logger.error('WidgetManager', 'Failed to refresh home screen widget', e, st);
   }
 }
 

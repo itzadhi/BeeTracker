@@ -258,11 +258,11 @@ void main() {
       expect(tester.getSize(fullscreen).height, greaterThanOrEqualTo(44));
       expect(find.byTooltip(l.logShareFullscreen), findsOneWidget);
       final fullscreenSemantics = tester.getSemantics(fullscreen);
-      expect(fullscreenSemantics.hasFlag(ui.SemanticsFlag.isButton), isTrue);
+      expect(fullscreenSemantics.flagsCollection.isButton, isTrue);
       expect(fullscreenSemantics.id, isNot(tester.getSemantics(header).id));
       expect(tester.getSize(card).width, tester.getSize(send).width);
       expect(tester.widget<BeeButton>(send).kind, BeeButtonKind.primary);
-      expect(tester.getSemantics(header).hasFlag(ui.SemanticsFlag.isExpanded),
+      expect(tester.getSemantics(header).flagsCollection.isExpanded == ui.Tristate.isTrue,
           isTrue);
       expect(
           tester
@@ -285,7 +285,7 @@ void main() {
       await tester.tap(header);
       await tester.pumpAndSettle();
       expect(lines, findsNothing);
-      expect(tester.getSemantics(header).hasFlag(ui.SemanticsFlag.isExpanded),
+      expect(tester.getSemantics(header).flagsCollection.isExpanded == ui.Tristate.isTrue,
           isFalse);
       await revealSheetControl(tester, header);
       await tester.tap(header);

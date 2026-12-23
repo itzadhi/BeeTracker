@@ -22,7 +22,7 @@ mixin AttachmentTransferActions<T extends ConsumerStatefulWidget>
   int importProgress = 0;
   int importTotal = 0;
 
-  /// 预览即将导出的附件和自定义图标
+  /// Preview upcoming exported attachments and custom icons
   Future<void> previewExportAttachments() async {
     final service = ref.read(attachmentExportImportServiceProvider);
     final previewData = await service.getExportPreviewImages();
@@ -48,7 +48,7 @@ mixin AttachmentTransferActions<T extends ConsumerStatefulWidget>
     final l10n = AppLocalizations.of(context);
     final service = ref.read(attachmentExportImportServiceProvider);
 
-    // 先获取实际存在的文件数用于进度显示
+    // Get the actual existing file count for progress display
     final previewData = await service.getExportPreviewImages();
     final attachmentCount = previewData.attachments.length;
     final iconCount = previewData.customIcons.length;
@@ -58,7 +58,7 @@ mixin AttachmentTransferActions<T extends ConsumerStatefulWidget>
     setState(() {
       isExporting = true;
       exportProgress = 0;
-      exportTotal = actualFileCount; // 使用实际文件数（附件 + 图标）
+      exportTotal = actualFileCount; // Use actual file count (attachments + icons)
       exportAttachmentCount = attachmentCount;
       exportIconCount = iconCount;
     });
@@ -85,16 +85,16 @@ mixin AttachmentTransferActions<T extends ConsumerStatefulWidget>
       showBeeToast(context, l10n.attachmentExportSuccess,
           tone: BeeTone.success);
 
-      // iOS 弹出分享
+      // iOS share popup
       if (Platform.isIOS) {
         await SharePlus.instance.share(ShareParams(files: [XFile(exportPath)]));
       } else {
-        // Android 显示保存路径
+        // Android show save path
         showBeeToast(context, l10n.attachmentExportSavedTo(exportPath),
             tone: BeeTone.success);
       }
     } else {
-      // exportPath 为 null 表示没有内容需要导出
+      // exportPath being null means no content to export
       showBeeToast(context, l10n.attachmentExportEmpty);
     }
   }
@@ -137,7 +137,7 @@ mixin AttachmentTransferActions<T extends ConsumerStatefulWidget>
     }
   }
 
-  /// 预览归档中的附件和自定义图标
+  /// Preview attachments and custom icons in the archive
   Future<void> previewArchiveAttachments(String filePath) async {
     final service = ref.read(attachmentExportImportServiceProvider);
     final previewData = await service.getArchivePreviewImages(filePath);
@@ -195,10 +195,10 @@ mixin AttachmentTransferActions<T extends ConsumerStatefulWidget>
     if (!mounted) return;
 
     if (result.success) {
-      // 构建详细的导入结果消息
+      // Build detailed import result message
       final parts = <String>[];
 
-      // 交易附件结果
+      // Transaction attachment result
       if (result.imported > 0 ||
           result.skipped > 0 ||
           result.overwritten > 0 ||
@@ -211,25 +211,25 @@ mixin AttachmentTransferActions<T extends ConsumerStatefulWidget>
         ));
       }
 
-      // 头像导入结果
+      // Avatar import result
       if (result.avatarImported) {
-        parts.add('头像已导入');
+        parts.add('Avatar imported');
       }
 
-      // 自定义图标导入结果
+      // Custom icon import result
       if (result.customIconsImported > 0 || result.customIconsSkipped > 0) {
         parts.add(
-            '自定义图标：导入${result.customIconsImported}个${result.customIconsSkipped > 0 ? '，跳过${result.customIconsSkipped}个' : ''}');
+            'Custom icons: imported ${result.customIconsImported}${result.customIconsSkipped > 0 ? ', skipped ${result.customIconsSkipped}' : ''}');
       }
 
-      // 如果没有任何导入结果，显示提示
+      // If there are no import results, show prompt
       if (parts.isEmpty &&
           !result.avatarImported &&
           result.customIconsImported == 0) {
-        parts.add('未导入任何内容');
+        parts.add('No content imported');
       }
 
-      showBeeToast(context, parts.join('；'),
+      showBeeToast(context, parts.join('; '),
           tone: result.failed > 0
               ? BeeTone.warning
               : result.imported == 0 &&
@@ -263,8 +263,8 @@ mixin AttachmentTransferActions<T extends ConsumerStatefulWidget>
                                       .format(info.exportedAt!)
                                   : '-'),
                           if (info.customIconCount > 0)
-                            '自定义图标: ${info.customIconCount} 个',
-                          if (info.hasAvatar) '包含头像'
+                            'Custom icons: ${info.customIconCount}',
+                          if (info.hasAvatar) 'Contains avatar'
                         ],
                         strategyLabel: l.attachmentImportConflictStrategy,
                         skipLabel: l.attachmentImportConflictSkip,

@@ -3,7 +3,7 @@ import 'package:beetracker/skins/premium_skins.dart';
 import 'package:beecount_commercial/beecount_commercial.dart';
 import 'package:beecount_skins/beecount_skins.dart';
 import 'package:beecount_ui/beecount_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

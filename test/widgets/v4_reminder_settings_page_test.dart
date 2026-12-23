@@ -4,7 +4,6 @@ import 'package:beetracker/data/repositories/local/local_repository.dart';
 import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/pages/settings/reminder_settings_page.dart';
 import 'package:beetracker/pages/settings/reminders/bindings/reminder_diagnostics.dart';
-import 'package:beetracker/dev/component_gallery/bindings/reminder_preview.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/utils/app_localizations_resolver.dart';
 import 'package:beetracker/utils/notification_util.dart';
@@ -309,42 +308,6 @@ void main() {
     await t.scrollUntilVisible(find.text(l.reminderIOSInstructions), 180,
         scrollable: find.byType(Scrollable).first);
     expect(find.text(l.reminderIOSInstructions), findsOneWidget);
-    await finish(t);
-  });
-  testWidgets('真实偏好预览只读，明确进入生产页后修改并回流同一Provider', (t) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('reminder_enabled', true);
-    await prefs.setInt('reminder_hour', 19);
-    await prefs.setInt('reminder_minute', 8);
-    await t.pumpWidget(UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-            theme: beeTheme(),
-            locale: const Locale('zh'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: LiveReminderPreview()))));
-    await t.pumpAndSettle();
-    final preview =
-        t.widget<BeeReminderPreferences>(find.byType(BeeReminderPreferences));
-    expect(preview.enabled, true);
-    expect(preview.time, '19:08');
-    expect(preview.onEnabled, isNull);
-    expect(os.schedules, isEmpty);
-    await t.tap(find.text('打开真实记账提醒设置'));
-    await t.pumpAndSettle();
-    expect(find.byType(ReminderSettingsPage), findsOneWidget);
-    await t.tap(find.byType(BeeToggleRow));
-    await t.pumpAndSettle();
-    expect(prefs.getBool('reminder_enabled'), false);
-    expect(os.canceled, [1001]);
-    await t.tap(find.byType(BackButton));
-    await t.pumpAndSettle();
-    expect(
-        t
-            .widget<BeeReminderPreferences>(find.byType(BeeReminderPreferences))
-            .enabled,
-        false);
     await finish(t);
   });
   testWidgets('通知处理中禁重复，退页后完成不访问失效context', (t) async {

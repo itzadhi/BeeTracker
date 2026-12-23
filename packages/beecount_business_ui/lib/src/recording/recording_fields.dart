@@ -524,7 +524,7 @@ class RecordingFlagsForm extends StatelessWidget {
                           color: Theme.of(context).hintColor,
                           fontSize: hintSize)),
                   value: option.value,
-                  activeColor: Theme.of(context).colorScheme.primary,
+                  activeThumbColor: Theme.of(context).colorScheme.primary,
                   onChanged: option.onChanged)
           ]);
 }

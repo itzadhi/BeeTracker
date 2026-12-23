@@ -12,8 +12,8 @@ import android.provider.MediaStore
 import android.util.Log
 
 /**
- * 截图监听器
- * 监听 MediaStore 的 Screenshots 目录变化,检测新截图
+ * Screenshot observer
+ * Listens to MediaStore Screenshots directory changes, detects new screenshots
  */
 class ScreenshotObserver(
     private val context: Context,
@@ -23,7 +23,7 @@ class ScreenshotObserver(
     companion object {
         private const val TAG = "ScreenshotObserver"
 
-        // 截图关键词
+        // Screenshot keywords
         private val SCREENSHOT_KEYWORDS = listOf(
             "screenshot",
             "截屏",
@@ -32,27 +32,27 @@ class ScreenshotObserver(
             "screen shot"
         )
 
-        // 只处理最近30秒内的截图（防止处理历史图片）
+        // Only process screenshots within the last 30 seconds (to prevent processing historical images)
         private const val MAX_SCREENSHOT_AGE_SECONDS = 30L
 
-        // SharedPreferences相关
+        // SharedPreferences related
         private const val PREFS_NAME = "screenshot_monitor_prefs"
         private const val KEY_PROCESSED_PATHS = "processed_paths"
-        private const val MAX_STORED_PATHS = 200 // 最多存储200条记录
+        private const val MAX_STORED_PATHS = 200 // Store at most 200 records
     }
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private var lastCheckTime = System.currentTimeMillis()
     private val processedPaths = mutableSetOf<String>()
 
-    // 防抖：记录最近处理的时间
+    // Debounce: record recent processing time
     private var lastProcessTime = 0L
-    private val minProcessInterval = 500L // 最小处理间隔500ms
+    private val minProcessInterval = 500L // Minimum processing interval 500ms
 
     init {
-        // 从SharedPreferences加载已处理的路径
+        // Load processed paths from SharedPreferences
         loadProcessedPaths()
-        LoggerPlugin.info(TAG, "ScreenshotObserver初始化完成，已加载${processedPaths.size}条历史记录")
+        LoggerPlugin.info(TAG, "ScreenshotObserver initialized, loaded ${processedPaths.size} historical records")
     }
 
     override fun onChange(selfChange: Boolean, uri: Uri?) {
@@ -60,37 +60,37 @@ class ScreenshotObserver(
 
         val startTime = System.currentTimeMillis()
         try {
-            // 防抖：避免短时间内重复触发
+            // Debounce: avoid duplicate triggers in a short time
             if (startTime - lastProcessTime < minProcessInterval) {
                 val interval = startTime - lastProcessTime
-                Log.d(TAG, "⏭️ 防抖跳过：距离上次处理仅 ${interval}ms")
-                LoggerPlugin.debug(TAG, "防抖跳过：距离上次处理仅 ${interval}ms")
+                Log.d(TAG, "⏭️ Debounce skipped: only ${interval}ms since last process")
+                LoggerPlugin.debug(TAG, "Debounce skipped: only ${interval}ms since last process")
                 return
             }
             lastProcessTime = startTime
 
-            Log.d(TAG, "⏱️ [性能] onChange触发: uri=$uri, 时间=${startTime}")
-            LoggerPlugin.info(TAG, "ContentObserver检测到媒体库变化: uri=$uri")
+            Log.d(TAG, "⏱️ [Performance] onChange triggered: uri=$uri, time=${startTime}")
+            LoggerPlugin.info(TAG, "ContentObserver detected media library change: uri=$uri")
 
-            // 直接处理变化的URI，避免查询所有图片
+            // Directly process changed URI to avoid querying all images
             if (uri != null) {
                 checkImageUri(uri)
             } else {
-                // 兜底方案：如果没有URI，使用旧的查询方式
+                // Fallback: if no URI, use old query method
                 checkForNewScreenshot()
             }
 
             val elapsed = System.currentTimeMillis() - startTime
-            Log.d(TAG, "⏱️ [性能] onChange处理完成, 耗时=${elapsed}ms")
-            LoggerPlugin.debug(TAG, "ContentObserver处理完成, 耗时=${elapsed}ms")
+            Log.d(TAG, "⏱️ [Performance] onChange processing completed, elapsed=${elapsed}ms")
+            LoggerPlugin.debug(TAG, "ContentObserver processing completed, elapsed=${elapsed}ms")
         } catch (e: Exception) {
-            Log.e(TAG, "处理媒体库变化失败", e)
-            LoggerPlugin.error(TAG, "处理媒体库变化失败: ${e.message}")
+            Log.e(TAG, "Failed to process media library change", e)
+            LoggerPlugin.error(TAG, "Failed to process media library change: ${e.message}")
         }
     }
 
     /**
-     * 直接检查特定URI的图片（新优化方法）
+     * Directly check images of a specific URI (new optimized method)
      */
     private fun checkImageUri(uri: Uri) {
         val queryStartTime = System.currentTimeMillis()
@@ -102,7 +102,7 @@ class ScreenshotObserver(
                 MediaStore.Images.Media.DISPLAY_NAME
             )
 
-            Log.d(TAG, "⏱️ [性能] 开始查询单个URI: $uri")
+            Log.d(TAG, "⏱️ [Performance] Starting to query single URI: $uri")
             val cursor: Cursor? = context.contentResolver.query(
                 uri,
                 projection,
@@ -111,7 +111,7 @@ class ScreenshotObserver(
                 null
             )
             val queryElapsed = System.currentTimeMillis() - queryStartTime
-            Log.d(TAG, "⏱️ [性能] URI查询完成, 耗时=${queryElapsed}ms")
+            Log.d(TAG, "⏱️ [Performance] URI query completed, elapsed=${queryElapsed}ms")
 
             val processStartTime = System.currentTimeMillis()
             cursor?.use {
@@ -125,50 +125,50 @@ class ScreenshotObserver(
                         val imageName = it.getString(nameIndex) ?: ""
                         val dateAdded = it.getLong(dateIndex)
 
-                        // 检查图片年龄（防止处理历史图片）
+                        // Check image age (to prevent processing historical images)
                         val currentTimeSeconds = System.currentTimeMillis() / 1000
                         val imageAge = currentTimeSeconds - dateAdded
                         if (imageAge > MAX_SCREENSHOT_AGE_SECONDS) {
-                            Log.d(TAG, "⏭️ 跳过旧图片: $imageName (年龄=${imageAge}秒)")
-                            LoggerPlugin.debug(TAG, "跳过旧图片: $imageName (年龄=${imageAge}秒，超过${MAX_SCREENSHOT_AGE_SECONDS}秒阈值)")
+                            Log.d(TAG, "⏭️ Skipping old image: $imageName (age=${imageAge}s)")
+                            LoggerPlugin.debug(TAG, "Skipping old image: $imageName (age=${imageAge}s, exceeding ${MAX_SCREENSHOT_AGE_SECONDS}s threshold)")
                             return
                         }
 
-                        // 检查是否是截图
+                        // Check if it's a screenshot
                         if (isScreenshot(imagePath, imageName) && !processedPaths.contains(imagePath)) {
-                            Log.d(TAG, "✅ 检测到新截图: $imagePath")
-                            Log.d(TAG, "文件名: $imageName, 年龄=${imageAge}秒")
-                            LoggerPlugin.info(TAG, "检测到新截图: $imageName")
+                            Log.d(TAG, "✅ New screenshot detected: $imagePath")
+                            Log.d(TAG, "File name: $imageName, age=${imageAge}s")
+                            LoggerPlugin.info(TAG, "New screenshot detected: $imageName")
 
                             processedPaths.add(imagePath)
-                            saveProcessedPaths() // 持久化保存
+                            saveProcessedPaths() // Persistence save
 
                             val callbackStartTime = System.currentTimeMillis()
                             onScreenshotDetected(imagePath)
                             val callbackElapsed = System.currentTimeMillis() - callbackStartTime
-                            Log.d(TAG, "⏱️ [性能] 回调执行完成, 耗时=${callbackElapsed}ms")
-                            LoggerPlugin.debug(TAG, "截图回调执行完成, 耗时=${callbackElapsed}ms")
+                            Log.d(TAG, "⏱️ [Performance] Callback execution completed, elapsed=${callbackElapsed}ms")
+                            LoggerPlugin.debug(TAG, "Screenshot callback execution completed, elapsed=${callbackElapsed}ms")
 
-                            // 限制缓存大小
+                            // Limit cache size
                             if (processedPaths.size > MAX_STORED_PATHS) {
                                 val toRemove = processedPaths.take(50)
                                 processedPaths.removeAll(toRemove.toSet())
-                                saveProcessedPaths() // 保存修剪后的列表
-                                LoggerPlugin.info(TAG, "已处理路径缓存已修剪，当前数量: ${processedPaths.size}")
+                                saveProcessedPaths() // Save trimmed list
+                                LoggerPlugin.info(TAG, "Processed paths cache trimmed, current count: ${processedPaths.size}")
                             }
                         }
                     }
                 }
                 val processElapsed = System.currentTimeMillis() - processStartTime
-                Log.d(TAG, "⏱️ [性能] 处理完成, 耗时=${processElapsed}ms")
+                Log.d(TAG, "⏱️ [Performance] Processing completed, elapsed=${processElapsed}ms")
             }
         } catch (e: Exception) {
-            Log.e(TAG, "检查URI失败: $uri", e)
+            Log.e(TAG, "Failed to check URI: $uri", e)
         }
     }
 
     /**
-     * 检查是否有新截图（兜底方案）
+     * Check if there are new screenshots (fallback method)
      */
     private fun checkForNewScreenshot() {
         val currentTime = System.currentTimeMillis()
@@ -188,13 +188,13 @@ class ScreenshotObserver(
                 MediaStore.Images.Media.DISPLAY_NAME
             )
 
-            // 查询最近添加的图片，但会通过时间检查过滤掉旧图片
+            // Query recently added images, but filter out old images via time check
             val currentTimeSeconds = System.currentTimeMillis() / 1000
             val selection = "${MediaStore.Images.Media.DATE_ADDED} > ?"
             val selectionArgs = arrayOf((currentTimeSeconds - MAX_SCREENSHOT_AGE_SECONDS).toString())
             val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC"
 
-            Log.d(TAG, "⏱️ [性能] 开始查询MediaStore（兜底）")
+            Log.d(TAG, "⏱️ [Performance] Starting MediaStore query (fallback)")
             val cursor: Cursor? = context.contentResolver.query(
                 uri,
                 projection,
@@ -203,7 +203,7 @@ class ScreenshotObserver(
                 sortOrder
             )
             val queryElapsed = System.currentTimeMillis() - queryStartTime
-            Log.d(TAG, "⏱️ [性能] MediaStore查询完成, 耗时=${queryElapsed}ms")
+            Log.d(TAG, "⏱️ [Performance] MediaStore query completed, elapsed=${queryElapsed}ms")
 
             val processStartTime = System.currentTimeMillis()
             cursor?.use {
@@ -219,60 +219,60 @@ class ScreenshotObserver(
                         val imageName = it.getString(nameIndex) ?: ""
                         val dateAdded = it.getLong(dateIndex)
 
-                        // 检查图片年龄（防止处理历史图片）
+                        // Check image age (to prevent processing historical images)
                         val imageAge = currentTimeSeconds - dateAdded
                         if (imageAge > MAX_SCREENSHOT_AGE_SECONDS) {
-                            Log.d(TAG, "⏭️ 跳过旧图片(兜底): $imageName (年龄=${imageAge}秒)")
-                            LoggerPlugin.debug(TAG, "跳过旧图片(兜底): $imageName (年龄=${imageAge}秒，超过${MAX_SCREENSHOT_AGE_SECONDS}秒阈值)")
+                            Log.d(TAG, "⏭️ Skipping old image (fallback): $imageName (age=${imageAge}s)")
+                            LoggerPlugin.debug(TAG, "Skipping old image (fallback): $imageName (age=${imageAge}s, exceeding ${MAX_SCREENSHOT_AGE_SECONDS}s threshold)")
                             continue
                         }
 
-                        // 检查是否是截图
+                        // Check if it's a screenshot
                         if (isScreenshot(imagePath, imageName) && !processedPaths.contains(imagePath)) {
-                            Log.d(TAG, "✅ 检测到新截图: $imagePath")
-                            Log.d(TAG, "文件名: $imageName, 年龄=${imageAge}秒")
-                            LoggerPlugin.info(TAG, "检测到新截图(兜底): $imageName")
+                            Log.d(TAG, "✅ New screenshot detected: $imagePath")
+                            Log.d(TAG, "File name: $imageName, age=${imageAge}s")
+                            LoggerPlugin.info(TAG, "New screenshot detected (fallback): $imageName")
 
                             processedPaths.add(imagePath)
-                            saveProcessedPaths() // 持久化保存
+                            saveProcessedPaths() // Persistence save
 
                             val callbackStartTime = System.currentTimeMillis()
                             onScreenshotDetected(imagePath)
                             val callbackElapsed = System.currentTimeMillis() - callbackStartTime
-                            Log.d(TAG, "⏱️ [性能] 回调执行完成, 耗时=${callbackElapsed}ms")
-                            LoggerPlugin.debug(TAG, "截图回调执行完成(兜底), 耗时=${callbackElapsed}ms")
+                            Log.d(TAG, "⏱️ [Performance] Callback execution completed, elapsed=${callbackElapsed}ms")
+                            LoggerPlugin.debug(TAG, "Screenshot callback execution completed (fallback), elapsed=${callbackElapsed}ms")
 
-                            // 限制缓存大小
+                            // Limit cache size
                             if (processedPaths.size > MAX_STORED_PATHS) {
                                 val toRemove = processedPaths.take(50)
                                 processedPaths.removeAll(toRemove.toSet())
-                                saveProcessedPaths() // 保存修剪后的列表
-                                LoggerPlugin.info(TAG, "已处理路径缓存已修剪(兜底)，当前数量: ${processedPaths.size}")
+                                saveProcessedPaths() // Save trimmed list
+                                LoggerPlugin.info(TAG, "Processed paths cache trimmed (fallback), current count: ${processedPaths.size}")
                             }
                         }
                     }
                 }
                 val processElapsed = System.currentTimeMillis() - processStartTime
-                Log.d(TAG, "⏱️ [性能] 处理${foundCount}条记录, 耗时=${processElapsed}ms")
+                Log.d(TAG, "⏱️ [Performance] Processed ${foundCount} records, elapsed=${processElapsed}ms")
             }
 
             lastCheckTime = currentTime
         } catch (e: Exception) {
-            Log.e(TAG, "检查新截图失败", e)
+            Log.e(TAG, "Failed to check new screenshots", e)
         }
     }
 
     /**
-     * 判断是否是截图
+     * Determine if it's a screenshot
      */
     private fun isScreenshot(path: String, name: String): Boolean {
         val lowerPath = path.lowercase()
         val lowerName = name.lowercase()
 
-        // 过滤掉临时文件 (.pending- 前缀是小米系统写入中的临时文件)
+        // Filter out temporary files (.pending- prefix is temporary file written by Xiaomi system)
         if (lowerName.startsWith(".pending-") || lowerPath.contains("/.pending-")) {
-            Log.d(TAG, "⏭️ 跳过临时文件: $name")
-            LoggerPlugin.debug(TAG, "跳过临时文件: $name")
+            Log.d(TAG, "⏭️ Skipping temporary file: $name")
+            LoggerPlugin.debug(TAG, "Skipping temporary file: $name")
             return false
         }
 
@@ -282,7 +282,7 @@ class ScreenshotObserver(
     }
 
     /**
-     * 从SharedPreferences加载已处理的路径
+     * Load processed paths from SharedPreferences
      */
     private fun loadProcessedPaths() {
         try {
@@ -290,20 +290,20 @@ class ScreenshotObserver(
             if (pathsString != null) {
                 val paths = pathsString.split("|").filter { it.isNotEmpty() }
                 processedPaths.addAll(paths)
-                LoggerPlugin.info(TAG, "从SharedPreferences加载了 ${paths.size} 条已处理路径")
+                LoggerPlugin.info(TAG, "Loaded ${paths.size} processed paths from SharedPreferences")
             }
         } catch (e: Exception) {
-            Log.e(TAG, "加载已处理路径失败", e)
-            LoggerPlugin.error(TAG, "加载已处理路径失败: ${e.message}")
+            Log.e(TAG, "Failed to load processed paths", e)
+            LoggerPlugin.error(TAG, "Failed to load processed paths: ${e.message}")
         }
     }
 
     /**
-     * 保存已处理的路径到SharedPreferences
+     * Save processed paths to SharedPreferences
      */
     private fun saveProcessedPaths() {
         try {
-            // 只保存最近的 MAX_STORED_PATHS 条记录
+            // Only save the most recent MAX_STORED_PATHS records
             val pathsList = processedPaths.toList()
             val pathsToSave = if (pathsList.size > MAX_STORED_PATHS) {
                 pathsList.takeLast(MAX_STORED_PATHS)
@@ -313,19 +313,19 @@ class ScreenshotObserver(
 
             val pathsString = pathsToSave.joinToString("|")
             prefs.edit().putString(KEY_PROCESSED_PATHS, pathsString).apply()
-            LoggerPlugin.debug(TAG, "已保存 ${pathsToSave.size} 条已处理路径到SharedPreferences")
+            LoggerPlugin.debug(TAG, "Saved ${pathsToSave.size} processed paths to SharedPreferences")
         } catch (e: Exception) {
-            Log.e(TAG, "保存已处理路径失败", e)
-            LoggerPlugin.error(TAG, "保存已处理路径失败: ${e.message}")
+            Log.e(TAG, "Failed to save processed paths", e)
+            LoggerPlugin.error(TAG, "Failed to save processed paths: ${e.message}")
         }
     }
 
     /**
-     * 清理已处理的路径缓存
+     * Clear processed path cache
      */
     fun clear() {
         processedPaths.clear()
         prefs.edit().remove(KEY_PROCESSED_PATHS).apply()
-        LoggerPlugin.info(TAG, "已清空所有已处理路径缓存")
+        LoggerPlugin.info(TAG, "Cleared all processed path cache")
     }
 }

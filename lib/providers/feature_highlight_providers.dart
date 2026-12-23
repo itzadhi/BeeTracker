@@ -4,19 +4,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/feature_highlight.dart';
 import '../services/system/logger_service.dart';
 
-/// 新功能红点的状态层。设计说明见 [FeatureHighlight] 的文档注释。
+/// State layer for feature highlight red dots. Design notes see [FeatureHighlight] doc comments.
 ///
-/// **不进 appearance 同步包** —— 红点回答的是「这台设备上的人看没看过」,
-/// 在 iPad 上看过不代表手机前的这个人也看过。只存本机 prefs。
+/// **Does not enter appearance sync package** -- Red dots answer "has the person on this device seen this",
+/// having seen it on an iPad does not mean the person in front of the phone has also seen it. Stored in local prefs only.
 
-/// 已经点开过的功能 id。这是**唯一**的持久化状态 —— 红点亮不亮完全由它
-/// 和当前清单的差集决定,不掺版本号。
+/// Feature IDs already clicked open. This is the **only** persistent state -- whether red dots light up is entirely determined by its
+/// difference set with the current manifest, without mixing in version numbers.
 const _kPrefSeen = 'featureHighlight.seen';
 
-/// 当前还没被看过的功能 id。
+/// Feature IDs not yet viewed.
 final unreadFeaturesProvider = StateProvider<Set<String>>((ref) => const {});
 
-/// 启动初始化。
+/// Startup initialization.
 final featureHighlightInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final stored = prefs.getStringList(_kPrefSeen);
@@ -35,7 +35,7 @@ final featureHighlightInitProvider = FutureProvider<void>((ref) async {
     await prefs.setStringList(_kPrefSeen, seed.toList());
     ref.read(unreadFeaturesProvider.notifier).state = unreadFrom(seed);
     logger.info('feature_highlight',
-        isUpgrade ? '老用户首次带红点启动,清单全亮' : '全新安装,清单预置为已读');
+        isUpgrade ? 'Old user starting with red dots for the first time, manifest all lit' : 'Clean installation, manifest preset as read');
     return;
   }
 
@@ -43,23 +43,23 @@ final featureHighlightInitProvider = FutureProvider<void>((ref) async {
   final unread = unreadFrom(seen);
   ref.read(unreadFeaturesProvider.notifier).state = unread;
   if (unread.isNotEmpty) {
-    logger.info('feature_highlight', '待引导: $unread');
+    logger.info('feature_highlight', 'Pending guidance: $unread');
   }
 });
 
-/// 访问了某个入口 —— 如果它是某些功能的叶子锚点,把那些功能标记为已读。
-/// 收 [WidgetRef] 是因为调用方全是页面(在 initState 里调)。
+/// Visited an entry -- if it is a leaf anchor for certain features, mark those features as read.
+/// Takes [WidgetRef] because callers are all pages (called in initState).
 Future<void> markAnchorVisited(WidgetRef ref, String anchor) async {
   final consumed = featuresConsumedBy(anchor);
   if (consumed.isEmpty) return;
   final unread = ref.read(unreadFeaturesProvider);
   final next = unread.difference(consumed);
-  if (next.length == unread.length) return; // 本来就没亮,别写盘
+  if (next.length == unread.length) return; // Wasn't lit anyway, don't write to disk
   ref.read(unreadFeaturesProvider.notifier).state = next;
   final prefs = await SharedPreferences.getInstance();
   final seen = prefs.getStringList(_kPrefSeen)?.toSet() ?? <String>{};
   await prefs.setStringList(_kPrefSeen, {...seen, ...consumed}.toList());
-  logger.info('feature_highlight', '「$anchor」已访问,熄灭: ${unread.difference(next)}');
+  logger.info('feature_highlight', '「$anchor」visited, extinguished: ${unread.difference(next)}');
 }
 
 /// 某个锚点要不要亮红点。UI 直接 watch 这个。

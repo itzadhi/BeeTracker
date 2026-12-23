@@ -9,7 +9,6 @@ import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/pages/account/detail/bindings/account_detail.dart';
 import 'package:beetracker/pages/account/detail/widgets/account_detail_sections.dart';
 import 'package:beetracker/pages/calendar/calendar_page.dart';
-import 'package:beetracker/pages/currency/exchange_rate_page.dart';
 import 'package:beetracker/pages/main/mine/bindings/mine_cloud.dart';
 import 'package:beetracker/pages/shared/currency/bindings/detail_currency_totals.dart';
 import 'package:beetracker/pages/tag/detail/bindings/tag_detail.dart';
@@ -24,7 +23,6 @@ import 'package:beetracker/pages/transaction/recurring_transaction_edit_page.dar
 import 'package:beetracker/pages/transaction/recurring_transaction_page.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/providers/calendar_providers.dart';
-import 'package:beetracker/services/currency/rate_math.dart';
 import 'package:beetracker/styles/header_skins.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart';
 import 'package:beecount_business_ui/recurring_editor.dart';
@@ -38,24 +36,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
-
-class _RecordingRateRepo extends LocalRepository {
-  _RecordingRateRepo(super.db);
-  ({String base, String quote, String rate})? savedRate;
-
-  @override
-  Future<DateTime?> getLastFetchedAt(String base) async => DateTime.now();
-
-  @override
-  Future<void> setOverride({
-    required String base,
-    required String quote,
-    required String rate,
-  }) async {
-    await super.setOverride(base: base, quote: quote, rate: rate);
-    savedRate = (base: base, quote: quote, rate: rate);
-  }
-}
 
 class _CountingCategoryRepo extends LocalRepository {
   _CountingCategoryRepo(super.db);
@@ -381,64 +361,6 @@ void main() {
       auth.requireAccessToken(),
       throwsA(isA<CloudNotAuthenticatedException>()),
     );
-  });
-
-  testWidgets(
-      'ExchangeRatePage never displays or saves old base rates while switching base currency',
-      (tester) async {
-    final db = BeeDatabase.forTesting(NativeDatabase.memory());
-    final repo = _RecordingRateRepo(db);
-    final newRate = Completer<void>();
-    tester.view.physicalSize = const Size(415, 950);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final container = ProviderContainer(overrides: [
-      baseCurrencyProvider.overrideWith((_) => 'CNY'),
-      currentLedgerIdProvider.overrideWith((_) => 1),
-      repositoryProvider.overrideWithValue(repo),
-      usedCurrenciesProvider.overrideWith((_) async => {'CNY', 'USD', 'JPY'}),
-      effectiveRatesProvider.overrideWith((ref) async {
-        final base = ref.watch(baseCurrencyProvider);
-        if (base == 'USD') await newRate.future;
-        return {
-          'JPY': EffectiveRate(
-            rate: base == 'CNY' ? '0.048' : '0.0068',
-            manual: true,
-          ),
-        };
-      }),
-    ]);
-    addTearDown(container.dispose);
-    addTearDown(db.close);
-
-    await tester.runAsync(() => repo.getAllLedgers());
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        locale: const Locale('en'),
-        theme: beeTheme(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const ExchangeRatePage(),
-      ),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.text('1 JPY = 0.0480000 CNY'), findsOneWidget);
-
-    container.read(baseCurrencyProvider.notifier).state = 'USD';
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 40));
-
-    expect(find.widgetWithText(BeeExchangeRateRow, '1 JPY = 0.0480000 USD'),
-        findsNothing);
-    expect(repo.savedRate, isNull);
-
-    newRate.complete();
-    await tester.pumpAndSettle();
-    expect(find.text('1 JPY = 0.00680000 USD'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   test(

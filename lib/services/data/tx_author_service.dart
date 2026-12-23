@@ -1,5 +1,5 @@
-// 共享账本:本地写 tx 后回填创建人 / 编辑人。
-// 不阻塞主流程 — auth 取不到 / 单人账本场景静默跳过,不抛错。
+// Shared ledger: backfill creator / editor after local tx write.
+// Do not block main flow — if auth is unavailable / single-user ledger scenario, skip silently without throwing.
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,15 +7,15 @@ import '../../data/repositories/local/local_repository.dart';
 import '../../providers.dart';
 import '../system/logger_service.dart';
 
-/// 共享账本 tx 作者标记工具。
+/// Shared ledger tx author tagging utility.
 ///
-/// 调用场景:
-/// - `markCreated`:本地新建 tx 后调,写 createdByUserId + lastEditedByUserId
-/// - `markEdited`:本地编辑 tx 后调,只写 lastEditedByUserId(createdByUserId
-///   维持 first-write-wins)
+/// Usage scenarios:
+/// - `markCreated`: Called after local new tx creation, writes createdByUserId + lastEditedByUserId
+/// - `markEdited`: Called after local tx edit, writes only lastEditedByUserId (createdByUserId
+///   maintains first-write-wins)
 ///
-/// Local-First: 只读本地缓存的 session userId，绝不在本地记账保存链路中触发
-/// 网络 token refresh / 静默登录。失败一律 swallow 走 logger.warning。
+/// Local-First: Only reads the locally cached session userId, never triggers
+/// network token refresh / silent login during the local transaction saving pipeline. Failures are swallowed and logged via logger.warning.
 class TxAuthorService {
   TxAuthorService._();
 
@@ -33,7 +33,7 @@ class TxAuthorService {
   static Future<void> markEdited(WidgetRef ref, int txId) async =>
       _markImpl(ref, txId, isCreate: false);
 
-  /// Container variant — service-layer / background 路径用(没 WidgetRef)。
+  /// Container variant — used by service-layer / background paths (no WidgetRef).
   static Future<void> markCreatedC(ProviderContainer c, int txId) async =>
       _markImplC(c, txId, isCreate: true);
 
@@ -58,7 +58,7 @@ class TxAuthorService {
       );
     } catch (e, st) {
       logger.error('TxAuthorService',
-          'markImpl 失败 txId=$txId isCreate=$isCreate', e, st);
+          'markImpl failed txId=$txId isCreate=$isCreate', e, st);
     }
   }
 
@@ -80,7 +80,7 @@ class TxAuthorService {
       );
     } catch (e, st) {
       logger.error('TxAuthorService',
-          'markImplC 失败 txId=$txId isCreate=$isCreate', e, st);
+          'markImplC failed txId=$txId isCreate=$isCreate', e, st);
     }
   }
 }

@@ -1,52 +1,52 @@
-# BeeCount Local-First（本地优先）工程基准原则
+# BeeCount Local-First Engineering Baseline Principles
 
-BeeCount 的核心前提是**本地优先（Local-First）**：App 始终以本地 SQLite（Drift）与本地持久状态为第一事实源，**UI 读本地、写本地**；远端云端状态的变化通过同步引擎（`SyncEngine` / WebSocket / 后台静默刷新）异步落到本地，再以响应式方式驱动界面更新。
+BeeCount's core premise is **Local-First**: The App always treats local SQLite (Drift) and local persistent state as the primary source of truth, with **UI reading and writing locally**; changes in remote cloud state are asynchronously delivered to the local database via the sync engine (`SyncEngine` / WebSocket / background silent refresh), which then drives interface updates reactively.
 
-任何新增功能、页面改造、云端能力接入与 Code Review 都必须严格遵守以下基准原则。
+Any new feature, page modification, cloud capability integration, and Code Review must strictly adhere to the following baseline principles.
 
 ---
 
-## 1. 数据读取：永远本地优先（Cache-First / Local-First）
+## 1. Data Reading: Always Local-First (Cache-First / Local-First)
 
-- **禁止 Network-First 阻塞首屏**：业务页面（账单、周期记账、分类、账户、预算、标签、日历、统计、汇率、共享账本等）进入时，**禁止**先发起网络请求并用全屏 `CircularProgressIndicator` 阻塞展示。
-- **云端主导资源的降级规范（SWR / Stale-While-Revalidate）**：对于由服务端主导执行的云端对象（例如 BeeCount Cloud 周期规则），必须优先读取本地持久缓存或同步镜像立即渲染，再在后台静默拉取最新快照并无感更新；仅在**从未产生过任何本地缓存的绝对首次**允许轻占位，且一旦有缓存，弱网或离线必须继续呈现本地缓存而非全屏报错。
-- **同步引擎顺手预热缓存**：远端变化由 `SyncEngine` 在同步/实时事件链路中后台落本地（表或持久缓存），确保用户点进功能页之前本地数据就已经是热的。
-- **能力探测本地持久化**：服务端版本与能力位（如 `recurring_rules_v1`、`transaction_move_v1`）统一复用 `/version` 结果并持久化到本地 `SharedPreferences`，禁止在启动页（Splash）、页面路由入口、或 SQLite 事务锁内同步发起阻塞 HTTP 探测。
+- **Prohibit Network-First Blocking the First Screen**: When entering business pages (bills, recurring transactions, categories, accounts, budgets, tags, calendar, statistics, exchange rates, shared ledgers, etc.), it is **strictly prohibited** to initiate network requests first and block display with a full-screen `CircularProgressIndicator`.
+- **Degradation Specification for Server-Dominated Resources (SWR / Stale-While-Revalidate)**: For cloud objects executed primarily by the server (such as BeeCount Cloud recurring rules), local persistent caches or sync mirrors must be read and rendered immediately, followed by a silent background fetch of the latest snapshot with seamless updates; lightweight placeholders are permitted **only on the absolute first time when no local cache has ever been generated**, and once cached, poor network or offline conditions must continue to present the local cache rather than a full-screen error.
+- **Sync Engine Preheats Cache on the Fly**: Remote changes are written to the local database (tables or persistent cache) in the background by `SyncEngine` during sync/real-time event chains, ensuring local data is already warm before users click into feature pages.
+- **Local Persistence of Capability Detection**: Server versions and capability flags (such as `recurring_rules_v1`, `transaction_move_v1`) uniformly reuse `/version` results and persist them to local `SharedPreferences`, prohibiting synchronous blocking HTTP probes during splash screens, page route entries, or within SQLite transaction locks.
 
-## 2. 数据写入：先写本地，异步同步
+## 2. Data Writing: Write Local First, Async Sync
 
-- **写操作本地即时生效**：常规业务写入（记账、编辑、删除、分类/账户/标签/预算/偏好变更）必须先落本地并即时刷新 UI，同步工作通过持久化 outbox（`local_changes`）或非阻塞后台任务（`unawaited`）异步推送，禁止让用户等待远端 HTTP 完成。
-- **禁止在本地写路径中附带网络调用**：如作者标记（`TxAuthorService`）、统计刷新等辅助步骤只能读取本地同步/缓存状态（例如 `currentUserId`），严禁在本地保存链路中触发 token refresh 或静默登录请求。
-- **禁止持 SQLite 写锁做网络 I/O**：`db.transaction(() async { ... })` 内部只允许纯本地数据库操作，任何网络判断或远程调用必须完全移出数据库事务之外。
+- **Write Operations Take Effect Locally Instantly**: Routine business writes (recording, editing, deleting, category/account/tag/budget/preference changes) must be written locally first and refresh the UI instantly; sync work is pushed asynchronously via a persistent outbox (`local_changes`) or non-blocking background tasks (`unawaited`), preventing users from waiting for remote HTTP completion.
+- **Prohibit Network Calls in Local Write Paths**: Auxiliary steps such as author tagging (`TxAuthorService`) and statistics refreshing are restricted to reading local sync/cache state (e.g., `currentUserId`), and triggering token refresh or silent login requests within the local save chain is strictly forbidden.
+- **Prohibit Holding SQLite Write Locks for Network I/O**: Inside `db.transaction(() async { ... })`, only pure local database operations are permitted; any network judgment or remote call must be completely moved outside of database transactions.
 
-## 3. 认证与网络健壮性红线
+## 3. Authentication and Network Robustness Red Lines
 
-- **分离"读本地登录态"与"网络续期"**：
-  - UI 初始化、页面路由、本地写路径一律使用同步本地态（`BeeCountCloudAuthService.cachedCurrentUser` / `currentUserId`），不触发网络请求。
-  - 冷启动 `initialize()` 恢复本地持久化 session 后立即对外发出本地状态，若 token 过期只在后台 `unawaited` 静默刷新。
-- **断网 / 弱网绝不抹除本地登录态**：`refreshSession` 仅在服务端明确返回 `401 / 403` 认证拒绝时清理本地 session；遇到 `SocketException`、`TimeoutException`、`ClientException` 或 `5xx` 临时错误必须完整保留本地 session。
-- **所有 HTTP 请求必须有明确超时**：底层网络客户端禁止无超时挂起（默认统一保护超时上限，且 UI 路径禁止串行等待多源长超时链）。
+- **Separating "Reading Local Login State" and "Network Renewal"**:
+  - UI initialization, page routing, and local write paths must uniformly use synchronous local state (`BeeCountCloudAuthService.cachedCurrentUser` / `currentUserId`) without triggering network requests.
+  - Cold start `initialize()` emits local state immediately after restoring local persistent sessions, and silent token refresh via `unawaited` occurs in the background only if expired.
+- **Disconnection / Poor Network Must Never Erase Local Login State**: `refreshSession` clears local sessions only when the server explicitly returns an authentication rejection (`401 / 403`); encountering temporary errors like `SocketException`, `TimeoutException`, `ClientException`, or `5xx` must fully preserve the local session.
+- **All HTTP Requests Must Have Explicit Timeouts**: Underlying network clients are prohibited from hanging without timeouts (default uniform protection timeout upper limits, and UI paths are prohibited from serially waiting on multi-source long timeout chains).
 
-## 4. Riverpod 与 UI 零闪屏规范
+## 4. Riverpod and UI Zero-Flash Screen Specifications
 
-- **高频本地核心数据禁止滥用 `.autoDispose`，重型交易统计流避免永久挂流**：账本、周期规则、日历、记账分类网格、附件目录等高频核心本地实体 Provider 必须保留内存态（不使用 `.autoDispose` 或显式 `keepAlive`）并绑定对应数据源失效依赖；监听全量 `transactions` 聚合的重型管理页流（如 `categoriesWithCountProvider`）保留 `.autoDispose`，在页面层用按 `repo` 弱引用快照实现二次进入零转圈、退出页面零后台 SQL。
-- **同作用域刷新保留旧数据（`skipLoadingOnReload: true`），跨作用域切换严禁混用**：
-  - 仅在同一数据作用域（同账本、同本位币、同账号）响应刷新 tick（`syncGenerationProvider`、`statsRefreshProvider`、`sharedResourceRefreshProvider`、`budgetRefreshProvider`、`rateRefreshTickProvider` 等）时才启用 `skipLoadingOnReload: true`，禁止把旧本位币汇率或旧账本标签在加载窗口内标成新作用域或允许提交写入。
-  - **高危红线**：表单类页面（尤其是记账/转账/周期规则编辑器）严禁因为后台同步或能力探测刷新而卸载子树导致用户草稿丢失。
-- **禁止在 `build()` 中反复新建 `Future`**：自定义图标路径解析、本地目录获取等一次性结果必须做同步内存缓存；已有内存数据的弹窗/子视图（如已传入 `candidates` 的账本选择器、已传入 `categoriesWithCount` 的子分类弹窗）必须同步渲染，禁止套无意义的 `Future.value` + `FutureBuilder`。
-- **局部辅助网络区不抢占主列表**：账本页远端恢复区、同步状态条等仅在有明确结果或错误时按需渲染，禁止在每次本地写入后弹出大面积转圈导致界面跳动。
+- **Prohibit Abuse of `.autoDispose` on High-Frequency Local Core Data, Avoid Permanent Streams on Heavy Transaction Statistics Streams**: High-frequency core local entity providers (ledgers, recurring rules, calendar, transaction category grid, attachment directory, etc.) must retain memory state (without `.autoDispose` or explicit `keepAlive`) and bind to corresponding data source invalidation dependencies; heavy management page streams listening to full `transactions` aggregation (such as `categoriesWithCountProvider`) retain `.autoDispose`, implementing zero-spinner secondary entry and zero background SQL on exit at the page layer via `repo`-weak-reference snapshots.
+- **Same-Scope Refresh Retains Old Data (`skipLoadingOnReload: true`), Cross-Scope Switching Strictly Prohibits Mixing**:
+  - `skipLoadingOnReload: true` is enabled only when responding to refresh ticks (`syncGenerationProvider`, `statsRefreshProvider`, `sharedResourceRefreshProvider`, `budgetRefreshProvider`, `rateRefreshTickProvider`, etc.) within the same data scope (same ledger, same base currency, same account); mixing old base currency exchange rates or old ledger tags into new scopes or allowing write submissions during the loading window is prohibited.
+  - **High-Risk Red Line**: Form-level pages (especially recording/transfer/recurring rule editors) are strictly prohibited from unmounting subtrees due to background sync or capability detection refreshes, which would cause user drafts to be lost.
+- **Prohibit Repeatedly Creating `Future` inside `build()`**: One-time results such as custom icon path resolution and local directory retrieval must be synchronized with memory caching; popups/sub-views with existing memory data (such as ledger selectors with passed `candidates`, subcategory popups with passed `categoriesWithCount`) must render synchronously, prohibiting meaningless `Future.value` + `FutureBuilder` wrappers.
+- **Local Auxiliary Network Areas Do Not Preempt Main Lists**: Ledger page remote recovery areas, sync status bars, etc., render on demand only when clear results or errors exist, prohibiting large-area spinners that cause UI jumps after every local write.
 
-## 5. SQLite 索引与本地查询红线
+## 5. SQLite Indexing and Local Query Red Lines
 
-- **高频过滤与 JOIN 列必须建立非唯一索引**：新增表或新增高频按外键/条件查询时，同步在 `BeeDatabase._ensureQueryIndexes()` 幂等补齐索引并补充 `EXPLAIN QUERY PLAN` 回归测试（参见 [database-query-indexes.md](database-query-indexes.md)）。
-- **禁止循环 N+1 与全表拉内存聚合**：
-  - 禁止在 `for` 循环中逐条查分类/账户/交易/预算统计；
-  - 计数与汇总优先使用 SQL `COUNT` / `SUM` / `GROUP BY` 或单次查询构建 `Map` 做 O(N) 聚合。
+- **High-Frequency Filtering and JOIN Columns Must Have Non-Unique Indexes Built**: When adding new tables or frequent foreign-key/condition queries, idempotently complete indexes in `BeeDatabase._ensureQueryIndexes()` and add `EXPLAIN QUERY PLAN` regression tests (see [database-query-indexes.md](database-query-indexes.md)).
+- **Prohibit N+1 Loops and Full-Table Memory Aggregation**:
+  - Prohibit querying category/account/transaction/budget statistics one by one inside `for` loops;
+  - Counts and summaries should prioritize SQL `COUNT` / `SUM` / `GROUP BY` or single-query `Map` construction for O(N) aggregation.
 
-## 6. 变更前 / PR 自检清单
+## 6. Pre-Change / PR Self-Inspection Checklist
 
-1. 新页面或修改的页面在**完全飞行模式（断网）**下能否秒开并看到完整本地内容？
-2. 离开页面再重新进入、切换 Tab / 筛选周期时，是否会闪现整页 `CircularProgressIndicator`？
-3. 后台同步推送一条远端变更（`syncGenerationProvider++`）时，当前停留页是否保持稳定、正在编辑的表单草稿是否完好无损？
-4. 所有新增或修改的 HTTP 调用是否配置了超时？断网失败是否会误清本地状态或阻断本地写入？
-5. 所有新增 SQLite 查询是否命中索引、无 N+1 循环查库？
+1. Can new or modified pages open instantly and show complete local content under **complete airplane mode (offline)**?
+2. When leaving and re-entering pages, switching tabs / filtering cycles, does a full-page `CircularProgressIndicator` flash?
+3. When background sync pushes a remote change (`syncGenerationProvider++`), does the currently stayed page remain stable and are editing form drafts intact?
+4. Are all new or modified HTTP calls configured with timeouts? Will offline failures mistakenly clear local states or block local writes?
+5. Do all new SQLite queries hit indexes without N+1 query loops?

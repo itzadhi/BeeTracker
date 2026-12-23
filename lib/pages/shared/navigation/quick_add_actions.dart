@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// 扇形展开的 FAB 菜单项
+/// Fan-out FAB menu item
 class SpeedDialAction {
   final IconData icon;
   final String label;

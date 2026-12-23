@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:ui' show Tristate;
 import 'package:beecount_ui/beecount_ui.dart';
 
 void main() {
@@ -22,7 +22,7 @@ void main() {
     expect(
         tester
             .getSemantics(find.text('全部流水'))
-            .hasFlag(SemanticsFlag.isSelected),
+            .flagsCollection.isSelected == Tristate.isTrue,
         isTrue);
     await tester.tap(find.text('收入与转入'));
     await tester.pumpAndSettle();
@@ -30,7 +30,7 @@ void main() {
     expect(
         tester
             .getSemantics(find.text('收入与转入'))
-            .hasFlag(SemanticsFlag.isSelected),
+            .flagsCollection.isSelected == Tristate.isTrue,
         isTrue);
     await tester.tap(find.text('全部流水'));
     await tester.pumpAndSettle();

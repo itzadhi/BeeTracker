@@ -835,8 +835,8 @@ class Account extends DataClass implements Insertable<Account> {
   final String? note;
   final String? syncId;
 
-  /// 隐藏:true 时该账户不再出现在记账/转账/周期选择器,账户管理页移入「已隐藏」分区。
-  /// 仍计入账户余额、净资产、资产构成、净值趋势(.docs/account-archive/01 §二 D1)。
+  /// When hidden:true, this account no longer appears in the bookkeeping/transfer/recurring selectors, and the account management page moves it to the "Hidden" section.
+  /// Still counted in account balance, net worth, asset composition, and net worth trend (.docs/account-archive/01 §2 D1).
   final bool hidden;
   const Account(
       {required this.id,
@@ -2247,21 +2247,21 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final String? toAccountSyncIdOverride;
   final String? tagSyncIdsOverride;
 
-  /// 不计入收支:true 时从收支统计/图表/月年汇总剔除,但仍计入账户余额、净资产、
-  /// 账单列表(.docs/transaction-flags/01 §二 D1)。
+  /// When excludeFromStats:true, excluded from income/expense statistics/charts/monthly-yearly summaries, but still counted in account balance, net worth,
+  /// bill list (.docs/transaction-flags/01 §2 D1).
   final bool excludeFromStats;
 
-  /// 不计入预算:true 时从预算用量剔除。与 excludeFromStats 完全独立(D2)。
+  /// Whether excludeFromBudget:true, excluded from budget usage. Completely independent of excludeFromStats (D2).
   final bool excludeFromBudget;
 
-  /// v30 交易级多币种(.docs/multi-currency-ledger):交易币种(ISO 大写)。
-  /// 有账户 → 恒等于账户 currency(账户内不混币);无账户 → 用户所选(L12,
-  /// 默认账本本位币)。显式存让交易自包含(同步/统计不必每次 join 账户)。
+  /// v30 transaction-level multi-currency (.docs/multi-currency-ledger): transaction currency (ISO uppercase).
+  /// Has account -> always equals account currency (no mixed currencies within an account); No account -> selected by user (L12,
+  /// default ledger base currency). Explicit storage makes transactions self-contained (sync/stats don't need to join accounts every time).
   final String? currencyCode;
 
-  /// v30:折算到账本本位币的金额快照(按记账时汇率,保存即定,不随汇率重算)。
-  /// 单币种/未折算 == amount(隐含汇率 1.0)。账本维度统计读本列(?? amount),
-  /// 账户维度(余额等)仍读 amount。
+  /// v30: Amount snapshot converted to the ledger's base currency (at transaction-time exchange rate, fixed upon saving, not recalculated with exchange rates).
+  /// Single currency / unconverted == amount (implied exchange rate 1.0). Ledger dimension stats read this column (?? amount),
+  /// account dimension (balances, etc.) still read amount.
   final double? nativeAmount;
   const Transaction(
       {required this.id,
@@ -3342,9 +3342,9 @@ class RecurringTransaction extends DataClass
   final String? note;
   final String? tagSyncIdsJson;
 
-  /// v32 周期账单币种(issue #444):模板币种(ISO 大写)。
-  /// NULL = 账本本位币(存量语义);挂了账户时生成仍以账户币种为准(账户内不混币)。
-  /// 汇率不锁在模板上 —— 每次生成按当日有效汇率折算 nativeAmount。
+  /// v32 recurring bill currency (issue #444): template currency (ISO uppercase).
+  /// NULL = ledger base currency (stock semantics); when an account is attached, generation is still based on the account currency (no mixed currencies within an account).
+  /// Exchange rates are not locked to the template — each generation converts nativeAmount using the valid exchange rate of the day.
   final String? currencyCode;
   final String frequency;
   final int interval;
@@ -7180,35 +7180,35 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
 class Budget extends DataClass implements Insertable<Budget> {
   final int id;
 
-  /// 跨设备同步 syncId(UUID)。v22 新增,migration 给老行补 UUID;之后每次 create
-  /// 都必须填。server 端按此做 entity_sync_id,跨设备 LWW 合并。
+  /// Cross-device sync syncId (UUID). Added in v22, migration supplies UUID for old rows; subsequent creates
+  /// must fill this. Server uses this as entity_sync_id for cross-device LWW merging.
   final String? syncId;
 
-  /// 关联账本ID
+  /// Associated ledger ID
   final int ledgerId;
 
-  /// 预算类型：total-总预算, category-分类预算
+  /// Budget type: total - total budget, category - category budget
   final String type;
 
-  /// 关联分类ID（仅分类预算有值）
+  /// Associated category ID (only category budgets have a value)
   final int? categoryId;
 
-  /// 预算金额
+  /// Budget amount
   final double amount;
 
-  /// 预算周期：monthly-月度, weekly-周度, yearly-年度
+  /// Budget period: monthly - monthly, weekly - weekly, yearly - yearly
   final String period;
 
-  /// 周期起始日（1-31，月度预算；1-7，周度预算）
+  /// Period start day (1-31 for monthly budget; 1-7 for weekly budget)
   final int startDay;
 
-  /// 是否启用
+  /// Whether enabled
   final bool enabled;
 
-  /// 创建时间
+  /// Creation time
   final DateTime createdAt;
 
-  /// 更新时间
+  /// Update time
   final DateTime updatedAt;
   const Budget(
       {required this.id,

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// 更新进度状态
+/// Update progress state
 class UpdateProgress {
   final double progress;
   final String status;
@@ -37,5 +37,5 @@ class UpdateProgress {
   }
 }
 
-/// 更新进度Provider
+/// Update progress Provider
 final updateProgressProvider = StateProvider<UpdateProgress>((ref) => UpdateProgress.idle());

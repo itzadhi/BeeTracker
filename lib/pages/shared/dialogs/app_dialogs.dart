@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// 统一弹窗（基础 UI 组件）
+/// Unified dialog (basic UI component)
 class AppDialog {
   static Future<T?> confirm<T>(
     BuildContext context, {

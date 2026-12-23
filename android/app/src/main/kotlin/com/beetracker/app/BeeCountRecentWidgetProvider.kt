@@ -11,22 +11,22 @@ import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * 最近交易小组件(中/大两档)。
+ * Recent transactions widget (medium/large two tiers).
  *
- * 对应 `lib/widget/widget_spec.dart` 的 `recentMedium/Large`,渲染管线把
- * 图片分别写入 `widget_recent_medium` / `widget_recent_large` 两个 key。
+ * Corresponds to `recentMedium/Large` in `lib/widget/widget_spec.dart`, rendering pipeline writes
+ * images to `widget_recent_medium` / `widget_recent_large` keys respectively.
  *
- * 两档宽度相同(364dp)、高度不同(169dp/382dp),因此只按高度分档,详见
- * [resolveImageKey]。尺寸判定机制同 [BeeCountNetWorthWidgetProvider]:
- * Dart 侧 `matchInstalledAll` 为命中类名渲染该类型全部尺寸的图,任意缩放
- * 档位都有现成图可显。
+ * Both tiers have same width (364dp) and different height (169dp/382dp), so tiering is based on height only, see
+ * [resolveImageKey]. Size determination mechanism same as [BeeCountNetWorthWidgetProvider]:
+ * Dart side `matchInstalledAll` renders all sizes of images for the matched class name, so any zoom
+ * tier has ready-to-display images.
  */
 open class BeeCountRecentWidgetProvider : HomeWidgetProvider() {
     companion object {
         private const val TAG = "BeeCountRecentWidget"
 
-        // 阈值取自 widget_spec.dart 的 logicalSize:medium(364x169) 与
-        // large(364x382) 高度的中点,只是粗略分档,不代表精确换算。
+        // Threshold taken from logicalSize midpoint of medium(364x169) and large(364x382)
+        // heights in widget_spec.dart, just a rough tiering, not exact conversion.
         private const val HEIGHT_BREAKPOINT_MEDIUM_LARGE_DP = 275
     }
 
@@ -46,9 +46,9 @@ open class BeeCountRecentWidgetProvider : HomeWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.recent_widget).apply {
                     setWidgetArtwork(context, widgetData, imageKey)
 
-                    // 整块点击 → 明细页。第一版不分区。
-                    // TODO: 点单笔交易跳转到该笔详情是二期优化,需要按行分区深链
-                    // 并携带交易 id,例如 beetracker://open?page=detail&id=<id>。
+                    // Whole block click -> Details page. Version 1 unpartitioned.
+                    // TODO: Tapping single transaction to jump to its detail is phase 2 optimization, requiring row-based partitioned deep link
+                    // carrying transaction id, e.g. beetracker://open?page=detail&id=<id>.
                     try {
                         val intent = createLaunchIntentWithDeepLink(context, "beetracker://open?page=detail")
                         val pending = PendingIntent.getActivity(
@@ -71,9 +71,8 @@ open class BeeCountRecentWidgetProvider : HomeWidgetProvider() {
     }
 
     /**
-     * 按当前 widget 实际尺寸(`OPTION_APPWIDGET_MIN_HEIGHT`)判定 medium/large
-     * 档位,选择对应的图片 key。拿不到尺寸信息(选项缺失或为 0)时退化为
-     * medium。
+     * Determine medium/large tier based on current widget actual size (`OPTION_APPWIDGET_MIN_HEIGHT`),
+     * and select the corresponding image key. Fall back to medium when size info cannot be obtained (option missing or 0).
      */
     private fun resolveImageKey(appWidgetManager: AppWidgetManager, widgetId: Int): String {
         val options = appWidgetManager.getAppWidgetOptions(widgetId)
@@ -90,7 +89,7 @@ open class BeeCountRecentWidgetProvider : HomeWidgetProvider() {
     }
 
     private fun createLaunchIntentWithDeepLink(context: Context, url: String): Intent {
-        // 使用 launch intent 确保能打开 App，同时携带 deep link 数据
+        // Use launch intent to ensure App can be opened while carrying deep link data
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                 setPackage(context.packageName)

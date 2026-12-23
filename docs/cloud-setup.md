@@ -1,8 +1,8 @@
-# ☁️ 云同步配置指南
+# ☁️ Cloud Sync Configuration Guide
 
 > 🌐 [English](cloud-setup_EN.md)
 
-BeeCount 支持 5 种云同步方案,根据你的使用场景选择最合适的一种。
+BeeCount supports 5 cloud synchronization options. Choose the one that best fits your usage scenario.
 
 ## 方案对比
 

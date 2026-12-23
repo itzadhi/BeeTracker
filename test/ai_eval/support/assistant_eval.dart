@@ -3,7 +3,6 @@ import 'package:beetracker/agent/policy/p0_agent_policy.dart';
 import 'package:beetracker/agent/runtime/agent_execution_settings.dart';
 import 'package:beetracker/services/ai/agent_app_facade.dart';
 import 'package:beetracker/l10n/app_localizations_en.dart';
-import 'package:beetracker/l10n/app_localizations_en.dart';
 
 import 'ledger_fixture.dart';
 import 'answer_bindings.dart';

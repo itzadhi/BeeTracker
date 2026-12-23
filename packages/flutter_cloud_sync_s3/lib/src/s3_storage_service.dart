@@ -12,7 +12,6 @@ class S3StorageService implements CloudStorageService {
 
   S3StorageService(this.client, this.bucket);
 
-  @override
   Future<void> uploadFile(String localPath, String remotePath) async {
     try {
       final file = File(localPath);
@@ -36,7 +35,6 @@ class S3StorageService implements CloudStorageService {
     }
   }
 
-  @override
   Future<void> downloadFile(String remotePath, String localPath) async {
     try {
       // 从 S3 下载
@@ -58,7 +56,6 @@ class S3StorageService implements CloudStorageService {
     }
   }
 
-  @override
   Future<void> deleteFile(String remotePath) async {
     try {
       await client.deleteObject(
@@ -72,7 +69,6 @@ class S3StorageService implements CloudStorageService {
     }
   }
 
-  @override
   Future<bool> fileExists(String remotePath) async {
     try {
       return await client.headObject(
@@ -87,7 +83,6 @@ class S3StorageService implements CloudStorageService {
     }
   }
 
-  @override
   Future<List<String>> listFiles(String remotePath) async {
     try {
       final prefix = _normalizePath(remotePath);
@@ -102,14 +97,12 @@ class S3StorageService implements CloudStorageService {
     }
   }
 
-  @override
   Future<int> getFileSize(String remotePath) async {
     // S3 HeadObject 可以返回 Content-Length
     // 但当前 S3Client 实现中未解析，暂时不支持
     throw UnimplementedError('getFileSize not implemented for S3');
   }
 
-  @override
   Future<DateTime?> getLastModified(String remotePath) async {
     // S3 HeadObject 可以返回 Last-Modified
     // 但当前 S3Client 实现中未解析，暂时不支持

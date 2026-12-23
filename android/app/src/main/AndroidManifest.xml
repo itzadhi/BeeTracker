@@ -62,7 +62,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- 接收图片分享 -->
+            <!-- Receive image sharing -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -99,7 +99,7 @@
             android:name="flutterEmbedding"
             android:value="2" />
         
-        <!-- 后台通知接收器 -->
+        <!-- Background notification receiver -->
         <receiver android:name=".NotificationReceiver"
             android:enabled="true"
             android:exported="false">
@@ -114,7 +114,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- 通知点击接收器 -->
+        <!-- Notification click receiver -->
         <receiver android:name=".NotificationClickReceiver"
             android:enabled="true"
             android:exported="false">
@@ -123,7 +123,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- 桌面小组件 -->
+        <!-- Desktop widget -->
         <receiver android:name=".WidgetLocaleReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
@@ -141,8 +141,8 @@
                 android:resource="@xml/beecount_widget_info" />
         </receiver>
 
-        <!-- 桌面小组件:收支速览·小号(补全:老 provider 只有中号且不可改动,
-             小号独立成类,见 BeeCountGlanceSmallWidgetProvider 注释) -->
+        <!-- Desktop widget: Income & Expense Glance Small (completion: old provider has only medium and cannot be modified,
+             small is an independent class, see BeeCountGlanceSmallWidgetProvider comments) -->
         <receiver android:name=".BeeCountGlanceSmallWidgetProvider"
             android:label="@string/widget_glance_small_name"
             android:exported="true">
@@ -154,7 +154,7 @@
                 android:resource="@xml/glance_small_widget_info" />
         </receiver>
 
-        <!-- 桌面小组件:净资产 -->
+        <!-- Desktop widget: Net worth -->
         <receiver android:name=".BeeCountNetWorthWidgetProvider"
             android:label="@string/widget_networth_name"
             android:exported="true">
@@ -166,7 +166,7 @@
                 android:resource="@xml/net_worth_widget_info" />
         </receiver>
 
-        <!-- 桌面小组件:快速记账 -->
+        <!-- Desktop widget: Quick add -->
         <receiver android:name=".BeeCountQuickAddWidgetProvider"
             android:label="@string/widget_quickadd_name"
             android:exported="true">
@@ -178,7 +178,7 @@
                 android:resource="@xml/quick_add_widget_info" />
         </receiver>
 
-        <!-- 桌面小组件:预算进度 -->
+        <!-- Desktop widget: Budget progress -->
         <receiver android:name=".BeeCountBudgetWidgetProvider"
             android:label="@string/widget_budget_name"
             android:exported="true">
@@ -190,7 +190,7 @@
                 android:resource="@xml/budget_widget_info" />
         </receiver>
 
-        <!-- 桌面小组件:最近交易 -->
+        <!-- Desktop widget: Recent transactions -->
         <receiver android:name=".BeeCountRecentWidgetProvider"
             android:label="@string/widget_recent_name"
             android:exported="true">
@@ -202,9 +202,9 @@
                 android:resource="@xml/recent_widget_info" />
         </receiver>
 
-        <!-- 桌面小组件:按尺寸拆分的入口(空子类复用父类逻辑,见
-             BeeCountSizedWidgetProviders.kt 注释——Android 选择器不按尺寸
-             分档,不拆 provider 中/大档位对用户形同不存在) -->
+        <!-- Desktop widget: Size-split entry points (empty subclasses reuse parent logic, see
+             BeeCountSizedWidgetProviders.kt comments -- Android selector does not tier by size,
+             not splitting medium/large provider tiers is effectively non-existent to users) -->
         <receiver android:name=".BeeCountNetWorthMediumWidgetProvider"
             android:label="@string/widget_networth_medium_name"
             android:exported="true">
@@ -256,7 +256,7 @@
                 android:resource="@xml/recent_large_widget_info" />
         </receiver>
 
-        <!-- 桌面小组件:综合仪表盘 -->
+        <!-- Desktop widget: Comprehensive dashboard -->
         <receiver android:name=".BeeCountDashboardWidgetProvider"
             android:label="@string/widget_dashboard_name"
             android:exported="true">
@@ -300,7 +300,7 @@
             <data android:scheme="http" />
         </intent>
         <!-- Required for opening mailto: links (Android 11+ package visibility).
-             少了这条,canLaunchUrl(mailto:) 强制返 false,「申请内测」按钮静默无反应。 -->
+             Without this, canLaunchUrl(mailto:) returns false, and the "Apply for Beta" button is silently unresponsive. -->
         <intent>
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="mailto" />

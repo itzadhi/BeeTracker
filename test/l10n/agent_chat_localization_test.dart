@@ -1,5 +1,4 @@
 import 'package:beetracker/l10n/app_localizations_en.dart';
-import 'package:beetracker/l10n/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -18,7 +18,7 @@ import '../../services/export/share_poster_types.dart';
 import '../../services/export/share_poster_service.dart';
 import '../shared/widgets/community_honor_widgets.dart';
 
-/// 年度账单数据
+/// Annual report data
 class AnnualReportData {
   final int year;
   final String currencyCode;
@@ -57,21 +57,21 @@ class AnnualReportData {
   });
 }
 
-/// 年度账单数据 Provider
+/// Annual report data Provider
 final annualReportDataProvider =
     FutureProvider.family<AnnualReportData?, int>((ref, year) async {
   final ledgerId = ref.watch(currentLedgerIdProvider);
   final repo = ref.watch(repositoryProvider);
 
-  // 获取年度收支总额
+  // Get total yearly income and expense
   final (income, expense) =
       await repo.yearlyTotals(ledgerId: ledgerId, year: year);
 
   if (income == 0 && expense == 0) {
-    return null; // 无数据
+    return null; // No data
   }
 
-  // 获取年度交易记录(年 = 12 个自定义周期,design D4;[start, end) 半开)
+  // Get annual transactions (year = 12 custom periods, design D4; [start, end) half-open)
   final ledger = await repo.getLedgerById(ledgerId);
   final sd = (ledger?.monthStartDay ?? 1).clamp(1, 28);
   final yr = yearRangeFor(year, sd);
@@ -83,14 +83,14 @@ final annualReportDataProvider =
     end: endDate,
   );
 
-  // 计算记账天数
+  // Calculate days of bookkeeping
   final uniqueDays = <String>{};
   for (final tx in transactions) {
     uniqueDays.add(DateFormat('yyyy-MM-dd').format(tx.happenedAt));
   }
   final totalDays = uniqueDays.length;
 
-  // 获取分类统计
+  // Get category statistics
   final categoryTotals = await repo.totalsByTopCategory(
     ledgerId: ledgerId,
     type: 'expense',
@@ -98,11 +98,11 @@ final annualReportDataProvider =
     end: endDate,
   );
 
-  // 计算总支出用于百分比
+  // Calculate total expense for percentage
   final totalExpenseForPercent =
       categoryTotals.fold<double>(0, (sum, c) => sum + c.total);
 
-  // 转换为 CategoryTotal 列表
+  // Convert to CategoryTotal list
   final topCategories = categoryTotals.take(5).map((c) {
     return CategoryTotal(
       id: c.id,
@@ -114,7 +114,7 @@ final annualReportDataProvider =
     );
   }).toList();
 
-  // 获取月度数据
+  // Get monthly data
   final monthlyData = <({int month, double income, double expense})>[];
   for (int m = 1; m <= 12; m++) {
     final (monthIncome, monthExpense) = await repo.monthlyTotals(
@@ -124,13 +124,14 @@ final annualReportDataProvider =
     monthlyData.add((month: m, income: monthIncome, expense: monthExpense));
   }
 
-  // 找出最大支出、最大收入、首笔记录
+  // Find largest expense, largest income, first record
   Transaction? largestExpense;
   Transaction? largestIncome;
   Transaction? firstRecord;
 
-  // 「最大单笔」按折算值(nativeAmount)比较,否则多币种下 5000 JPY(≈250 CNY)
-  // 会因原币数字大被误判为比 300 CNY 更大的支出。展示仍是各笔原币金额。
+  // "Largest single" is compared by converted value (nativeAmount), otherwise under multi-currency
+  // 5000 JPY (~250 CNY) might be misjudged as larger than a 300 CNY expense due to the large raw currency number.
+  // Display remains the original currency amount for each.
   double conv(Transaction t) => t.nativeAmount ?? t.amount;
   for (final tx in transactions) {
     if (tx.type == 'expense') {
@@ -147,7 +148,7 @@ final annualReportDataProvider =
     }
   }
 
-  // 获取分类信息
+  // Get category info
   Category? largestExpenseCategory;
   Category? largestIncomeCategory;
   Category? firstRecordCategory;
@@ -164,7 +165,7 @@ final annualReportDataProvider =
     firstRecordCategory = await repo.getCategoryById(firstRecord!.categoryId!);
   }
 
-  // 计算最长连续记账天数
+  // Calculate longest consecutive bookkeeping days
   final sortedDays = uniqueDays.toList()..sort();
   int maxConsecutive = 0;
   int currentConsecutive = 1;
@@ -203,7 +204,7 @@ final annualReportDataProvider =
   );
 });
 
-/// 年度账单页面。数据与原生导出保留 App 绑定。
+/// Annual report page. Data and native export retain App binding.
 class AnnualReportPage extends ConsumerStatefulWidget {
   final int? initialYear;
   const AnnualReportPage({super.key, this.initialYear});
@@ -524,7 +525,7 @@ class _AnnualReportPageState extends ConsumerState<AnnualReportPage> {
   }
 }
 
-/// 年度账单海报预览对话框
+/// Annual report poster preview dialog
 class _AnnualReportPosterPreview extends StatefulWidget {
   final Uint8List initialImageBytes;
   final AnnualReportData data;
@@ -567,7 +568,7 @@ class _AnnualReportPosterPreviewState
     });
 
     try {
-      // 重新生成海报
+      // Regenerate poster
       final posterKey = GlobalKey();
       final poster = RepaintBoundary(
         key: posterKey,

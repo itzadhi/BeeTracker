@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:agentcore/agentcore.dart' as core;
 import 'package:beetracker/agent/permission/shared_preferences_agent_tool_permission_store.dart';
 import 'package:beetracker/l10n/app_localizations_en.dart';
-import 'package:beetracker/l10n/app_localizations_en.dart';
 import 'package:beetracker/models/assistant_prompt_suggestions.dart';
 import 'package:beetracker/services/ai/agent_app_facade.dart';
 import 'package:beetracker/services/ai/ai_chat_service.dart';

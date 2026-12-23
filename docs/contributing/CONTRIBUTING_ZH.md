@@ -1,284 +1,284 @@
-# 贡献指南
+# Contribution Guide
 
-感谢你考虑为蜜蜂记账做出贡献！🎉
+Thank you for considering contributing to BeeCount! 🎉
 
-这份指南将帮助你了解如何参与项目开发、报告问题、提交代码等。我们欢迎所有形式的贡献，无论是代码、文档、翻译还是建议。
+This guide will help you understand how to participate in project development, report issues, submit code, and more. We welcome all forms of contributions, whether it's code, documentation, translations, or suggestions.
 
-## 📋 目录
+## 📋 Table of Contents
 
-- [行为准则](#行为准则)
-- [我能做什么贡献？](#我能做什么贡献)
-- [报告 Bug](#报告-bug)
-- [提出新功能建议](#提出新功能建议)
-- [代码贡献流程](#代码贡献流程)
-- [开发环境设置](#开发环境设置)
-- [代码规范](#代码规范)
-- [提交信息规范](#提交信息规范)
-- [Pull Request 流程](#pull-request-流程)
-- [翻译贡献](#翻译贡献)
-- [文档贡献](#文档贡献)
-- [问题和讨论](#问题和讨论)
+- [Code of Conduct](#code-of-conduct)
+- [How Can I Contribute?](#how-can-i-contribute)
+- [Reporting Bugs](#reporting-bugs)
+- [Proposing New Features](#proposing-new-features)
+- [Code Contribution Workflow](#code-contribution-workflow)
+- [Development Environment Setup](#development-environment-setup)
+- [Code Standards](#code-standards)
+- [Commit Message Standards](#commit-message-standards)
+- [Pull Request Workflow](#pull-request-workflow)
+- [Translation Contributions](#translation-contributions)
+- [Documentation Contributions](#documentation-contributions)
+- [Questions and Discussions](#questions-and-discussions)
 
-## 行为准则
+## Code of Conduct
 
-### 我们的承诺
+### Our Pledge
 
-为了营造一个开放、友好的环境，我们作为贡献者和维护者承诺：让参与项目和社区的每个人都享有无骚扰的体验，无论其年龄、体型、残疾、种族、性别认同和表达、经验水平、国籍、个人形象、种族、宗教或性取向如何。
+In the interest of fostering an open and welcoming environment, we as contributors and maintainers pledge to make participation in our project and our community a harassment-free experience for everyone, regardless of age, body size, disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual orientation and identity.
 
-### 我们的标准
+### Our Standards
 
-有助于创造积极环境的行为包括：
+Examples of behavior that contributes to creating a positive environment include:
 
-- 使用友好和包容的语言
-- 尊重不同的观点和经验
-- 优雅地接受建设性批评
-- 关注对社区最有利的事情
-- 对其他社区成员表示同理心
+- Using welcoming and inclusive language
+- Respecting differing viewpoints and experiences
+- Gracefully accepting constructive criticism
+- Focusing on what is best for the community
+- Showing empathy towards other community members
 
-### 执行
+### Enforcement
 
-不可接受的行为可以通过联系项目团队 sunxiaoyes@outlook.com 来报告。所有投诉都将被审查和调查，并将做出必要且适当的回应。
+Instances of unacceptable behavior may be reported by contacting the project team at sunxiaoyes@outlook.com. All complaints will be reviewed and investigated and will result in a response that is deemed necessary and appropriate.
 
-## 我能做什么贡献？
+## How Can I Contribute?
 
-### 🐛 报告 Bug
+### 🐛 Reporting Bugs
 
-发现了问题？请通过 [GitHub Issues](https://github.com/TNT-Likely/BeeCount/issues) 告诉我们。
+Found an issue? Please let us know via [GitHub Issues](https://github.com/TNT-Likely/BeeCount/issues).
 
-### 💡 提出新功能
+### 💡 Proposing New Features
 
-有好的想法？我们很乐意听到！请先查看 [Issues](https://github.com/TNT-Likely/BeeCount/issues) 和 [Discussions](https://github.com/TNT-Likely/BeeCount/discussions) 看看是否已经有人提出。
+Have a great idea? We'd love to hear it! Please first check [Issues](https://github.com/TNT-Likely/BeeCount/issues) and [Discussions](https://github.com/TNT-Likely/BeeCount/discussions) to see if someone else has already proposed it.
 
-### 💻 贡献代码
+### 💻 Contributing Code
 
-- 修复 Bug
-- 实现新功能
-- 优化性能
-- 重构代码
+- Fixing bugs
+- Implementing new features
+- Optimizing performance
+- Refactoring code
 
-### 📝 完善文档
+### 📝 Improving Documentation
 
-- 改进 README
-- 补充使用教程
-- 添加代码注释
-- 编写 Wiki 页面
+- Improving the README
+- Adding usage tutorials
+- Adding code comments
+- Writing Wiki pages
 
-### 🌍 贡献翻译
+### 🌍 Contributing Translations
 
-帮助我们将应用翻译成更多语言，让更多人能够使用。
+Help us translate the application into more languages so that more people can use it.
 
-### 🎨 设计贡献
+### 🎨 Design Contributions
 
-- UI/UX 改进建议
-- 图标设计
-- 截图和宣传素材
+- UI/UX improvement suggestions
+- Icon design
+- Screenshots and promotional materials
 
-#### 🐝 Logo 社区共创
+#### 🐝 Logo Community Co-Creation
 
-BeeCount 4.0 正式上线，我们正在邀请社区一起重新设计产品 Logo。
+BeeCount 4.0 is officially live, and we are inviting the community to help re-design the product logo together.
 
-- [查看 Logo 设计需求、交付规范与授权说明](https://github.com/TNT-Likely/BeeCount/blob/main/docs/branding/LOGO_DESIGN_CHALLENGE.md)
-- [前往 Logo 共创活动投稿 / 讨论](https://github.com/TNT-Likely/BeeCount/issues/608)
-- [查看 Figma 设计源文件](https://www.figma.com/design/s7bi4zexefEZkHf6TlHiWX/BeeCount)
-- [浏览 BeeCount-Design 设计资源仓库](https://github.com/TNT-Likely/BeeCount-Design)
+- [View Logo Design Requirements, Delivery Specifications, and Licensing Instructions](https://github.com/TNT-Likely/BeeCount/blob/main/docs/branding/LOGO_DESIGN_CHALLENGE.md)
+- [Go to Logo Co-Creation Activity Submission / Discussion](https://github.com/TNT-Likely/BeeCount/issues/608)
+- [View Figma Design Source File](https://www.figma.com/design/s7bi4zexefEZkHf6TlHiWX/BeeCount)
+- [Browse BeeCount-Design Resource Repository](https://github.com/TNT-Likely/BeeCount-Design)
 
-投稿者保留作品版权；入选作品正式用于产品前，会与设计者另行书面确认授权和署名方式。
+Contributors retain copyright to their work; before selected works are officially used in the product, licensing and attribution methods will be confirmed in writing with the designer.
 
-## 报告 Bug
+## Reporting Bugs
 
-### 提交前检查
+### Pre-submission Checklist
 
-在提交 Bug 报告前，请先：
+Before submitting a bug report, please:
 
-1. 检查 [FAQ](https://github.com/TNT-Likely/BeeCount/wiki/常见问题-FAQ) 看看问题是否已有解决方案
-2. 搜索 [现有 Issues](https://github.com/TNT-Likely/BeeCount/issues) 确认问题未被报告
-3. 确保你使用的是最新版本
+1. Check the [FAQ](https://github.com/TNT-Likely/BeeCount/wiki/常见问题-FAQ) to see if the issue already has a solution
+2. Search [Existing Issues](https://github.com/TNT-Likely/BeeCount/issues) to confirm the issue hasn't been reported
+3. Ensure you are using the latest version
 
-### 如何报告
+### How to Report
 
-创建 Issue 时请包含以下信息：
+Please include the following information when creating an issue:
 
-**Bug 描述**
-- 简短清晰地描述 Bug
-- 预期行为是什么
-- 实际发生了什么
+**Bug Description**
+- Describe the bug concisely and clearly
+- What was the expected behavior
+- What actually happened
 
-**复现步骤**
-1. 打开应用
-2. 点击 '...'
-3. 输入 '...'
-4. 看到错误
+**Steps to Reproduce**
+1. Open the app
+2. Tap '...'
+3. Enter '...'
+4. See error
 
-**环境信息**
-- 操作系统：[如 Android 13, iOS 16.5]
-- 设备型号：[如 Pixel 7, iPhone 14]
-- 应用版本：[如 v0.1.5]
-- 云服务配置：[Supabase / WebDAV / 本地模式]
+**Environment Information**
+- Operating System: [e.g., Android 13, iOS 16.5]
+- Device Model: [e.g., Pixel 7, iPhone 14]
+- App Version: [e.g., v0.1.5]
+- Cloud Service Configuration: [Supabase / WebDAV / Local Mode]
 
-**截图或日志**
-如果可以，请提供截图或错误日志。
+**Screenshots or Logs**
+If possible, please provide screenshots or error logs.
 
-**示例 Issue**
-
-```markdown
-**Bug 描述**
-在添加交易时，如果金额超过 6 位数，保存按钮无响应。
-
-**复现步骤**
-1. 打开应用，点击 "+" 添加交易
-2. 选择任意分类
-3. 输入金额 1000000
-4. 点击保存按钮
-5. 没有任何反应，交易未保存
-
-**预期行为**
-应该能够保存大额交易，或者显示金额限制提示。
-
-**环境信息**
-- 操作系统：Android 13
-- 设备：小米 13
-- 应用版本：v0.1.5
-- 云服务：本地模式
-
-**截图**
-[附上截图]
-```
-
-## 提出新功能建议
-
-我们欢迎新功能建议！在提交前：
-
-1. 检查 [Discussions](https://github.com/TNT-Likely/BeeCount/discussions) 中的"Ideas"分类
-2. 确认功能符合项目定位（隐私优先、开源、自托管）
-3. 考虑功能的实用性和普遍性
-
-### 功能建议模板
+**Example Issue**
 
 ```markdown
-**功能描述**
-简短描述你希望添加的功能。
+**Bug Description**
+When adding a transaction, if the amount exceeds 6 digits, the save button is unresponsive.
 
-**使用场景**
-描述这个功能解决什么问题，在什么情况下使用。
+**Steps to Reproduce**
+1. Open the app, tap "+" to add a transaction
+2. Select any category
+3. Enter amount 1000000
+4. Tap the save button
+5. No reaction, transaction not saved
 
-**建议的实现方式**（可选）
-如果你有技术建议，请详细说明。
+**Expected Behavior**
+Should be able to save large transactions, or show an amount limit prompt.
 
-**替代方案**（可选）
-是否考虑过其他解决方案？
+**Environment Information**
+- Operating System: Android 13
+- Device: Xiaomi 13
+- App Version: v0.1.5
+- Cloud Service: Local mode
 
-**附加信息**
-其他相关信息、参考链接或截图。
+**Screenshots**
+[Attach screenshot]
 ```
 
-## 代码贡献流程
+## Proposing New Features
 
-### 1. Fork 仓库
+We welcome new feature suggestions! Before submitting:
 
-点击 GitHub 页面右上角的 "Fork" 按钮，将仓库 fork 到你的账号下。
+1. Check the "Ideas" category in [Discussions](https://github.com/TNT-Likely/BeeCount/discussions)
+2. Confirm the feature aligns with project goals (privacy-first, open-source, self-hosted)
+3. Consider the practicality and universality of the feature
 
-### 2. Clone 到本地
+### Feature Suggestion Template
+
+```markdown
+**Feature Description**
+Briefly describe the feature you would like to add.
+
+**Use Case**
+Describe what problem this feature solves and under what circumstances it is used.
+
+**Suggested Implementation** (Optional)
+If you have technical suggestions, please explain in detail.
+
+**Alternatives** (Optional)
+Have you considered other solutions?
+
+**Additional Information**
+Other relevant information, reference links, or screenshots.
+```
+
+## Code Contribution Workflow
+
+### 1. Fork the Repository
+
+Click the "Fork" button in the upper right corner of the GitHub page to fork the repository to your account.
+
+### 2. Clone Locally
 
 ```bash
-git clone https://github.com/你的用户名/BeeCount.git
+git clone https://github.com/YourUsername/BeeCount.git
 cd BeeCount
 ```
 
-### 3. 添加上游仓库
+### 3. Add Upstream Repository
 
 ```bash
 git remote add upstream https://github.com/TNT-Likely/BeeCount.git
 ```
 
-### 4. 创建功能分支
+### 4. Create Feature Branch
 
 ```bash
 git checkout -b feature/your-feature-name
-# 或
+# Or
 git checkout -b fix/your-bug-fix
 ```
 
-分支命名规范：
-- `feature/功能名` - 新功能
-- `fix/问题描述` - Bug 修复
-- `refactor/模块名` - 重构
-- `docs/文档名` - 文档更新
+Branch naming conventions:
+- `feature/feature-name` - New feature
+- `fix/issue-description` - Bug fix
+- `refactor/module-name` - Refactoring
+- `docs/doc-name` - Documentation update
 
-### 5. 开发和测试
+### 5. Develop and Test
 
-- 遵循[代码规范](#代码规范)
-- 编写必要的注释
-- 测试你的更改
+- Follow [Code Standards](#code-standards)
+- Write necessary comments
+- Test your changes
 
-### 6. 提交更改
+### 6. Commit Changes
 
 ```bash
 git add .
-git commit -m "feat: 添加某个功能"
+git commit -m "feat: add a feature"
 ```
 
-遵循[提交信息规范](#提交信息规范)。
+Follow [Commit Message Standards](#commit-message-standards).
 
-### 7. 同步上游更改
+### 7. Sync Upstream Changes
 
 ```bash
 git fetch upstream
 git rebase upstream/main
 ```
 
-### 8. 推送到你的 Fork
+### 8. Push to Your Fork
 
 ```bash
 git push origin feature/your-feature-name
 ```
 
-### 9. 创建 Pull Request
+### 9. Create Pull Request
 
-1. 访问你的 Fork 仓库页面
-2. 点击 "Compare & pull request"
-3. 填写 PR 描述（见[下文](#pull-request-流程)）
-4. 提交 PR
+1. Visit your Fork repository page
+2. Click "Compare & pull request"
+3. Fill out the PR description (see [below](#pull-request-workflow))
+4. Submit the PR
 
-## 开发环境设置
+## Development Environment Setup
 
-### 系统要求
+### System Requirements
 
-- **Flutter SDK**: 3.27.0 或更高版本
-- **Dart SDK**: 3.6.0 或更高版本
-- **IDE**: VS Code 或 Android Studio（推荐安装 Flutter 插件）
-- **操作系统**: macOS, Linux, 或 Windows
+- **Flutter SDK**: 3.27.0 or higher
+- **Dart SDK**: 3.6.0 or higher
+- **IDE**: VS Code or Android Studio (Flutter extension recommended)
+- **Operating System**: macOS, Linux, or Windows
 
-### 安装步骤
+### Installation Steps
 
-1. **安装 Flutter**
+1. **Install Flutter**
 
-访问 [Flutter 官网](https://flutter.dev/docs/get-started/install) 按照指引安装。
+Visit the [Flutter Website](https://flutter.dev/docs/get-started/install) and follow the instructions to install.
 
-验证安装：
+Verify installation:
 ```bash
 flutter doctor
 ```
 
-2. **Clone 项目**
+2. **Clone Project**
 
 ```bash
 git clone https://github.com/TNT-Likely/BeeCount.git
 cd BeeCount
 ```
 
-3. **安装依赖**
+3. **Install Dependencies**
 
 ```bash
 flutter pub get
 ```
 
-4. **运行代码生成**
+4. **Run Code Generation**
 
 ```bash
 dart run build_runner build --delete-conflicting-outputs
 ```
 
-5. **运行应用**
+5. **Run Application**
 
 ```bash
 # Android
@@ -288,113 +288,113 @@ flutter run --flavor dev -d android
 flutter run -d ios
 ```
 
-**注意**: 云服务配置通过应用内 UI 完成（个人中心 → 云服务），无需配置文件。
+**Note**: Cloud service configuration is completed via in-app UI (Profile → Cloud Services), no configuration files needed.
 
-### 项目结构
+### Project Structure
 
 ```
 lib/
-├── data/              # 数据层
-│   ├── db.dart       # 数据库定义
-│   ├── models/       # 数据模型
-│   └── repository.dart # 数据仓库
-├── pages/            # UI 页面
-│   ├── home/         # 首页
-│   ├── charts/       # 图表页
-│   ├── ledgers/      # 账本页
-│   └── mine/         # 个人中心
-├── widgets/          # 通用组件
-│   ├── ui/           # UI 基础组件
-│   └── biz/          # 业务组件
-├── cloud/            # 云服务
+├── data/              # Data layer
+│   ├── db.dart       # Database definition
+│   ├── models/       # Data models
+│   └── repository.dart # Data repository
+├── pages/            # UI pages
+│   ├── home/         # Home page
+│   ├── charts/       # Charts page
+│   ├── ledgers/      # Ledgers page
+│   └── mine/         # Profile
+├── widgets/          # Common components
+│   ├── ui/           # UI base components
+│   └── biz/          # Business components
+├── cloud/            # Cloud services
 │   ├── supabase_auth.dart
 │   └── supabase_sync.dart
-├── l10n/             # 国际化资源
-├── providers.dart    # Riverpod 状态管理
-├── styles/           # 主题样式
-└── utils/            # 工具函数
+├── l10n/             # Internationalization resources
+├── providers.dart    # Riverpod state management
+├── styles/           # Theme styles
+└── utils/            # Utility functions
 ```
 
-### 常用命令
+### Common Commands
 
 ```bash
-# 运行测试
+# Run tests
 flutter test
 
-# 代码格式化
+# Code formatting
 dart format .
 
-# 静态分析
+# Static analysis
 flutter analyze
 
-# 构建 APK
+# Build APK
 flutter build apk --flavor prod --release
 
-# 重新生成代码
+# Regenerate code
 dart run build_runner build --delete-conflicting-outputs
 
-# 监听文件变化自动生成
+# Watch for file changes and auto-generate
 dart run build_runner watch
 ```
 
-## 代码规范
+## Code Standards
 
-### 桌面小组件
+### Desktop Widgets
 
-新增或修改 iOS/Android 桌面小组件前，请遵循[桌面小组件开发规范](HOME_WIDGETS_ZH.md)。其中包含离屏渲染约束、双端预览资源、自动化测试和模拟器验收清单。
+Before adding or modifying iOS/Android desktop widgets, please follow the [Desktop Widget Development Guide](HOME_WIDGETS_ZH.md). This includes off-screen rendering constraints, dual-platform preview resources, automated tests, and simulator acceptance checklists.
 
-### Dart 代码风格
+### Dart Code Style
 
-遵循 [Effective Dart](https://dart.dev/guides/language/effective-dart) 规范：
+Follow the [Effective Dart](https://dart.dev/guides/language/effective-dart) guidelines:
 
-1. **命名规范**
-   - 类名：`PascalCase`
-   - 函数/变量：`camelCase`
-   - 常量：`lowerCamelCase`（Dart 惯例）
-   - 私有成员：以 `_` 开头
+1. **Naming Conventions**
+   - Class names: `PascalCase`
+   - Functions/variables: `camelCase`
+   - Constants: `lowerCamelCase` (Dart convention)
+   - Private members: Start with `_`
 
-2. **格式化**
-   - 使用 `dart format` 自动格式化
-   - 行宽限制 80 字符
-   - 使用 2 空格缩进
+2. **Formatting**
+   - Use `dart format` for automatic formatting
+   - Line length limit 80 characters
+   - Use 2-space indentation
 
-3. **注释**
-   - 公共 API 使用 `///` 文档注释
-   - 复杂逻辑添加行内注释
-   - 避免无意义的注释
+3. **Comments**
+   - Public APIs use `///` documentation comments
+   - Inline comments for complex logic
+   - Avoid meaningless comments
 
 ```dart
-/// 计算指定月份的收支总额
+/// Calculates total income and expenses for the specified month
 ///
-/// [ledgerId] 账本ID
-/// [year] 年份
-/// [month] 月份（1-12）
-/// 返回包含收入和支出的Map
+/// [ledgerId] Ledger ID
+/// [year] Year
+/// [month] Month (1-12)
+/// Returns a Map containing income and expenses
 Future<Map<String, double>> calculateMonthlyTotal(
   int ledgerId,
   int year,
   int month,
 ) async {
-  // 实现...
+  // Implementation...
 }
 ```
 
-4. **空安全**
-   - 充分利用 Dart 的空安全特性
-   - 避免使用 `!` 强制解包，使用 `?.` 和 `??`
-   - 函数参数使用 `required` 或提供默认值
+4. **Null Safety**
+   - Fully utilize Dart's null safety features
+   - Avoid using `!` forced unwrapping; use `?.` and `??`
+   - Function parameters use `required` or provide default values
 
-### Flutter 组件规范
+### Flutter Component Standards
 
-1. **Widget 结构**
-   - 优先使用 `const` 构造函数
-   - 将大型 Widget 拆分为小组件
-   - 使用 `build` 方法返回单一 Widget
+1. **Widget Structure**
+   - Prefer `const` constructors
+   - Break large widgets into smaller components
+   - Use `build` method to return a single widget
 
-2. **状态管理**
-   - 使用 Riverpod 管理状态
-   - Provider 命名以 `Provider` 结尾
-   - 避免在 Widget 中直接操作数据库
+2. **State Management**
+   - Use Riverpod for state management
+   - Provider names end with `Provider`
+   - Avoid directly operating on the database inside widgets
 
 ```dart
 final ledgersProvider = FutureProvider<List<Ledger>>((ref) async {
@@ -403,17 +403,17 @@ final ledgersProvider = FutureProvider<List<Ledger>>((ref) async {
 });
 ```
 
-3. **性能优化**
-   - 使用 `const` Widget
-   - 避免在 `build` 方法中创建新对象
-   - 合理使用 `ListView.builder`
+3. **Performance Optimization**
+   - Use `const` widgets
+   - Avoid creating new objects inside the `build` method
+   - Use `ListView.builder` appropriately
 
-### 数据库规范
+### Database Standards
 
-1. **Drift 表定义**
-   - 表名使用复数（`Transactions`, `Categories`）
-   - 字段名使用 camelCase
-   - 添加必要的索引
+1. **Drift Table Definition**
+   - Table names use plural forms (`Transactions`, `Categories`)
+   - Field names use camelCase
+   - Add necessary indexes
 
 ```dart
 class Transactions extends Table {
@@ -429,182 +429,181 @@ class Transactions extends Table {
 }
 ```
 
-2. **查询优化**
-   - 使用索引加速查询
-   - 避免 N+1 查询
-   - 使用流式查询响应数据变化
+2. **Query Optimization**
+   - Use indexes to accelerate queries
+   - Avoid N+1 queries
+   - Use stream queries to respond to data changes
 
-## 提交信息规范
+## Commit Message Standards
 
-我们使用与 [commitlint](https://commitlint.js.org/) 兼容的 [约定式提交](https://www.conventionalcommits.org/zh-hans/) 规范，**提交信息与 PR 标题均须使用中文**。
+We use [Conventional Commits](https://www.conventionalcommits.org/) specification compatible with [commitlint](https://commitlint.js.org/).
 
-### 格式
+### Format
 
 ```
-<类型>(<范围>): <简短描述>
+<type>(<scope>): <short description>
 
-[可选的详细描述]
+[optional detailed description]
 
-[可选的脚注]
+[optional footer]
 ```
 
-### 类型
+### Types
 
-- `feat`: 新功能
-- `fix`: Bug 修复
-- `refactor`: 代码重构（不改变功能）
-- `style`: 代码格式调整（不影响功能）
-- `perf`: 性能优化
-- `test`: 添加或修改测试
-- `docs`: 文档更新
-- `chore`: 构建过程或辅助工具的变动
-- `ci`: CI/CD 配置修改
-- `revert`: 回滚之前的提交
+- `feat`: New feature
+- `fix`: Bug fix
+- `refactor`: Code refactoring (no functional changes)
+- `style`: Code style adjustments (no functional impact)
+- `perf`: Performance optimization
+- `test`: Adding or modifying tests
+- `docs`: Documentation updates
+- `chore`: Build process or auxiliary tool changes
+- `ci`: CI/CD configuration changes
+- `revert`: Revert previous commits
 
-### 范围
+### Scope
 
-范围用于指出变更所属模块；无明确模块时可省略。常用范围包括：
+The scope indicates the module affected by the change; can be omitted if no clear module. Common scopes include:
 
-- `ai`、`cloud`、`sync`、`data`、`ui`、`i18n`
-- `docs`、`ci`、`deps`、`release`、`repo`
+- `ai`, `cloud`, `sync`, `data`, `ui`, `i18n`
+- `docs`, `ci`, `deps`, `release`, `repo`
 
-### 示例
+### Examples
 
 ```bash
-# 新功能
-git commit -m "feat(budget): 添加预算功能"
+# New feature
+git commit -m "feat(budget): add budget feature"
 
-# Bug 修复
-git commit -m "fix(sync): 修复云同步时数据丢失的问题"
+# Bug fix
+git commit -m "fix(sync): fix data loss issue during cloud sync"
 
-# 带详细描述
-git commit -m "refactor(data): 重构数据库查询逻辑
+# With detailed description
+git commit -m "refactor(data): refactor database query logic
 
-- 优化索引使用
-- 减少冗余查询
-- 提升查询性能约 30%"
+- Optimize index usage
+- Reduce redundant queries
+- Improve query performance by approx. 30%"
 
-# 文档更新
-git commit -m "docs(cloud): 更新 Supabase 配置文档"
+# Documentation update
+git commit -m "docs(cloud): update Supabase configuration documentation"
 
-# 性能优化
-git commit -m "perf(home): 优化首页列表渲染性能"
+# Performance optimization
+git commit -m "perf(home): optimize home list rendering performance"
 ```
 
-### 注意事项
+### Notes
 
-- 使用中文描述
-- 简短描述不超过 50 字符
-- 使用祈使句（"添加"而非"添加了"）
-- 详细描述说明"为什么"而非"是什么"
-- 标题使用 `type(scope): subject`；没有合适范围时可使用 `type: subject`
-- subject 后不加句号、感叹号等结尾标点
+- Keep short descriptions under 50 characters
+- Use imperative mood ("add" rather than "added")
+- Detailed descriptions should explain "why" rather than "what"
+- Title format `type(scope): subject`; use `type: subject` when no suitable scope exists
+- Do not end the subject with periods, exclamation marks, etc.
 
-## Pull Request 流程
+## Pull Request Workflow
 
-### PR 标题
+### PR Title
 
-必须与 commitlint 兼容，并遵循与提交信息相同的完整格式；Squash merge 后会以该标题作为合并提交标题。例如：
-- `feat(currency): 添加多币种支持`
-- `fix(sync): 修复 WebDAV 同步失败`
+Must be compatible with commitlint and follow the same full format as commit messages; Squash merge uses this title as the merge commit title. For example:
+- `feat(currency): add multi-currency support`
+- `fix(sync): fix WebDAV sync failure`
 
-不要使用 `更新代码`、`修复问题`、`AI助手体验升级` 这类缺少 type 的标题。
+Do not use titles lacking a type such as `update code`, `fix issue`, `AI assistant experience upgrade`.
 
-### PR 描述模板
+### PR Description Template
 
 ```markdown
-## 变更类型
-- [ ] 新功能
-- [ ] Bug 修复
-- [ ] 文档更新
-- [ ] 代码重构
-- [ ] 性能优化
-- [ ] 其他
+## Change Type
+- [ ] New Feature
+- [ ] Bug Fix
+- [ ] Documentation Update
+- [ ] Code Refactoring
+- [ ] Performance Optimization
+- [ ] Other
 
-## 变更说明
-简要描述这个 PR 做了什么。
+## Change Description
+Briefly describe what this PR does.
 
-## 相关 Issue
+## Related Issue
 Closes #123
 
-## 测试情况
-- [ ] 已在 Android 上测试
-- [ ] 已在 iOS 上测试
-- [ ] 添加了单元测试
-- [ ] 添加了集成测试
+## Testing Status
+- [ ] Tested on Android
+- [ ] Tested on iOS
+- [ ] Unit tests added
+- [ ] Integration tests added
 
-## 截图（如适用）
-[附上截图或 GIF]
+## Screenshots (if applicable)
+[Attach screenshot or GIF]
 
-## 检查清单
-- [ ] 代码遵循项目规范
-- [ ] 已运行 `dart format` 格式化代码
-- [ ] 已运行 `flutter analyze` 无警告
-- [ ] 已更新相关文档
-- [ ] 提交信息符合规范
+## Checklist
+- [ ] Code follows project standards
+- [ ] Ran `dart format` to format code
+- [ ] Ran `flutter analyze` with no warnings
+- [ ] Updated related documentation
+- [ ] Commit message complies with standards
 ```
 
-### 审核流程
+### Review Process
 
-1. **自动检查**
-   - CI/CD 构建通过
-   - 代码格式检查通过
-   - 静态分析无错误
+1. **Automated Checks**
+   - CI/CD build passes
+   - Code format check passes
+   - Static analysis has no errors
 
-2. **代码审查**
-   - 维护者会审查你的代码
-   - 可能会要求修改
-   - 请及时回复评论
+2. **Code Review**
+   - Maintainers will review your code
+   - May request modifications
+   - Please reply to comments promptly
 
-3. **合并**
-   - 审查通过后会被合并
-   - 你的贡献会出现在下一个版本中
+3. **Merging**
+   - Merged after review approval
+   - Your contribution will appear in the next release
 
-### PR 最佳实践
+### PR Best Practices
 
-- **保持 PR 小而专注**：一个 PR 只做一件事
-- **及时更新**：与主分支保持同步
-- **响应评论**：积极回复审查意见
-- **完善测试**：确保新功能有足够的测试覆盖
-- **更新文档**：功能变更要同步更新文档
+- **Keep PRs small and focused**: One PR does one thing
+- **Keep up to date**: Stay in sync with the main branch
+- **Respond to comments**: Actively reply to review feedback
+- **Improve testing**: Ensure new features have sufficient test coverage
+- **Update documentation**: Functional changes must be accompanied by documentation updates
 
-## 翻译贡献
+## Translation Contributions
 
-蜜蜂记账官方维护 3 种语言（简体中文、繁体中文、English），并接受社区贡献的其他语言翻译。欢迎贡献新语言或改进现有翻译。
+BeeCount officially maintains 3 languages (Simplified Chinese, Traditional Chinese, English) and accepts community-contributed translations for other languages. Contributions of new languages or improvements to existing translations are welcome.
 
-### 当前支持的语言
+### Currently Supported Languages
 
-**官方维护：**
+**Officially Maintained:**
 
-- 简体中文 (zh)
-- 繁体中文 (zh_Hant)
+- Simplified Chinese (zh)
+- Traditional Chinese (zh_Hant)
 - English (en)
 
-**社区贡献：**
+**Community Contributions:**
 
-- 한국어 / 韩语 (ko)
-- Русский / 俄语 (ru)
+- 한국어 / Korean (ko)
+- Русский / Russian (ru)
 
-韩语和俄语翻译由社区按需更新。缺失的文案会显示英文。欢迎提交 PR 补充或改进翻译。
+Korean and Russian translations are updated by the community as needed. Missing copy will fall back to English. PRs to add or improve translations are welcome.
 
-### 添加新语言
+### Adding a New Language
 
-1. **创建翻译文件**
+1. **Create Translation File**
 
-在 `lib/l10n/` 目录下创建新的 `.arb` 文件：
+Create a new `.arb` file under the `lib/l10n/` directory:
 
 ```
-lib/l10n/app_<语言代码>.arb
+lib/l10n/app_<language_code>.arb
 ```
 
-例如添加意大利语：
+For example, adding Italian:
 ```
 lib/l10n/app_it.arb
 ```
 
-2. **复制模板**
+2. **Copy Template**
 
-复制 `app_en.arb` 的内容，翻译所有字符串：
+Copy the content of `app_en.arb` and translate all strings:
 
 ```json
 {
@@ -617,104 +616,99 @@ lib/l10n/app_it.arb
 }
 ```
 
-3. **测试翻译**
+3. **Test Translation**
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-在应用设置中切换到新语言，检查翻译效果。
+Switch to the new language in the app settings to verify translation effects.
 
-4. **提交 PR**
+4. **Submit PR**
 
 ```bash
 git add lib/l10n/app_it.arb
-git commit -m "feat: 添加意大利语翻译"
+git commit -m "feat: add Italian translation"
 git push origin feature/add-italian-translation
 ```
 
-### 改进现有翻译
+### Improving Existing Translations
 
-如果发现翻译错误或可以改进的地方：
+If you find translation errors or areas for improvement:
 
-1. 编辑对应的 `.arb` 文件
-2. 提交 PR，说明修改原因
+1. Edit the corresponding `.arb` file
+2. Submit a PR explaining the reason for the changes
 
-## 文档贡献
+## Documentation Contributions
 
-### 文档类型
+### Document Types
 
-1. **README**: 项目介绍和快速开始
-2. **Wiki**: 详细使用教程
-3. **代码注释**: API 文档
-4. **贡献指南**: 本文档
+1. **README**: Project introduction and quick start
+2. **Wiki**: Detailed usage tutorials
+3. **Code Comments**: API documentation
+4. **Contribution Guide**: This document
 
-### 文档规范
+### Documentation Standards
 
-1. **语言**
-   - README 提供中英双语版本
-   - Wiki 主要使用中文
-   - 代码注释使用中文
+1. **Language**
+   - README provides bilingual versions
+   - Wiki primarily uses Chinese
+   - Code comments use Chinese
 
-2. **格式**
-   - 使用 Markdown 格式
-   - 遵循 [Markdown 风格指南](https://google.github.io/styleguide/docguide/style.html)
-   - 添加目录和章节链接
+2. **Formatting**
+   - Use Markdown format
+   - Follow [Markdown Style Guide](https://google.github.io/styleguide/docguide/style.html)
+   - Add table of contents and section links
 
-3. **内容**
-   - 清晰简洁
-   - 提供示例代码
-   - 添加截图说明
-   - 保持更新
+3. **Content**
+   - Clear and concise
+   - Provide example code
+   - Add screenshot instructions
+   - Keep updated
 
-### 更新文档
+### Updating Documentation
 
-发现文档问题或需要补充？
+Found a documentation issue or need additions?
 
-1. Fork 仓库
-2. 编辑文档文件
-3. 提交 PR
+1. Fork the repository
+2. Edit the documentation file
+3. Submit a PR
 
-示例：
+Example:
 ```bash
 git checkout -b docs/improve-supabase-guide
-# 编辑文档
-git commit -m "docs: 完善 Supabase 配置说明"
+# Edit documentation
+git commit -m "docs: improve Supabase configuration instructions"
 git push origin docs/improve-supabase-guide
 ```
 
-## 问题和讨论
+## Questions and Discussions
 
-### 何时使用 Issues
+### When to Use Issues
 
-- 报告 Bug
-- 提出功能请求
-- 询问特定的技术问题
+- Report bugs
+- Propose feature requests
+- Ask specific technical questions
 
-### 何时使用 Discussions
+### When to Use Discussions
 
-- 一般性讨论
-- 分享使用经验
-- 寻求帮助
-- 头脑风暴
+### Community Communication
 
-### 社区交流
+- [GitHub Discussions](https://github.com/TNT-Likely/BeeCount/discussions) - Project discussions
+- [V2EX Post](https://www.v2ex.com/t/1168480) - Chinese Community
+- Email: sunxiaoyes@outlook.com - Direct contact
 
-- [GitHub Discussions](https://github.com/TNT-Likely/BeeCount/discussions) - 项目讨论
-- [V2EX 帖子](https://www.v2ex.com/t/1168480) - 中文社区
-- Email: sunxiaoyes@outlook.com - 直接联系
+## Recognizing Contributors
 
-## 认可贡献者
+All contributors are recorded in the project's contributors list. Major contributions receive special thanks in Release Notes.
 
-所有贡献者都会被记录在项目的贡献者列表中。重大贡献会在 Release Notes 中特别感谢。
+## License and Contributor License Terms
 
-## 许可证与贡献者许可条款
-
-本项目采用「个人免费、商业付费」的双许可模式（见 [LICENSE](../../LICENSE)）。通过提交贡献（代码/翻译/文档等），你同意根目录 [CONTRIBUTING.md 中的贡献者许可条款](../../CONTRIBUTING.md#贡献者许可条款contributor-license-terms)：你的贡献以仓库 LICENSE 授权，同时授予项目维护者含商业许可在内的再许可权利；你保留自己贡献的著作权。
+This project uses a dual-licensing model ("Free for personal use, paid for commercial use", see [LICENSE](../../LICENSE)). By submitting contributions (code/translations/documentation, etc.), you agree to the contributor license terms in root [CONTRIBUTING.md](../../CONTRIBUTING.md#贡献者许可条款contributor-license-terms): your contributions are licensed under the repository LICENSE, while granting project maintainers re-licensing rights including commercial licenses; you retain copyright to your contributions.
 
 ---
 
-再次感谢你的贡献！🙏
+Thank you again for your contributions! 🙏
 
-如有任何问题，欢迎通过 [Issues](https://github.com/TNT-Likely/BeeCount/issues) 或 [Discussions](https://github.com/TNT-Likely/BeeCount/discussions) 与我们联系。
+If you have any questions, feel free to contact us via [Issues](https://github.com/TNT-Likely/BeeCount/issues) or [Discussions](https://github.com/TNT-Likely/BeeCount/discussions).

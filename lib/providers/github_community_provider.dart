@@ -128,7 +128,7 @@ class GitHubCommunityNotifier extends StateNotifier<GitHubCommunityState> {
 
       _reconcileActiveCommunitySkin();
 
-      // 缓存超过 24 小时且 Token 有效时静默刷新
+      // Silently refresh when cache exceeds 24 hours and Token is valid
       if (token != null && !invalid) {
         final stale = cached == null ||
             DateTime.now().difference(cached.fetchedAt) >
@@ -143,7 +143,7 @@ class GitHubCommunityNotifier extends StateNotifier<GitHubCommunityState> {
     }
   }
 
-  /// 验证并保存用户输入的 GitHub PAT，成功后拉取完整社区身份与跨项目贡献。
+  /// Verify and save user-entered GitHub PAT, then fetch full community identity and cross-project contributions on success.
   Future<bool> saveAndVerifyToken(String rawToken) async {
     final trimmed = rawToken.trim();
     if (trimmed.isEmpty) return false;
@@ -189,7 +189,7 @@ class GitHubCommunityNotifier extends StateNotifier<GitHubCommunityState> {
     }
   }
 
-  /// 重新拉取当前已保存 Token 的社区身份、6 仓贡献与捐赠记录。
+  /// Re-fetch community identity, 6-repo contributions, and donation records for the currently saved Token.
   Future<bool> refresh({bool silent = false}) async {
     final token = state.token ?? await GitHubTokenStore.getToken();
     if (token == null || token.isEmpty) return false;
@@ -242,7 +242,7 @@ class GitHubCommunityNotifier extends StateNotifier<GitHubCommunityState> {
     }
   }
 
-  /// 更新缓存中的速率配额（供检查更新等请求顺带同步）。
+  /// Update rate quota in cache (for check updates and other requests to sync along).
   void updateRateLimit(GitHubRateLimit rateLimit) {
     final current = state.profile;
     if (current == null) return;
@@ -251,7 +251,7 @@ class GitHubCommunityNotifier extends StateNotifier<GitHubCommunityState> {
     unawaited(GitHubTokenStore.saveCachedProfile(updated));
   }
 
-  /// 外部请求（如检查更新）遇到 HTTP 401 时调用，将 Token 标记为失效并回退社区皮肤。
+  /// Called when external requests (like check updates) encounter HTTP 401, marks Token as invalid and falls back community skin.
   Future<void> markTokenUnauthorized() async {
     if (!state.hasToken) return;
     await GitHubTokenStore.markTokenInvalid(true);
@@ -262,7 +262,7 @@ class GitHubCommunityNotifier extends StateNotifier<GitHubCommunityState> {
     _reconcileActiveCommunitySkin();
   }
 
-  /// 清除已保存的 Token 并干净回退所有社区奖励装饰与社区皮肤。
+  /// Clear saved Token and cleanly fall back all community reward decorations and community skins.
   Future<void> clearToken() async {
     await GitHubTokenStore.clearTokenAndProfile();
     _safeSet(state.copyWith(
@@ -289,7 +289,7 @@ class GitHubCommunityNotifier extends StateNotifier<GitHubCommunityState> {
     await GitHubTokenStore.saveRewardPreferences(next);
   }
 
-  /// 若当前正在使用社区典藏皮肤但已解绑/失效，自动回退为纯色并恢复用户自选主题色。
+  /// If currently using community collection skin but unlinked/invalid, automatically fall back to solid color and restore user's custom theme color.
   void _reconcileActiveCommunitySkin() {
     try {
       final activeId = _ref.read(headerSkinProvider);

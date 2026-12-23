@@ -1,4 +1,3 @@
-import 'dart:ui' show SemanticsFlag;
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +15,7 @@ void main() {
             BeeField(label: '外置标题', showLabel: false),
           ]))));
       expect(t.getSize(find.byType(BeeLabel)).height, lessThanOrEqualTo(22));
-      expect(t.getSemantics(find.text('内置服务')).hasFlag(SemanticsFlag.isButton),
+      expect(t.getSemantics(find.text('内置服务')).flagsCollection.isButton,
           isFalse);
       expect(t.widget<TextField>(find.byType(TextField)).decoration!.labelText,
           isNull);

@@ -8,14 +8,14 @@ import '../../../skins/premium_skins.dart';
 String skinPurchaseLabel(
     BuildContext context, PremiumSkins runtime, PremiumSkinCollection pack) {
   if (!runtime.salesEnabledForPack(pack.id)) {
-    return skinText(context, '暂未开售', 'Not on sale yet');
+    return skinText(context, 'Not on sale yet', 'Not on sale yet');
   }
   final price = runtime.priceForPack(pack.id);
   if (price == null) {
-    return skinText(context, '商店暂不可用', 'Store unavailable');
+    return skinText(context, 'Store unavailable', 'Store unavailable');
   }
   if (!runtime.canMakePayments) {
-    return skinText(context, '当前设备限制内购', 'Purchases restricted');
+    return skinText(context, 'Purchases restricted on current device', 'Purchases restricted');
   }
   return AppLocalizations.of(context).skinUnlockPack(pack.skins.length, price);
 }
@@ -23,17 +23,17 @@ String skinPurchaseLabel(
 String skinPurchaseFeedback(
     BuildContext context, SkinPurchaseResult result, bool owned) {
   return switch (result) {
-    SkinPurchaseResult.pending => skinText(context, '等待付款完成，稍后会自动更新',
+    SkinPurchaseResult.pending => skinText(context, 'Waiting for payment completion, it will update automatically later',
         'Waiting for payment. Access updates automatically.'),
     SkinPurchaseResult.cancelled =>
-      skinText(context, '已取消购买', 'Purchase cancelled.'),
+      skinText(context, 'Purchase cancelled', 'Purchase cancelled.'),
     SkinPurchaseResult.launched => owned
         ? skinText(
-            context, '已解锁，应用后即可使用这款皮肤。', 'Unlocked. Apply the skin when ready.')
-        : skinText(context, '正在确认购买，可稍后恢复。',
+            context, 'Unlocked, you can use this skin after applying.', 'Unlocked. Apply the skin when ready.')
+        : skinText(context, 'Confirming purchase, you can restore later.',
             'Confirming the purchase. You can restore it later.'),
     _ => skinText(
-        context, '商店暂不可用，请稍后重试。', 'The store is unavailable. Try again later.'),
+        context, 'Store temporarily unavailable, please try again later.', 'The store is unavailable. Try again later.'),
   };
 }
 
@@ -75,8 +75,8 @@ enum _StoreAction {
   redeem;
 
   String label(BuildContext context) => switch (this) {
-        restore => skinText(context, '恢复购买', 'Restore purchases'),
-        redeem => skinText(context, '兑换赠送码', 'Redeem an offer code'),
+        restore => skinText(context, 'Restore purchases', 'Restore purchases'),
+        redeem => skinText(context, 'Redeem gift code', 'Redeem an offer code'),
       };
 }
 
@@ -142,26 +142,26 @@ class _StoreActionBodyState extends ConsumerState<_StoreActionBody> {
     return switch (status) {
       _StoreStatus.ready => l.skinRedeemDetails,
       _StoreStatus.working => restoring
-          ? skinText(context, '正在查询当前 Apple 账户的购买记录…',
+          ? skinText(context, 'Querying current Apple account purchase history...',
               'Checking purchases for this Apple Account…')
           : skinText(
-              context, '正在等待 App Store 兑换结果…', 'Waiting for the App Store…'),
+              context, 'Waiting for App Store redemption result...', 'Waiting for the App Store…'),
       _StoreStatus.success => restoring
           ? [
               if (owned.isNotEmpty) l.skinRestoreOwned(owned),
               if (!runtime.ownsPack(widget.pack.id))
                 l.skinRestoreMissingPack(requested),
             ].join(' ')
-          : skinText(context, '已验证合集权益，可选择皮肤使用。',
+          : skinText(context, 'Verified collection entitlements, you can select skins to use.',
               'Collection access verified. Choose a skin to apply.'),
       _StoreStatus.missing => restoring
           ? l.skinRestoreMissingPack(requested)
-          : skinText(context, '兑换成功后会同步权益，也可以从皮肤列表恢复购买。',
+          : skinText(context, 'Entitlements will be synced after successful redemption, or you can restore purchases from the skin list.',
               'After redeeming, access syncs automatically or via Restore Purchases.'),
       _StoreStatus.unavailable => restoring
-          ? skinText(context, '暂时无法恢复，请稍后重试。',
+          ? skinText(context, 'Temporarily unable to restore, please try again later.',
               'Could not restore purchases. Try again later.')
-          : skinText(context, '可前往 App Store 的账户页兑换赠送码，再回来恢复购买。',
+          : skinText(context, 'You can go to the App Store account page to redeem a gift code, then come back and restore purchases.',
               'Redeem in the App Store account page, then return to restore purchases.'),
     };
   }
@@ -174,8 +174,8 @@ class _StoreActionBodyState extends ConsumerState<_StoreActionBody> {
     final label = done
         ? MaterialLocalizations.of(context).okButtonLabel
         : restoring
-            ? skinText(context, '重新查询', 'Check again')
-            : skinText(context, '打开 App Store 兑换', 'Open App Store redemption');
+            ? skinText(context, 'Check again', 'Check again')
+            : skinText(context, 'Open App Store redemption', 'Open App Store redemption');
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,

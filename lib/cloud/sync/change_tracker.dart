@@ -8,36 +8,36 @@ import 'entity_serializer.dart';
 import 'transaction_sync_payload.dart';
 import '../../services/system/logger_service.dart';
 
-/// 本地变更追踪器。在 Repository 层捕获写操作,记录到 local_changes 表,
-/// 同步引擎读取未推送的变更并上传到服务端。
+/// Local change tracker. Captures write operations in the Repository layer, records them to the local_changes table,
+/// and the sync engine reads unpushed changes and uploads them to the server.
 ///
-/// ## Scope 契约(重要)
+/// ## Scope Contract (Important)
 ///
-/// `local_changes.ledger_id` 字段有两层语义,取决于 entity 是否 user-global:
+/// The `local_changes.ledger_id` field has two semantics depending on whether the entity is user-global:
 ///
-/// - **user-global**(account / category / tag):每个用户共享一份实体,**不**归
-///   属于具体账本。对应变更必须记到 `ledgerId = 0`,sync_engine._push 里靠
-///   `getUnpushedChangesForLedger(0)` 查到 globalChanges,搭任一账本的 sync
-///   链带出去。这样用户在任何账本上触发同步,账户/分类/标签的改动都能推出。
-/// - **ledger-scoped**(transaction / budget / ledger / ledger_snapshot):每条
-///   变更挂在具体账本上,对应 `ledgerId = 具体账本 id`。只有用户同步这个
-///   账本时 `getUnpushedChangesForLedger(ledger.id)` 才会把它推出去。
+/// - **user-global** (account / category / tag): Shared per entity across users, **not** belonging
+///   to a specific ledger. Corresponding changes must be recorded with `ledgerId = 0`. In `sync_engine._push`,
+///   `getUnpushedChangesForLedger(0)` queries globalChanges and attaches them to any ledger's sync chain.
+///   This ensures that when a user triggers sync on any ledger, updates to accounts/categories/tags are pushed.
+/// - **ledger-scoped** (transaction / budget / ledger / ledger_snapshot): Each change is tied to a specific ledger,
+///   corresponding to `ledgerId = specific ledger id`. Only when the user syncs this ledger does
+///   `getUnpushedChangesForLedger(ledger.id)` push it out.
 ///
-/// 为强制契约,**调用方不要直接调 `recordChange`**(私有内部方法),用下面
-/// 两个强类型入口:
-///   - [recordUserGlobalChange] — 自动挂 ledgerId=0
-///   - [recordLedgerChange] — 必须传 ledgerId(非零)
+/// To enforce this contract, **callers must not directly call `recordChange`** (private internal method),
+/// but instead use these two strongly typed entry points:
+///   - [recordUserGlobalChange] — Automatically sets ledgerId=0
+///   - [recordLedgerChange] — Must pass a non-zero ledgerId
 ///
-/// 契约破坏的典型后果:account rename 被记到 `account.ledgerId`(不是 0),
-/// 当前同步的账本跟 account.ledgerId 不一致时,`_push()` 两个查询都漏这条
-/// orphan change → 变更永远卡本地不推。详见 PR#? (2026-04-21 修复)。
+/// Typical consequence of contract violation: account rename is recorded to `account.ledgerId` (not 0).
+/// When the currently synced ledger does not match `account.ledgerId`, both queries in `_push()` miss this
+/// orphan change -> change is stuck locally and never pushed. See PR#? (Fixed on 2026-04-21).
 class ChangeTracker {
   final BeeDatabase db;
 
   ChangeTracker(this.db);
 
-  /// 已知的 user-global 实体类型。recordUserGlobalChange 用白名单校验防止
-  /// 调用方误用(把 transaction 之类传进来也能通过,但被 assert 拦住)。
+  /// Known user-global entity types. recordUserGlobalChange uses whitelist validation to prevent
+  /// caller misuse (passing transaction etc. might pass types but is blocked by assert).
   static const Set<String> _userGlobalEntityTypes = {
     'account',
     'category',
@@ -45,14 +45,14 @@ class ChangeTracker {
     'exchange_rate_override'
   };
 
-  /// 公开 read-only 视图给 sync_engine 的 push 路径用,判断"这条 change 是否
-  /// 是 user-global 类型",决定 push 时 scope 字段。
+  /// Exposes a read-only view for the push path of sync_engine to determine whether this change
+  /// is of user-global type, deciding the scope field during push.
   static const Set<String> userGlobalEntityTypes = _userGlobalEntityTypes;
 
-  /// 记录一条 user-global 实体(account / category / tag)的变更。
-  /// 自动挂 ledgerId=0,调用方不用操心 scope 选择。
+  /// Records a change for a user-global entity (account / category / tag).
+  /// Automatically sets ledgerId=0, so callers don't need to worry about scope selection.
   ///
-  /// 新增 user-global entity type 时改 [_userGlobalEntityTypes] 白名单即可。
+  /// When adding a user-global entity type, just update the [_userGlobalEntityTypes] whitelist.
   Future<void> recordUserGlobalChange({
     required String entityType,
     required int entityId,
@@ -62,9 +62,9 @@ class ChangeTracker {
   }) async {
     assert(
       _userGlobalEntityTypes.contains(entityType),
-      'recordUserGlobalChange 只接受 user-global 实体 '
-      '($_userGlobalEntityTypes),实际传入 "$entityType" —— 应该调 '
-      'recordLedgerChange 并传具体 ledgerId。',
+      'recordUserGlobalChange only accepts user-global entities '
+      '($_userGlobalEntityTypes), actually passed "$entityType" — should call '
+      'recordLedgerChange and pass a specific ledgerId.',
     );
     await _insert(
       entityType: entityType,
@@ -76,8 +76,8 @@ class ChangeTracker {
     );
   }
 
-  /// 记录一条 ledger-scoped 实体(transaction / budget / ledger / ledger_snapshot)
-  /// 的变更。必须传具体 ledgerId,0 通常是错的(会混进 user-global 通道)。
+  /// Records a change for a ledger-scoped entity (transaction / budget / ledger / ledger_snapshot).
+  /// Must pass a specific ledgerId, 0 is usually wrong (will mix into the user-global channel).
   Future<void> recordLedgerChange({
     required String entityType,
     required int entityId,
@@ -88,14 +88,14 @@ class ChangeTracker {
   }) async {
     assert(
       !_userGlobalEntityTypes.contains(entityType),
-      'recordLedgerChange 不接受 user-global 实体 '
-      '($_userGlobalEntityTypes),实际传入 "$entityType" —— 应该调 '
-      'recordUserGlobalChange(不传 ledgerId)。',
+      'recordLedgerChange does not accept user-global entities '
+      '($_userGlobalEntityTypes), actually passed "$entityType" — should call '
+      'recordUserGlobalChange (without ledgerId).',
     );
     assert(
       ledgerId > 0,
-      'recordLedgerChange 需要具体 ledgerId(>0),实际传入 $ledgerId。'
-      '传 0 会落到 user-global 通道,不是本方法的契约。',
+      'recordLedgerChange requires a specific ledgerId (>0), actually passed $ledgerId. '
+      'Passing 0 falls into the user-global channel, which violates this method\'s contract.',
     );
     await _insert(
       entityType: entityType,
@@ -180,8 +180,8 @@ class ChangeTracker {
         payloadJson: jsonEncode({'attachments': attachments}));
   }
 
-  /// 低层 insert,不对外暴露。路径统一:所有 record*Change 走这条,行为
-  /// (日志 / insert 语义)一处维护。
+  /// Low-level insert, not publicly exposed. Unified path: all record*Change go through here,
+  /// with behavior (logging / insert semantics) maintained in one place.
   Future<void> _insert({
     required String entityType,
     required int entityId,
@@ -215,19 +215,19 @@ class ChangeTracker {
     logger.debug('ChangeTracker', '$action $entityType($entitySyncId)');
   }
 
-  /// 登记一个**从 server pull 拉下来**的实体在本地的状态。
+  /// Registers the local state of an entity **pulled down from the server**.
   ///
-  /// 写入一条 `local_changes` 行,**pushedAt 设为 now**(表示"server 已有此
-  /// 实体,本地不需要再推")。
+  /// Writes a `local_changes` row, with **pushedAt set to now** (indicating "server already has this
+  /// entity, local does not need to push it again").
   ///
-  /// 目的:fullPush 路径上 [SyncEngine._backfillLegacyUserGlobalChanges]
-  /// 通过扫 local_changes 来识别"哪些 user-global 实体已知"。pull apply 进
-  /// 来的实体如果不登记,legacy backfill 会误判为"v18→v19 老数据"并补登记 →
-  /// 第二台设备同步时把 server 已有的 user-global 实体重新推一遍 → server
-  /// sync_changes 表 2x 膨胀。
+  /// Purpose: On the fullPush path, [SyncEngine._backfillLegacyUserGlobalChanges]
+  /// scans local_changes to identify "which user-global entities are known". If pulled apply
+  /// entities are not registered, legacy backfill will misjudge them as "v18→v19 old data" and re-register them ->
+  /// When a second device syncs, it re-pushes server-existing user-global entities -> server
+  /// sync_changes table 2x inflation.
   ///
-  /// **幂等**:同一 (entityType, entitySyncId) 多次调用只插一次(同 entity
-  /// 通过 apply update 多次也不会挤爆表)。
+  /// **Idempotency**: Multiple calls with the same (entityType, entitySyncId) insert only once (the same entity
+  /// applied via multiple updates will not bloat the table).
   Future<void> recordPulledFromServer({
     required String entityType,
     required int entityId,
@@ -255,7 +255,7 @@ class ChangeTracker {
         'pulled-from-server marker: $entityType($entitySyncId)');
   }
 
-  /// 获取所有未推送的变更
+  /// Get all unpushed changes
   Future<List<LocalChange>> getUnpushedChanges() async {
     return await (db.select(db.localChanges)
           ..where((c) => c.pushedAt.isNull())
@@ -263,7 +263,7 @@ class ChangeTracker {
         .get();
   }
 
-  /// 获取指定账本的未推送变更
+  /// Get unpushed changes for the specified ledger
   Future<List<LocalChange>> getUnpushedChangesForLedger(int ledgerId) async {
     return await (db.select(db.localChanges)
           ..where((c) => c.pushedAt.isNull() & c.ledgerId.equals(ledgerId))
@@ -284,16 +284,16 @@ class ChangeTracker {
   Future<bool> hasPendingEntity(String entityType, String entitySyncId) async =>
       await pendingEntity(entityType, entitySyncId) != null;
 
-  /// 标记变更已推送
+  /// Mark changes as pushed
   Future<void> markPushed(List<int> changeIds) async {
     if (changeIds.isEmpty) return;
     final now = DateTime.now();
     await (db.update(db.localChanges)..where((c) => c.id.isIn(changeIds)))
         .write(LocalChangesCompanion(pushedAt: d.Value(now)));
-    logger.debug('ChangeTracker', '标记 ${changeIds.length} 条变更已推送');
+    logger.debug('ChangeTracker', 'Marked ${changeIds.length} changes as pushed');
   }
 
-  /// 清理已推送的旧变更（保留最近 7 天）
+  /// Clean up pushed old changes (keep last 7 days)
   Future<int> cleanupPushedChanges(
       {Duration retention = const Duration(days: 7)}) async {
     final cutoff = DateTime.now().subtract(retention);
@@ -302,12 +302,12 @@ class ChangeTracker {
               c.pushedAt.isNotNull() & c.pushedAt.isSmallerThanValue(cutoff)))
         .go();
     if (count > 0) {
-      logger.info('ChangeTracker', '清理 $count 条已推送的旧变更');
+      logger.info('ChangeTracker', 'Cleaned up $count pushed old changes');
     }
     return count;
   }
 
-  /// 获取未推送变更数量
+  /// Get unpushed change count
   Future<int> getUnpushedCount() async {
     final result = await (db.select(db.localChanges)
           ..where((c) => c.pushedAt.isNull()))

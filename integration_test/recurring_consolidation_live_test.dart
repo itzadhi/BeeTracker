@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:beetracker/cloud/recurring/cloud_recurring_rules.dart';
 import 'package:beetracker/data/repositories/local/local_repository.dart';
-import 'package:beetracker/l10n/app_localizations_zh.dart';
+import 'package:beetracker/l10n/app_localizations_en.dart';
 import 'package:beetracker/main.dart' show MainApp;
 import 'package:beetracker/pages/account/account_edit_page.dart';
 import 'package:beetracker/pages/main/home_page.dart';
@@ -16,8 +16,8 @@ import 'package:beetracker/providers/statistics_providers.dart';
 import 'package:beetracker/providers/sync_providers.dart';
 import 'package:beetracker/providers/theme_providers.dart';
 import 'package:beecount_business_ui/recurring_editor.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,7 +89,7 @@ void main() {
   testWidgets(
       'recurring consolidation: cold-start catch-up, live preview, edit cursor preservation, hidden-account guard, and live Cloud round trip',
       (tester) async {
-    final l = AppLocalizationsZh();
+    final l = AppLocalizationsEn();
     final package = await PackageInfo.fromPlatform();
     expect(appId, 'com.beetracker.app.qa');
     expect(

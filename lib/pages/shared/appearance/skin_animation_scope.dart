@@ -3,18 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/theme_providers.dart';
 
-/// 把「皮肤动效开关」翻译成子树的 `MediaQuery.disableAnimations`。
+/// Translates the "skin animation switch" into the subtree's `MediaQuery.disableAnimations`.
 ///
-/// 动态皮肤本来就实现了「系统减弱动态效果 → 停在静态帧」这条分支
-/// (见 `_AnimSkinShell` 和各皮肤的 `didChangeDependencies`),用户手动关动效
-/// 想要的是**完全一样的效果**。所以这里不给皮肤加新参数,直接复用那条既有
-/// 分支 —— 皮肤代码一行都不用改,以后新增的动态皮肤也自动支持。
+/// Dynamic skins already implement the branch "system reduce motion → stop at static frame"
+/// (see `_AnimSkinShell` and `didChangeDependencies` of various skins), and when users manually turn off animations,
+/// they want **exactly the same effect**. Therefore, no new parameters are added to skins here, directly reusing that existing
+/// branch — not a single line of skin code needs to be changed, and newly added dynamic skins will automatically support it.
 ///
-/// 只包皮肤子树:里面除了皮肤自己的 CustomPainter 没有别的动画,
-/// 不会误伤页面转场之类。
+/// Encloses only the skin subtree: inside it, other than the skin's own CustomPainter, there are no other animations,
+/// so it won't accidentally affect page transitions and the like.
 ///
-/// 注意是 `||` 而不是覆盖:系统开了「减弱动态效果」时,不管 App 里这个开关
-/// 是什么都必须停 —— 那是无障碍设置,优先级高于皮肤偏好。
+/// Note that it uses `||` rather than overwriting: when the system has "reduce motion" enabled, regardless of what this switch is set to in the app,
+/// it must stop — that is an accessibility setting with higher priority than skin preferences.
 class SkinAnimationScope extends ConsumerStatefulWidget {
   const SkinAnimationScope({super.key, required this.child});
 

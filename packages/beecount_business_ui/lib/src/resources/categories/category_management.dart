@@ -82,7 +82,10 @@ class _BeeCategoryManagementListState extends State<BeeCategoryManagementList> {
           17, 8, 17, 24 + MediaQuery.paddingOf(context).bottom),
       buildDefaultDragHandles: false,
       itemCount: widget.items.length,
-      onReorder: widget.onReorder,
+      onReorderItem: (oldIndex, newIndex) {
+        final rawNew = newIndex > oldIndex ? newIndex + 1 : newIndex;
+        widget.onReorder(oldIndex, rawNew);
+      },
       header: widget.items.isEmpty ? widget.empty : null,
       footer: widget.footer,
       itemBuilder: (context, index) {

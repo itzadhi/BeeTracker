@@ -199,7 +199,7 @@ void main() {
     await tester.pumpAndSettle();
     final disabled = child('咖啡A');
     expect(tester.widget<RecordingSubcategoryChip>(disabled).onTap, isNull);
-    expect(tester.getSemantics(disabled).hasFlag(ui.SemanticsFlag.isEnabled),
+    expect(tester.getSemantics(disabled).flagsCollection.isEnabled == ui.Tristate.isTrue,
         isFalse);
     await tester.tap(disabled);
     await tester.pumpAndSettle();

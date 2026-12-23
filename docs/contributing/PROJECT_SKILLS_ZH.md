@@ -1,66 +1,66 @@
-# BeeCount 项目 skill
+# BeeCount Project Skills
 
-BeeCount 的发布、HTML 设计、PR、隔离验收与回收流程随项目维护。
+BeeCount's release, HTML design, PR, isolated QA, and cleanup workflows are maintained alongside the project.
 
-## 一份源码，两个客户端入口
+## One Source, Two Client Entries
 
-| 内容 | 位置 |
+| Content | Location |
 |---|---|
-| 发布流程源码 | `.agents/skills/beecount-release/` |
-| 隔离验收源码 | `.agents/skills/isolated-app-cloud-qa/` |
-| PR 验收证据源码 | `.agents/skills/beecount-pr-qa-evidence/` |
-| 开发流程源码 | `.agents/skills/beecount-delivery/`，串联设计、PR、证据和回收 |
-| Codex 项目发现 | `.agents/skills/<name>/SKILL.md`，直接读取源码 |
-| Claude Code 项目发现 | `.claude/skills/<name>`，相对链接到同一份源码 |
+| Release Workflow Source | `.agents/skills/beecount-release/` |
+| Isolated QA Source | `.agents/skills/isolated-app-cloud-qa/` |
+| PR QA Evidence Source | `.agents/skills/beecount-pr-qa-evidence/` |
+| Development Workflow Source | `.agents/skills/beecount-delivery/`, connecting design, PR, evidence, and cleanup |
+| Codex Project Discovery | `.agents/skills/<name>/SKILL.md`, reads source directly |
+| Claude Code Project Discovery | `.claude/skills/<name>`, relative link to the same source |
 
-克隆 BeeCount 后，进入该仓启动新会话。Codex 可用 `$beecount-release`、`$isolated-app-cloud-qa`、`$beecount-pr-qa-evidence`，Claude Code 可用同名斜杠命令。也可按任务自动选择。
+After cloning BeeCount, enter the repository and start a new session. Codex can use `$beecount-release`, `$isolated-app-cloud-qa`, and `$beecount-pr-qa-evidence`, while Claude Code can use slash commands with the same names. You can also select them automatically per task.
 
-BeeCount 的项目规则集中在 `AGENTS.md`，`CLAUDE.md` 通过 `@AGENTS.md` 引用。两个入口随仓库分发，新 clone 和 worktree 可直接读取。`python3 scripts/agents/project_skills.py bootstrap` 核对项目 Skill 入口，并为使用本地指令文件的工作区安装受管指令段。
+BeeCount project rules are centralized in `AGENTS.md`, and `CLAUDE.md` references it via `@AGENTS.md`. Both entries are distributed with the repository and can be read directly by new clones and worktrees. Run `python3 scripts/agents/project_skills.py bootstrap` to check project skill entries and install managed instruction blocks for workspaces using local instruction files.
 
-skill 使用标准 `name` / `description` frontmatter、相对 references 和可选 Codex UI 元数据。流程正文不依赖特定客户端的交互工具，不安装 MCP、hook 或 plugin；需要什么授权按当前用户请求决定。读取到 skill 不代表发布或验收已经执行。
+Skills use standard `name` / `description` frontmatter, relative references, and optional Codex UI metadata. The workflow body does not rely on client-specific interactive tools and does not install MCPs, hooks, or plugins; authorization is decided based on current user requests. Reading a skill does not mean release or QA has been executed.
 
-Codex 与 Claude Code 均支持项目 skill 目录及目录符号链接，依据：[Codex 官方说明](https://developers.openai.com/codex/skills/)、[Claude Code 官方说明](https://code.claude.com/docs/en/skills)。不支持符号链接的环境需启用 Git/系统的链接支持；不要只复制 SKILL.md 丢掉 references。
+Both Codex and Claude Code support project skill directories and directory symlinks, based on: [Codex Official Docs](https://developers.openai.com/codex/skills/) and [Claude Code Official Docs](https://code.claude.com/docs/en/skills). Environments that do not support symlinks must enable Git/system symlink support; do not just copy SKILL.md and omit references.
 
-## 在 Cloud / Website 使用
+## Use in Cloud / Website
 
-这些 skill 可用于 BeeCount 家族仓库。源码集中维护在 BeeCount，安装器将源目录引用到指定项目的 skill 目录。
+These skills can be used across BeeCount family repositories. The source is centrally maintained in BeeCount, and the installer references the source directory into the specified project's skill directory.
 
 ```sh
 python3 scripts/agents/project_skills.py install --project ../BeeCount-Cloud
 python3 scripts/agents/project_skills.py install --project ../BeeCount-Website
 ```
 
-在 BeeCount 仓之外运行时使用脚本实际路径；自定义 source checkout 可传 `--source-repo <BeeCount目录>`。worktree 安装需要指定真实目标项目路径，不假定 worktree 目录相邻。
+When running outside the BeeCount repository, use the actual script path; for a custom source checkout, pass `--source-repo <BeeCount-directory>`. Worktree installation requires specifying the real target project path, without assuming adjacent worktree directories.
 
-Cloud / Website 引用是本地安装，不提交跨仓符号链接。安装器把自身创建的路径加入该仓 `.git/info/exclude`，不修改已有 `.claude` 设置、认证或其他 skill。克隆单独的 Cloud/Website 仓不会自动克隆 BeeCount，也不会自动全局安装；需要这些流程时再执行上述命令。
+Cloud / Website references are local installations and do not commit cross-repository symlinks. The installer adds its created paths to the repository's `.git/info/exclude`, without modifying existing `.claude` settings, authentication, or other skills. Cloning a standalone Cloud/Website repository will not automatically clone BeeCount or install globally; run the above commands when these workflows are needed.
 
-## 更新、核对与卸载
-
-```sh
-python3 scripts/agents/project_skills.py install --project <项目目录> --dry-run
-python3 scripts/agents/project_skills.py status --project <项目目录>
-python3 scripts/agents/project_skills.py uninstall --project <项目目录>
-```
-
-更新同一源 checkout 后，各客户端继续读取最新源码。要切换 source checkout，再执行 `install --source-repo ...`；仅替换安装器确实拥有且未被用户修改的链接。原生目录、用户已有不同链接或内容拒绝覆盖。
-
-安装回执保存在目标项目的 Git 元数据中，不进入提交。`uninstall` 只删除回执中仍匹配的链接，保留源码目录、仓库跟踪的 Claude 桥接以及用户数据；本地 exclude 规则保留。清理跨仓安装后，源 BeeCount 的原生技能仍属于项目源码。
-
-## 从旧全局安装迁移
-
-先完成项目安装，核对两个客户端的项目入口，再显式迁走旧全局副本：
+## Update, Verification, and Uninstallation
 
 ```sh
-python3 scripts/agents/project_skills.py migrate-global --project <已安装项目目录> --dry-run
-python3 scripts/agents/project_skills.py migrate-global --project <已安装项目目录>
+python3 scripts/agents/project_skills.py install --project <project-directory> --dry-run
+python3 scripts/agents/project_skills.py status --project <project-directory>
+python3 scripts/agents/project_skills.py uninstall --project <project-directory>
 ```
 
-只识别 BeeCount 的旧 `beecount-release` / `release` / `isolated-app-cloud-qa`，其他全局 skill 不动。旧目录移动到发现路径外的 `~/.local/share/beecount/project-skill-backups/<时间>/` 并保存回执；可用 `--backup-dir` 指定私有位置。备份包含完整 references，迁移不是永久删除。若曾安装 honeycomb 的旧 plugin，也应卸载对应 plugin，避免继续加载旧版本。
+After updating the same source checkout, each client continues to read the latest source code. To switch source checkouts, run `install --source-repo ...` again; only links owned by the installer and unmodified by the user will be replaced. Native directories, user-existing different links, or contents are refused from being overwritten.
 
-重启客户端刷新列表。Claude Code 中查看 `/skills`，确认路径为当前项目；Codex 在新会话查看 skill 列表。`status` 证明路径和源码一致，不宣称已经运行模型调用或成功发布。
+Installation receipts are saved in the target project's Git metadata and are not committed. `uninstall` only removes links that still match the receipt, keeping the source directory, repository-tracked Claude bridges, and user data; local exclude rules are retained. After cleaning up cross-repo installations, the source BeeCount native skills still belong to the project source.
 
-## 发布和验收的来源
+## Migrating from Old Global Installations
 
-发布时查看 App/Cloud 独立版本和各自真实 Release。Cloud 完整发布说明保存在 GitHub Release，待发布草稿留在 BeeCount 忽略的 `.docs/changelogs/cloud-<版本>.md`；官网 App 和 Cloud 分页且中英同步。Cloud 仓库不另维护重复的 `CHANGELOG.md`。
+First complete the project installation, verify the project entries for both clients, and then explicitly migrate away the old global copies:
 
-QA runner 默认读取项目 skill 并记录仓库 SHA、目录内容 hash、版本和私有源码快照；显式来源可用 `--skill-dir`，旧 `--skill-repo` 保留兼容。skill 的迁移不改已有 run、数据库、模拟器或正在运行的服务。
+```sh
+python3 scripts/agents/project_skills.py migrate-global --project <installed-project-directory> --dry-run
+python3 scripts/agents/project_skills.py migrate-global --project <installed-project-directory>
+```
+
+Only BeeCount's old `beecount-release` / `release` / `isolated-app-cloud-qa` are recognized, leaving other global skills untouched. Old directories are moved outside the discovery path to `~/.local/share/beecount/project-skill-backups/<timestamp>/` and receipts are saved; `--backup-dir` can specify a private location. Backups contain full references, so migration is not a permanent deletion. If honeycomb's old plugin was installed, the corresponding plugin should also be uninstalled to avoid continuing to load old versions.
+
+Restart the client to refresh the list. In Claude Code, check `/skills` and confirm the path is the current project; in Codex, check the skill list in a new session. `status` proves the path matches the source and does not claim model invocation or successful release has run.
+
+## Sources for Release and QA
+
+When releasing, check App/Cloud independent versions and their respective real releases. Cloud full release notes are stored in GitHub Releases, and release drafts remain in BeeCount's ignored `.docs/changelogs/cloud-<version>.md`; website App and Cloud pages are paginated and synchronized in English and Chinese. The Cloud repository does not maintain a duplicate `CHANGELOG.md`.
+
+The QA runner reads project skills by default and records the repository SHA, directory content hash, version, and private source snapshot; explicit sources can use `--skill-dir`, with the old `--skill-repo` retained for compatibility. Skill migration does not alter existing runs, databases, emulators, or running services.

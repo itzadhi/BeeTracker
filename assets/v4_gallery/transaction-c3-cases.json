@@ -1,9 +1,9 @@
 [
   {
     "id": "focus-fx-tags",
-    "label": "外币＋3标签＋附件＋时间",
-    "title": "咖啡",
-    "note": "一杯拿铁",
+    "label": "Foreign Currency + 3 Tags + Attachment + Time",
+    "title": "Coffee",
+    "note": "A cup of latte",
     "kind": "expense",
     "amount": "−US$12.00",
     "converted": "≈ ¥85.20",
@@ -12,18 +12,18 @@
     "happenedAt": "2026-10-20T12:34:56",
     "showTime": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement"
     ],
     "attachments": 2,
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
     "id": "focus-everything",
-    "label": "外币＋长备注＋长标签＋两个统计标记",
-    "title": "差旅餐费",
-    "note": "与项目伙伴一起吃的工作晚餐，先垫付后报销",
+    "label": "Foreign Currency + Long Note + Long Tag + Two Stat Flags",
+    "title": "Business Travel Meal",
+    "note": "Business dinner with project partner, paid upfront and to be reimbursed later",
     "kind": "expense",
     "amount": "−US$68.00",
     "converted": "≈ ¥482.80",
@@ -32,25 +32,25 @@
     "happenedAt": "2026-10-20T19:26:40",
     "showTime": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销",
-      "与朋友一起",
-      "一个很长的自定义标签名称",
-      "年度计划内"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement",
+      "With Friends",
+      "A Very Long Custom Tag Name",
+      "Annual Plan"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 3,
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
     "id": "focus-huge",
-    "label": "大额外币＋多个标签，金额完整显示",
-    "title": "办公设备",
-    "note": "一次性采购",
+    "label": "Large Foreign Currency + Multiple Tags, Full Amount Display",
+    "title": "Office Equipment",
+    "note": "One-time purchase",
     "kind": "expense",
     "amount": "−US$1,234,567,890.12",
     "converted": "≈ ¥8,765,432,019.85",
@@ -59,17 +59,17 @@
     "happenedAt": "2026-10-20T16:12:00",
     "showTime": true,
     "tags": [
-      "设备采购",
-      "待报销",
-      "年度预算"
+      "Equipment Purchase",
+      "Pending Reimbursement",
+      "Annual Budget"
     ],
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
     "id": "focus-custom",
-    "label": "自定义图片＋完整日期＋长标签",
-    "title": "奶茶",
-    "note": "下午的奖励",
+    "label": "Custom Image + Full Date + Long Tag",
+    "title": "Milk Tea",
+    "note": "Afternoon treat",
     "kind": "expense",
     "amount": "−18.00",
     "icon": "Coffee",
@@ -79,16 +79,16 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "下午茶",
-      "一个很长的自定义标签名称",
-      "工作日"
+      "Afternoon Tea",
+      "A Very Long Custom Tag Name",
+      "Workday"
     ],
     "source": "C3 approved 1b631c7f — fixed synthetic design example",
     "image": "assets/v4_gallery/category-milk-tea.png"
   },
   {
-    "title": "差旅餐饮与住宿",
-    "note": "与项目伙伴一起垫付的差旅费用，已经保留付款凭证，回去统一报销",
+    "title": "Business Travel Dining & Lodging",
+    "note": "Business travel expenses paid upfront with project partners, payment voucher retained for unified reimbursement upon return",
     "kind": "expense",
     "amount": "−US$68.00",
     "converted": "≈ ¥482.80",
@@ -99,25 +99,25 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销",
-      "与朋友一起",
-      "一个很长的自定义标签名称",
-      "年度计划内"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement",
+      "With Friends",
+      "A Very Long Custom Tag Name",
+      "Annual Plan"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 9,
     "id": "cross-all",
-    "label": "全部字段：长备注／账本／排除标记／附件／标签／完整日期",
+    "label": "All Fields: Long Note / Ledger / Exclusion Flag / Attachments / Tags / Full Date",
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
-    "title": "差旅餐饮与住宿",
-    "note": "与项目伙伴一起垫付的差旅费用，已经保留付款凭证，回去统一报销",
+    "title": "Business Travel Dining & Lodging",
+    "note": "Business travel expenses paid upfront with project partners, payment voucher retained for unified reimbursement upon return",
     "kind": "expense",
     "amount": "−US$1,234,567,890.12",
     "converted": "≈ ¥8,765,432,019.85",
@@ -128,25 +128,25 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销",
-      "与朋友一起",
-      "一个很长的自定义标签名称",
-      "年度计划内"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement",
+      "With Friends",
+      "A Very Long Custom Tag Name",
+      "Annual Plan"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 9,
     "id": "cross-big-all",
-    "label": "长原币＋长折算＋所有字段",
+    "label": "Long Original + Long Converted + All Fields",
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
-    "title": "差旅餐饮与住宿",
-    "note": "与项目伙伴一起垫付的差旅费用，已经保留付款凭证，回去统一报销",
+    "title": "Business Travel Dining & Lodging",
+    "note": "Business travel expenses paid upfront with project partners, payment voucher retained for unified reimbursement upon return",
     "kind": "expense",
     "amount": "−US$12.00",
     "converted": "≈ ¥8,765,432,019.85",
@@ -157,25 +157,25 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销",
-      "与朋友一起",
-      "一个很长的自定义标签名称",
-      "年度计划内"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement",
+      "With Friends",
+      "A Very Long Custom Tag Name",
+      "Annual Plan"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 9,
     "id": "cross-big-conversion",
-    "label": "短原币＋长折算＋所有元信息",
+    "label": "Short Original + Long Converted + All Meta Info",
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
-    "title": "历史账户转账",
-    "note": "与项目伙伴一起垫付的差旅费用，已经保留付款凭证，回去统一报销",
+    "title": "Historical Account Transfer",
+    "note": "Business travel expenses paid upfront with project partners, payment voucher retained for unified reimbursement upon return",
     "kind": "transfer",
     "amount": "US$1,234,567,890.12",
     "converted": "≈ ¥8,765,432,019.85",
@@ -186,25 +186,25 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销",
-      "与朋友一起",
-      "一个很长的自定义标签名称",
-      "年度计划内"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement",
+      "With Friends",
+      "A Very Long Custom Tag Name",
+      "Annual Plan"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 9,
     "id": "cross-transfer",
-    "label": "历史转账：长账户对＋全部元信息",
+    "label": "Historical Transfer: Long Account Pair + All Meta Info",
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
-    "title": "差旅餐饮与住宿",
-    "note": "与项目伙伴一起垫付的差旅费用，已经保留付款凭证，回去统一报销",
+    "title": "Business Travel Dining & Lodging",
+    "note": "Business travel expenses paid upfront with project partners, payment voucher retained for unified reimbursement upon return",
     "kind": "expense",
     "amount": "−US$1,234,567,890.12",
     "converted": "≈ ¥8,765,432,019.85",
@@ -215,27 +215,27 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销",
-      "与朋友一起",
-      "一个很长的自定义标签名称",
-      "年度计划内"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement",
+      "With Friends",
+      "A Very Long Custom Tag Name",
+      "Annual Plan"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 9,
     "id": "cross-readonly-batch",
-    "label": "只读＋批量＋所有字段，选择与编辑均禁用",
+    "label": "Readonly + Batch + All Fields, Selection & Editing Disabled",
     "readOnly": true,
     "selected": false,
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
-    "title": "差旅餐饮与住宿",
-    "note": "与项目伙伴一起垫付的差旅费用，已经保留付款凭证，回去统一报销",
+    "title": "Business Travel Dining & Lodging",
+    "note": "Business travel expenses paid upfront with project partners, payment voucher retained for unified reimbursement upon return",
     "kind": "expense",
     "amount": "−US$1,234,567,890.12",
     "converted": "≈ ¥8,765,432,019.85",
@@ -246,26 +246,26 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销",
-      "与朋友一起",
-      "一个很长的自定义标签名称",
-      "年度计划内"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement",
+      "With Friends",
+      "A Very Long Custom Tag Name",
+      "Annual Plan"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 9,
     "id": "cross-hidden",
-    "label": "隐藏金额：所有元信息、标签与完整日期仍保留",
+    "label": "Hidden Amount: All Meta Info, Tags & Full Date Retained",
     "hidden": true,
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
-    "title": "差旅餐饮与住宿",
-    "note": "与项目伙伴一起垫付的差旅费用，已经保留付款凭证，回去统一报销",
+    "title": "Business Travel Dining & Lodging",
+    "note": "Business travel expenses paid upfront with project partners, payment voucher retained for unified reimbursement upon return",
     "kind": "expense",
     "amount": "−US$1,234,567,890.12",
     "converted": "≈ ¥8,765,432,019.85",
@@ -276,27 +276,27 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "工作日",
-      "旅行",
-      "待报销",
-      "与朋友一起",
-      "一个很长的自定义标签名称",
-      "年度计划内"
+      "Workday",
+      "Travel",
+      "Pending Reimbursement",
+      "With Friends",
+      "A Very Long Custom Tag Name",
+      "Annual Plan"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 9,
     "id": "cross-note-first",
-    "label": "备注优先＋大额＋缺失账户",
+    "label": "Note Priority + Large Amount + Missing Account",
     "noteFirst": true,
-    "categoryLabel": "差旅餐饮与住宿",
+    "categoryLabel": "Business Travel Dining & Lodging",
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   },
   {
-    "title": "差旅餐饮与住宿",
-    "note": "与项目伙伴一起垫付的差旅费用，已经保留付款凭证，回去统一报销",
+    "title": "Business Travel Dining & Lodging",
+    "note": "Business travel expenses paid upfront with project partners, payment voucher retained for unified reimbursement upon return",
     "kind": "expense",
     "amount": "−12,345,678.90",
     "converted": null,
@@ -307,15 +307,15 @@
     "showTime": true,
     "showFullDate": true,
     "tags": [
-      "一个很长的自定义标签名称"
+      "A Very Long Custom Tag Name"
     ],
     "status": [
-      "不计收支",
-      "不计预算"
+      "Exclude from Income/Expense",
+      "Exclude from Budget"
     ],
     "attachments": 9,
     "id": "cross-midnight",
-    "label": "完整日期零点＋全部元信息＋单个长标签",
+    "label": "Full Date Midnight + All Meta Info + Single Long Tag",
     "source": "C3 approved 1b631c7f — fixed synthetic design example"
   }
 ]

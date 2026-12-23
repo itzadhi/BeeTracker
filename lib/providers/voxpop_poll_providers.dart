@@ -22,7 +22,7 @@ class VoxPopPollState {
   final DateTime? bannerCooldownAt;
   final bool loaded;
 
-  /// 当前未过期的全部进行中问卷（定向优先）。
+  /// All current unexpired ongoing polls (targeted priority first).
   List<VoxPopPoll> activePolls([DateTime? now]) {
     final current = now ?? DateTime.now();
     return VoxPopPollClient.sortPollsByPriority(
@@ -30,11 +30,11 @@ class VoxPopPollState {
     );
   }
 
-  /// 尚未参与的进行中问卷。
+  /// Ongoing polls not yet participated in.
   List<VoxPopPoll> pendingPolls([DateTime? now]) =>
       activePolls(now).where((p) => !votedIds.contains(p.id)).toList();
 
-  /// 首页当前最多展示的 1 条横幅投票（遵守 24 小时冷却与定向优先）。
+  /// Maximum 1 banner poll currently displayed on the home page (respecting 24-hour cooldown and targeted priority).
   VoxPopPoll? homeBannerPoll([DateTime? now]) =>
       VoxPopPollStore.selectHomeBannerPoll(
         polls: polls,
@@ -106,7 +106,7 @@ class VoxPopPollNotifier extends StateNotifier<VoxPopPollState> {
         channel: channel,
       );
 
-  /// 立即从本地缓存恢复投票状态，不发起网络请求。
+  /// Immediately restore vote status from local cache without making network requests.
   Future<void> loadCached() async {
     try {
       final store = await _store();
@@ -119,11 +119,11 @@ class VoxPopPollNotifier extends StateNotifier<VoxPopPollState> {
         loaded: true,
       );
     } catch (e) {
-      logger.warning('VoxPop', '加载本地投票状态失败: $e');
+      logger.warning('VoxPop', 'Failed to load local poll status: $e');
     }
   }
 
-  /// 本地记录一次 App 打开（离线也会计入，等下次拉取投票时顺路匿名汇总）。
+  /// Locally record an App open (counted even when offline, anonymously summarized along the way during the next poll fetch).
   Future<void> recordAppOpen({required bool isColdStart}) async {
     if (!activityEnabled) return;
     try {
@@ -131,11 +131,11 @@ class VoxPopPollNotifier extends StateNotifier<VoxPopPollState> {
       await _activityStore(prefs)
           .recordOpen(_clock(), isColdStart: isColdStart);
     } catch (e) {
-      logger.warning('VoxPop', '记录本地打开次数失败: $e');
+      logger.warning('VoxPop', 'Failed to record local open count: $e');
     }
   }
 
-  /// 按节流策略向 VoxPop 拉取进行中投票；顺路携带方案 B 零 ID 周期与打开计数，断网静默。
+  /// Fetch ongoing polls from VoxPop according to throttle policy; along the way, carry Plan B zero-ID cycle and open count, remaining silent on network disconnection.
   Future<void> refreshIfNeeded({
     required Locale locale,
     bool force = false,
@@ -162,7 +162,7 @@ class VoxPopPollNotifier extends StateNotifier<VoxPopPollState> {
       try {
         activity = await activityStore?.prepare(now);
       } catch (e) {
-        logger.warning('VoxPop', '准备活动批次失败: $e');
+        logger.warning('VoxPop', 'Failed to prepare activity batch: $e');
       }
       final feed = await client.fetchActivePolls(
         channel: channel,
@@ -174,7 +174,7 @@ class VoxPopPollNotifier extends StateNotifier<VoxPopPollState> {
         try {
           await activityStore?.acknowledge(ack);
         } catch (e) {
-          logger.warning('VoxPop', '保存活动批次确认失败: $e');
+          logger.warning('VoxPop', 'Failed to save activity batch confirmation: $e');
         }
       }
       final polls = feed.polls;
@@ -188,7 +188,7 @@ class VoxPopPollNotifier extends StateNotifier<VoxPopPollState> {
         loaded: true,
       );
     } catch (e) {
-      logger.info('VoxPop', '静默跳过投票检查: $e');
+      logger.info('VoxPop', 'Silently skipping poll check: $e');
     } finally {
       _fetching = false;
     }

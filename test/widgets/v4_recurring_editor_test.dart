@@ -7,8 +7,6 @@ import 'package:beetracker/pages/transaction/recurring_transaction_edit_page.dar
 import 'package:beetracker/pages/transaction/recurring/bindings/recurring_editor_controls.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/services/data/recurring_transaction_service.dart';
-import 'package:beetracker/dev/component_gallery/bindings/recurring_editor_preview.dart';
-import 'package:beetracker/dev/component_gallery/recurring_editor_sample.dart';
 import 'package:beecount_business_ui/recurring_editor.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:drift/native.dart';
@@ -644,24 +642,6 @@ void main() {
                 find.byKey(const ValueKey('recurring-editor-save')))
             .onPressed,
         isNull);
-  });
-
-  scenario('真实只读预览和局部草稿样例不更新模板或创建交易', (t) async {
-    screen(t);
-    final before = await seed();
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(child: RecurringEditorPreview()))));
-    await t.pumpAndSettle();
-    expect(form(t).enabled, false);
-    expect(form(t).onType, isNull);
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(child: RecurringEditorSample()))));
-    await t.pumpAndSettle();
-    await t.ensureVisible(find.widgetWithText(BeeButton, l.commonSave));
-    await t.tap(find.widgetWithText(BeeButton, l.commonSave));
-    await t.pumpAndSettle();
-    expect((await repo.getAllRecurringTransactions()).single, before);
-    expect(await db.select(db.transactions).get(), isEmpty);
   });
 
   for (final brightness in Brightness.values) {

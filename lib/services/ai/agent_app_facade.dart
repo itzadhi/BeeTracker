@@ -239,7 +239,7 @@ final class AgentAppFacade {
               _pendingAuthorizations[request.authorizationId] =
                   authorization.broker;
               logger.info(
-                  'AgentCore', '工具等待用户授权', authorization._requestLogData);
+                  'AgentCore', 'Tool waiting for user authorization', authorization._requestLogData);
               emit(AgentToolAuthorizationRequestedEvent(request));
             },
       onSettled: _pendingAuthorizations.remove,
@@ -261,7 +261,7 @@ final class AgentAppFacade {
     String? providedRunId,
   }) async {
     final runId = providedRunId ?? _runIdFactory();
-    logger.info('AgentCore', '运行开始', {
+    logger.info('AgentCore', 'Run started', {
       'runId': runId,
       'ledgerId': ledgerId,
       'userMessage': message,
@@ -349,7 +349,7 @@ final class AgentAppFacade {
             );
       requestContext['memories'] =
           memories.map((item) => item.content).toList();
-      logger.debug('AgentCore', '本地记忆已加载', {
+      logger.debug('AgentCore', 'Local memory loaded', {
         'runId': runId,
         'count': memories.length,
         'memoryIds': memories.map((memory) => memory.id).toList(),
@@ -368,7 +368,7 @@ final class AgentAppFacade {
       return name == 'record_transaction_from_text' ||
           scope.allowsExplicitMemory;
     }));
-    logger.debug('AgentCore', '本次运行工具目录已选择', {
+    logger.debug('AgentCore', 'Tool catalog selected for this run', {
       'runId': runId,
       'tools': toolSelection.names.toList()..sort(),
     });
@@ -437,7 +437,7 @@ final class AgentAppFacade {
             status: 'partial',
             errorMessage: 'reply_interrupted_after_commit');
       } catch (error, stack) {
-        logger.error('AgentCore', '已取回账单回执，运行记录更新失败', error, stack);
+        logger.error('AgentCore', 'Bill receipt retrieved, run record update failed', error, stack);
       }
       return AgentChatResponse(
           runId: runId,
@@ -448,7 +448,7 @@ final class AgentAppFacade {
       final executionSettings = await _executionSettingsStore.read();
       final budget = executionSettings.budgetFor(message,
           review: requestContext['review'] == true);
-      logger.debug('AgentCore', '本地执行深度已加载', {
+      logger.debug('AgentCore', 'Local execution depth loaded', {
         'runId': runId,
         'maximumModelTurns': budget.turns,
         'maximumToolCalls': budget.calls,
@@ -499,7 +499,7 @@ final class AgentAppFacade {
             : null,
         singleUseToolNames: toolSelection.singleUseToolNames,
         deduplicatedToolNames: toolSelection.deduplicatedToolNames,
-        singleUseToolDenialReason: (_) => '同一条消息只能记账一次。',
+        singleUseToolDenialReason: (_) => 'Each message can only be used to record a transaction once.',
         cancellationToken: cancellationToken,
         countsAsReadProgress: (data) =>
             !{'ambiguous', 'unmatched'}.contains(data['matchStatus']),
@@ -521,7 +521,7 @@ final class AgentAppFacade {
       if (result.wasCancelled) {
         final receipt = await interruptedReceipt();
         if (receipt != null) return receipt;
-        logger.info('AgentCore', '运行已由用户停止', {
+        logger.info('AgentCore', 'Run stopped by user', {
           'runId': runId,
           'executedToolCalls': result.executedCalls.length,
           'deniedToolCalls': result.deniedCalls.length,
@@ -538,7 +538,7 @@ final class AgentAppFacade {
       if (LedgerQueryCallValidator.hasUnresolvedIssue(result)) {
         final receipt = await interruptedReceipt();
         if (receipt != null) return receipt;
-        logger.warning('AgentCore', '查询参数校验未纠正，拒绝错误答案', {
+        logger.warning('AgentCore', 'Query parameter validation not corrected, rejecting incorrect answer', {
           'runId': runId,
           'issues':
               result.rejectedCalls.map((call) => call.issue.code).toList(),
@@ -556,7 +556,7 @@ final class AgentAppFacade {
           ),
         );
       }
-      logger.info('AgentCore', '运行结束', {
+      logger.info('AgentCore', 'Run ended', {
         'runId': runId,
         'executedToolCalls': result.executedCalls.length,
         'deniedToolCalls': result.deniedCalls.length,
@@ -628,7 +628,7 @@ final class AgentAppFacade {
           : baseResponse;
       final response = resolved.withFollowUpSuggestions(suggestions,
           allowPromptSuggestions: canSuggest, queryContext: queryContext);
-      logger.info('AgentCore', '运行结果已生成', {
+      logger.info('AgentCore', 'Run result generated', {
         'runId': runId,
         'responseType': response.type,
         'text': response.text,
@@ -651,7 +651,7 @@ final class AgentAppFacade {
           : await _textOnlyReply(
               runId, message, requestContext, cancellationToken, l10n);
       if (plain != null) return plain;
-      logger.warning('AgentCore', '模型不支持原生 Agent 能力', {'runId': runId});
+      logger.warning('AgentCore', 'Model does not support native Agent capabilities', {'runId': runId});
       await _memoryRepository.finishRun(
         runId: runId,
         status: 'failed',
@@ -669,7 +669,7 @@ final class AgentAppFacade {
       final receipt = await interruptedReceipt();
       if (receipt != null) return receipt;
       await _recordFailedToolAudits(failedToolAudits);
-      logger.warning('AgentCore', '模型回合超时', {'runId': runId});
+      logger.warning('AgentCore', 'Model turn timed out', {'runId': runId});
       await _memoryRepository.finishRun(
         runId: runId,
         status: 'failed',
@@ -686,7 +686,7 @@ final class AgentAppFacade {
       final receipt = await interruptedReceipt();
       if (receipt != null) return receipt;
       await _recordFailedToolAudits(failedToolAudits);
-      logger.error('AgentCore', '运行失败', error, stackTrace);
+      logger.error('AgentCore', 'Run failed', error, stackTrace);
       await _memoryRepository.finishRun(
         runId: runId,
         status: 'failed',
@@ -719,7 +719,7 @@ final class AgentAppFacade {
             await _textOnlyReply(runId, message, context, cancellation, l10n);
         if (reply != null) return reply;
       }
-      logger.warning('AgentCore', '能力探测确认模型不支持原生工具', {
+      logger.warning('AgentCore', 'Capability probe confirms model does not support native tools', {
         'runId': runId,
         'detail': capabilities?.detail,
       });
@@ -738,11 +738,11 @@ final class AgentAppFacade {
       );
     } on Object catch (error, stackTrace) {
       // A transient probe/cache failure must not replace the real model call.
-      logger.warning('AgentCore', '模型能力预检失败，继续实际请求', {
+      logger.warning('AgentCore', 'Model capability precheck failed, continuing actual request', {
         'runId': runId,
         'error': error.toString(),
       });
-      logger.debug('AgentCore', '模型能力预检异常堆栈', {
+      logger.debug('AgentCore', 'Model capability precheck exception stack trace', {
         'runId': runId,
         'stackTrace': stackTrace.toString(),
       });
@@ -834,7 +834,7 @@ final class AgentAppFacade {
       );
       requestContext['recentMessages'] = prepared.recentMessages;
       requestContext['summary'] = prepared.summary;
-      logger.debug('AgentCore', '会话上下文已加载', {
+      logger.debug('AgentCore', 'Conversation context loaded', {
         'runId': runId,
         'conversationId': conversationId,
         'count': prepared.recentMessages.length,
@@ -844,12 +844,12 @@ final class AgentAppFacade {
       // Conversation context is optional. A local history read failure must
       // not prevent the current request or turn history into a write source.
       requestContext['recentMessages'] = const <Map<String, Object?>>[];
-      logger.warning('AgentCore', '会话上下文加载失败', {
+      logger.warning('AgentCore', 'Failed to load conversation context', {
         'runId': runId,
         'conversationId': conversationId,
         'error': error.toString(),
       });
-      logger.debug('AgentCore', '会话上下文异常堆栈', {
+      logger.debug('AgentCore', 'Conversation context exception stack trace', {
         'runId': runId,
         'stackTrace': stackTrace.toString(),
       });
@@ -899,7 +899,7 @@ final class AgentAppFacade {
         entry.key: _ObservedAgentTool(
           delegate: entry.value,
           onStarted: (call) {
-            logger.info('AgentCore', '工具开始执行', {
+            logger.info('AgentCore', 'Tool started execution', {
               'runId': runId,
               'callId': call.id,
               'tool': call.name,
@@ -924,9 +924,9 @@ final class AgentAppFacade {
               if (error != null) 'error': error.toString(),
             };
             if (error == null) {
-              logger.info('AgentCore', '工具执行结束', data);
+              logger.info('AgentCore', 'Tool execution ended', data);
             } else {
-              logger.warning('AgentCore', '工具执行失败', data);
+              logger.warning('AgentCore', 'Tool execution failed', data);
             }
             emit?.call(
               AgentToolCompletedEvent(
@@ -961,7 +961,7 @@ final class AgentAppFacade {
       );
     }
     for (final denied in result.deniedCalls) {
-      logger.warning('AgentCore', '工具调用已拒绝', {
+      logger.warning('AgentCore', 'Tool call denied', {
         'runId': runId,
         'callId': denied.call.id,
         'tool': denied.call.name,
@@ -1156,7 +1156,7 @@ final class _RunAuthorization
       requester: this,
       onPersistenceError: (error, stackTrace) {
         _persistenceFailed = true;
-        logger.warning('AgentCore', '工具授权偏好保存失败', {
+        logger.warning('AgentCore', 'Tool authorization preference save failed', {
           ..._requestLogData,
           'choice': _choice?.name,
           'persisted': false,
@@ -1191,11 +1191,11 @@ final class _RunAuthorization
     _choice = null;
     _persistenceFailed = false;
     if (_canceled) {
-      return const AgentPolicyDecision.deny('用户未授权此操作。');
+      return const AgentPolicyDecision.deny('User has not authorized this operation.');
     }
     final decision = await _policy.decide(request, call);
     if (_currentRequest != null) {
-      logger.info('AgentCore', '工具授权决定已完成', {
+      logger.info('AgentCore', 'Tool authorization decision completed', {
         ..._requestLogData,
         'choice': _choice?.name,
         'persisted': _choice == AgentToolAuthorizationChoice.alwaysAllow &&
@@ -1204,7 +1204,7 @@ final class _RunAuthorization
     }
     // Cancellation can arrive while permission lookup or persistence is pending,
     // including paths which never ask the broker (stored alwaysAllow).
-    return _canceled ? const AgentPolicyDecision.deny('用户未授权此操作。') : decision;
+    return _canceled ? const AgentPolicyDecision.deny('User has not authorized this operation.') : decision;
   }
 
   @override

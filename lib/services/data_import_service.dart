@@ -5,13 +5,13 @@ import '../data/repositories/transaction_repository.dart' show BatchAttachmentDa
 import 'currency/rate_math.dart';
 import 'system/logger_service.dart';
 
-/// 统一的数据导入服务
+/// Unified data import service
 ///
-/// 用于CSV导入和云端恢复，确保两者使用相同的导入逻辑
+/// Used for CSV import and cloud restore, ensuring both use identical import logic
 
-// --- 导入数据模型 ---
+// --- Import Data Models ---
 
-/// 导入账户数据
+/// Import account data
 class ImportAccount {
   final String name;
   final String? type;
@@ -26,17 +26,17 @@ class ImportAccount {
   });
 }
 
-/// 导入分类数据
+/// Import category data
 class ImportCategory {
   final String name;
   final String kind; // 'income' or 'expense'
   final int level; // 1 or 2
-  final int sortOrder; // 排序顺序
+  final int sortOrder; // Sort order
   final String? icon;
-  final String? parentName; // 二级分类的父分类名称
-  final String? iconType; // 图标类型: material / custom / community
-  final String? customIconPath; // 自定义图标路径
-  final String? communityIconId; // 社区图标ID
+  final String? parentName; // Parent category name for subcategories
+  final String? iconType; // Icon type: material / custom / community
+  final String? customIconPath; // Custom icon path
+  final String? communityIconId; // Community icon ID
 
   const ImportCategory({
     required this.name,
@@ -51,7 +51,7 @@ class ImportCategory {
   });
 }
 
-/// 导入标签数据
+/// Import tag data
 class ImportTag {
   final String name;
   final String? color;
@@ -62,7 +62,7 @@ class ImportTag {
   });
 }
 
-/// 导入附件数据
+/// Import attachment data
 class ImportAttachment {
   final String fileName;
   final String? originalName;
@@ -85,7 +85,7 @@ class ImportAttachment {
   });
 }
 
-/// 导入交易数据
+/// Import transaction data
 class ImportTransaction {
   final String type; // 'income', 'expense', 'transfer'
   final double amount;
@@ -93,14 +93,14 @@ class ImportTransaction {
   final String? categoryKind;
   final DateTime happenedAt;
   final String? note;
-  final String? accountName; // 普通账户（收入/支出）
-  final String? fromAccountName; // 转出账户（转账）
-  final String? toAccountName; // 转入账户（转账）
-  final List<String>? tagNames; // 标签名称列表
-  final int? categoryId; // 预解析的分类ID（优先于categoryName）
-  final List<ImportAttachment>? attachments; // 附件元数据列表
-  final String? syncId; // 跨设备同步唯一标识
-  /// v30 多币种:CSV 币种列(反馈10)。null → 账户币种/账本本位币兜底。
+  final String? accountName; // Regular account (income/expense)
+  final String? fromAccountName; // Source account (transfer)
+  final String? toAccountName; // Target account (transfer)
+  final List<String>? tagNames; // List of tag names
+  final int? categoryId; // Pre-resolved category ID (takes precedence over categoryName)
+  final List<ImportAttachment>? attachments; // List of attachment metadata
+  final String? syncId; // Unique identifier for cross-device sync
+  /// v30 Multi-currency: CSV currency column (feedback 10). null -> account currency / ledger base currency fallback.
   final String? currencyCode;
 
   const ImportTransaction({
@@ -121,16 +121,16 @@ class ImportTransaction {
   });
 }
 
-/// 统一的导入数据格式
+/// Unified import data format
 class ImportData {
   final List<ImportAccount> accounts;
   final List<ImportCategory> categories;
   final List<ImportTag> tags;
   final List<ImportTransaction> transactions;
 
-  /// 账本名称（可选，用于更新账本信息）
+  /// Ledger name (optional, used to update ledger info)
   final String? ledgerName;
-  /// 货币（可选，用于更新账本信息）
+  /// Currency (optional, used to update ledger info)
   final String? currency;
 
   const ImportData({
@@ -143,7 +143,7 @@ class ImportData {
   });
 }
 
-/// 导入结果
+/// Import result
 class ImportResult {
   final int inserted;
   final int failed;
@@ -154,27 +154,26 @@ class ImportResult {
   });
 }
 
-// --- 数据导入服务 ---
+// --- Data Import Service ---
 
-/// 通用数据导入服务
+/// General data import service
 ///
-/// 提供统一的导入逻辑，支持：
-/// - 账户创建（全局按名称去重）
-/// - 分类创建（先一级后二级）
-/// - 标签创建
-/// - 交易插入（批量写入）
-/// - 标签关联
+/// Provides unified import logic supporting:
+/// - Account creation (globally deduplicated by name)
+/// - Category creation (top-level first, then subcategories)
+/// - Tag creation
+/// - Transaction insertion (batch write)
+/// - Tag association
 class DataImportService {
-  /// 导入数据到指定账本
+  /// Import data to the specified ledger
   ///
-  /// [repo] - 数据仓库
-  /// [ledgerId] - 目标账本ID
-  /// [data] - 导入数据
-  /// [defaultCurrency] - 默认货币（用于创建账户）
-  /// [onProgress] - 进度回调 (done, total)
-  /// [recordChanges] - 默认 true,会调 repo.insertTransactionsBatch 时登记
-  ///   changeTracker。FullPull 路径传 false,避免"从云端拉下来的数据又反向推
-  ///   回去"。
+  /// [repo] - Data repository
+  /// [ledgerId] - Target ledger ID
+  /// [data] - Import data
+  /// [defaultCurrency] - Default currency (used for creating accounts)
+  /// [onProgress] - Progress callback (done, total)
+  /// [recordChanges] - Default true, registers with changeTracker when repo.insertTransactionsBatch is called.
+  ///   Pass false for FullPull path to avoid pushing downloaded cloud data back up.
   Future<ImportResult> importData(
     BaseRepository repo,
     int ledgerId,
@@ -183,7 +182,7 @@ class DataImportService {
     void Function(int done, int total)? onProgress,
     bool recordChanges = true,
   }) async {
-    // 1. 更新账本信息（如果提供）
+    // 1. Update ledger info (if provided)
     if (data.ledgerName != null || data.currency != null) {
       try {
         await repo.updateLedger(
@@ -194,20 +193,20 @@ class DataImportService {
       } catch (_) {}
     }
 
-    // 2. 导入账户
+    // 2. Import accounts
     final accountNameToId = await importAccounts(
       repo,
       data.accounts,
       defaultCurrency: data.currency ?? defaultCurrency,
     );
 
-    // 3. 导入分类
+    // 3. Import categories
     final categoryCache = await importCategories(repo, data.categories);
 
-    // 4. 导入标签
+    // 4. Import tags
     final tagNameToId = await importTags(repo, data.tags);
 
-    // 5. 导入交易
+    // 5. Import transactions
     final result = await importTransactions(
       repo,
       ledgerId,
@@ -222,7 +221,7 @@ class DataImportService {
     return result;
   }
 
-  /// 导入账户(全局按名称去重)。public — sync_diff_service 也复用,避免维护两套。
+  /// Import accounts (globally deduplicated by name). public — also reused by sync_diff_service to avoid maintaining two sets.
   Future<Map<String, int>> importAccounts(
     BaseRepository repo,
     List<ImportAccount> accounts,
@@ -231,7 +230,7 @@ class DataImportService {
     final accountNameToId = <String, int>{};
 
     if (accounts.isEmpty) return accountNameToId;
-    logger.info('AccountImport', '开始导入账户: ${accounts.length} 个');
+    logger.info('AccountImport', 'Started importing accounts: ${accounts.length}');
     final sw = Stopwatch()..start();
     int created = 0;
 
@@ -244,7 +243,7 @@ class DataImportService {
       for (final acc in accounts) {
         if (!accountNameToId.containsKey(acc.name)) {
           final id = await repo.createAccount(
-            ledgerId: 0, // 账户独立,不绑定账本
+            ledgerId: 0, // Accounts are independent, not bound to a ledger
             name: acc.name,
             type: acc.type ?? 'cash',
             currency: acc.currency ?? defaultCurrency,
@@ -255,15 +254,15 @@ class DataImportService {
         }
       }
       logger.info('AccountImport',
-          '账户导入完成: 新增=$created 已存在=${accounts.length - created} 耗时=${sw.elapsedMilliseconds}ms');
+          'Account import complete: Added=$created Existing=${accounts.length - created} TimeTaken=${sw.elapsedMilliseconds}ms');
     } catch (e, st) {
-      logger.error('AccountImport', '账户导入失败', e, st);
+      logger.error('AccountImport', 'Account import failed', e, st);
     }
 
     return accountNameToId;
   }
 
-  /// 导入分类(先一级后二级)。public — sync_diff_service 复用。
+  /// Import categories (top-level first, then subcategories). public — reused by sync_diff_service.
   Future<Map<String, int>> importCategories(
     BaseRepository repo,
     List<ImportCategory> categories,
@@ -271,30 +270,30 @@ class DataImportService {
     final categoryCache = <String, int>{}; // key: kind|name -> id
 
     if (categories.isEmpty) return categoryCache;
-    logger.info('CategoryImport', '开始导入分类: ${categories.length} 个');
+    logger.info('CategoryImport', 'Started importing categories: ${categories.length}');
     final sw = Stopwatch()..start();
     int created = 0;
 
     try {
-      // 获取所有现有分类
+      // Get all existing categories
       final existingExpense = await repo.getTopLevelCategories('expense');
       final existingIncome = await repo.getTopLevelCategories('income');
       final existingCategoryMap = <String, int>{};
 
       for (final cat in [...existingExpense, ...existingIncome]) {
         existingCategoryMap['${cat.kind}|${cat.name}'] = cat.id;
-        // 获取子分类
+        // Get subcategories
         final subCats = await repo.getSubCategories(cat.id);
         for (final sub in subCats) {
           existingCategoryMap['${sub.kind}|${sub.name}'] = sub.id;
         }
       }
 
-      // 分离一级和二级分类
+      // Separate top-level and subcategories
       final level1 = categories.where((c) => c.level == 1 || c.parentName == null).toList();
       final level2 = categories.where((c) => c.level == 2 && c.parentName != null).toList();
 
-      // 导入一级分类
+      // Import top-level categories
       for (final cat in level1) {
         final key = '${cat.kind}|${cat.name}';
         if (existingCategoryMap.containsKey(key)) {
@@ -309,7 +308,7 @@ class DataImportService {
           categoryCache[key] = id;
           created++;
 
-          // 如果有自定义图标信息，更新图标
+          // Update icon if custom icon info is present
           if (cat.iconType != null && cat.iconType != 'material') {
             await repo.updateCategoryIcon(
               id,
@@ -322,13 +321,13 @@ class DataImportService {
         }
       }
 
-      // 导入二级分类
+      // Import subcategories
       for (final cat in level2) {
         final key = '${cat.kind}|${cat.name}';
         if (existingCategoryMap.containsKey(key)) {
           categoryCache[key] = existingCategoryMap[key]!;
         } else {
-          // 查找父分类ID
+          // Find parent category ID
           final parentKey = '${cat.kind}|${cat.parentName}';
           final parentId = categoryCache[parentKey];
           if (parentId != null) {
@@ -341,7 +340,7 @@ class DataImportService {
             );
             categoryCache[key] = id;
 
-            // 如果有自定义图标信息，更新图标
+            // Update icon if custom icon info is present
             if (cat.iconType != null && cat.iconType != 'material') {
               await repo.updateCategoryIcon(
                 id,
@@ -355,15 +354,15 @@ class DataImportService {
         }
       }
       logger.info('CategoryImport',
-          '分类导入完成: 新增=$created 已存在=${categories.length - created} 耗时=${sw.elapsedMilliseconds}ms');
+          'Category import complete: Added=$created Existing=${categories.length - created} TimeTaken=${sw.elapsedMilliseconds}ms');
     } catch (e, st) {
-      logger.error('CategoryImport', '分类导入失败', e, st);
+      logger.error('CategoryImport', 'Category import failed', e, st);
     }
 
     return categoryCache;
   }
 
-  /// 导入标签。public — sync_diff_service 复用。
+  /// Import tags. public — reused by sync_diff_service.
   Future<Map<String, int>> importTags(
     BaseRepository repo,
     List<ImportTag> tags,
@@ -372,7 +371,7 @@ class DataImportService {
 
     if (tags.isEmpty) return tagNameToId;
 
-    logger.info('TagImport', '开始导入标签: ${tags.length} 个');
+    logger.info('TagImport', 'Started importing tags: ${tags.length}');
     final sw = Stopwatch()..start();
     int created = 0;
     int updated = 0;
@@ -385,9 +384,9 @@ class DataImportService {
         existingTagMap[tag.name] = tag;
       }
 
-      // 单条 await 循环 — 标签量通常小(<100),没批量接口暂保持,但去掉 per-row
-      // INFO 日志:N 个标签会打 3N 条 INFO,把 logger 队列冲爆,导致后续 import
-      // 阶段的日志被淹没,用户感知"日志不全"。
+      // Single await loop — tag volume is typically small (<100), keeping it as is since there is no batch interface, but removing per-row
+      // INFO logs: N tags would generate 3N INFO logs, flooding the logger queue and causing logs in subsequent import
+      // phases to be drowned out, leading to user perception of "incomplete logs".
       for (final tag in tags) {
         if (!tagNameToId.containsKey(tag.name)) {
           final id = await repo.createTag(name: tag.name, color: tag.color);
@@ -402,26 +401,25 @@ class DataImportService {
         }
       }
       logger.info('TagImport',
-          '标签导入完成: 新增=$created 更新=$updated 耗时=${sw.elapsedMilliseconds}ms');
+          'Tag import complete: Added=$created Updated=$updated TimeTaken=${sw.elapsedMilliseconds}ms');
     } catch (e, st) {
-      logger.error('TagImport', '标签导入失败', e, st);
+      logger.error('TagImport', 'Tag import failed', e, st);
     }
 
     return tagNameToId;
   }
 
-  /// 导入交易(统一 batch 路径,tag/attachment 跟 tx 一起 batch insert)
+  /// Import transactions (unified batch path, tags/attachments are batch inserted along with transactions)
   ///
-  /// **历史**:之前"有标签/附件"的 tx 走单条 await 路径,
-  ///   `insertTransactionCompanion` → `updateTransactionTags` → `createAttachment`
-  /// 各开自己的 BEGIN/COMMIT,N+1 + 嵌套事务双重放大,1 万条带标签数据要几十
-  /// 分钟。
+  /// **History**: Previously, transactions with "tags/attachments" used a single await path,
+  ///   where `insertTransactionCompanion` → `updateTransactionTags` → `createAttachment`
+  /// each opened their own BEGIN/COMMIT. With N+1 + nested transaction double amplification, 10,000 tagged data rows took dozens of minutes.
   ///
-  /// **现在**:全部走 `insertTransactionsBatchWithRelations`,500 条 / 批,
-  /// 一个 db.transaction 内 batch insert tx + tag + attachment + local_changes,
-  /// 把 N 次 BEGIN/COMMIT/fsync 折叠成 1 次。
+  /// **Now**: All use `insertTransactionsBatchWithRelations`, 500 rows per batch,
+  /// batch inserting tx + tag + attachment + local_changes within a single db.transaction,
+  /// collapsing N BEGIN/COMMIT/fsync operations into 1.
   ///
-  /// public — sync_diff_service 复用。
+  /// public — reused by sync_diff_service.
   Future<ImportResult> importTransactions(
     BaseRepository repo,
     int ledgerId,
@@ -437,11 +435,11 @@ class DataImportService {
     int processed = 0;
     final total = transactions.length;
     logger.info('TxImport',
-        '开始导入交易: $total 条 (recordChanges=$recordChanges)');
+        'Started importing transactions: $total items (recordChanges=$recordChanges)');
 
-    // v30 交易级多币种(02 §六导入修补):批量预取本位币/账户币种/有效汇率,
-    // 逐条填 currencyCode + nativeAmount,不再落 NULL(NULL 行 L11 检测
-    // 需 join 兜底,且外币账户导入折算会静默 1:1)。
+    // v30 Transaction-level multi-currency (02 §6 Import Patch): Batch prefetch base currency / account currency / effective exchange rates,
+    // fill currencyCode + nativeAmount per row, no longer falling back to NULL (NULL rows require L11 check
+    // with join fallback, and foreign currency account import conversions would silently default to 1:1).
     final ledger = await repo.getLedgerById(ledgerId);
     final ledgerBase = ((ledger?.currency.isNotEmpty ?? false)
             ? ledger!.currency
@@ -465,19 +463,19 @@ class DataImportService {
         ],
       );
     } catch (e) {
-      logger.warning('TxImport', '导入取汇率失败,外币交易将按 1:1 待 L11 捞回: $e');
+      logger.warning('TxImport', 'Failed to fetch exchange rates during import; foreign currency transactions will fall back to 1:1 pending L11 recovery: $e');
     }
     final overallSw = Stopwatch()..start();
 
     const batchSize = 500;
-    // 批次缓冲:tx 列表 + 按 batch 内 index 索引的关联数据
+    // Batch buffer: list of txs + related data indexed by index within the batch
     final batchTx = <TransactionsCompanion>[];
     final batchTagsByIndex = <int, List<int>>{};
     final batchAttachmentsByIndex = <int, List<BatchAttachmentData>>{};
 
     final localCategoryCache = Map<String, int>.from(categoryCache);
 
-    // 把当前缓冲 flush 到 repo。捕获异常时整批算 failed,继续下一批。
+    // Flush current buffer to repo. If an exception is caught, the entire batch is marked failed, and processing continues with the next batch.
     Future<void> flush() async {
       if (batchTx.isEmpty) return;
       final size = batchTx.length;
@@ -491,9 +489,9 @@ class DataImportService {
         );
         inserted += ids.length;
         logger.info('TxImport',
-            'flush 批次: size=$size 耗时=${batchSw.elapsedMilliseconds}ms 累计=${processed + size}/$total');
+            'Flush batch: size=$size TimeTaken=${batchSw.elapsedMilliseconds}ms Cumulative=${processed + size}/$total');
       } catch (e, st) {
-        logger.error('TxImport', '批次 flush 失败,本批 $size 条算 failed', e, st);
+        logger.error('TxImport', 'Batch flush failed, $size items in this batch counted as failed', e, st);
         failed += size;
       }
       processed += size;
@@ -504,7 +502,7 @@ class DataImportService {
     }
 
     for (final tx in transactions) {
-      // 解析分类ID
+      // Resolve category ID
       int? categoryId;
       if (tx.categoryId != null) {
         categoryId = tx.categoryId;
@@ -522,7 +520,7 @@ class DataImportService {
         }
       }
 
-      // 解析账户ID
+      // Resolve account ID
       int? accountId;
       int? toAccountId;
       if (tx.type == 'transfer') {
@@ -548,7 +546,7 @@ class DataImportService {
         }
       }
 
-      // 解析标签ID — toSet().toList() 去重,因为底层 batch insert 不查重
+      // Resolve tag IDs — deduplicate using toSet().toList() since underlying batch insert does not check for duplicates
       final tagIds = <int>[];
       if (tx.tagNames != null) {
         for (final tagName in tx.tagNames!) {
@@ -571,8 +569,8 @@ class DataImportService {
       }
       final uniqueTagIds = tagIds.toSet().toList();
 
-      // v30:交易币种 = CSV 币种列(显式,反馈10)?? 账户币种 ?? 本位币;
-      // 折算快照同币种 = amount,外币按有效汇率,取不到 = amount(L11 可捞回)。
+      // v30: Transaction currency = CSV currency column (explicit, feedback 10) ?? account currency ?? base currency;
+      // Conversion snapshot same currency = amount, foreign currency using effective rate, if unavailable = amount (recoverable via L11).
       final txCurrency = ((tx.currencyCode?.isNotEmpty ?? false)
               ? tx.currencyCode!
               : null) ??
@@ -587,7 +585,7 @@ class DataImportService {
                   rates: importRates) ??
               tx.amount);
 
-      // 构建交易记录
+      // Build transaction record
       final txCompanion = TransactionsCompanion.insert(
         ledgerId: ledgerId,
         type: tx.type,
@@ -627,14 +625,14 @@ class DataImportService {
       }
     }
 
-    // 刷剩余
+    // Flush remaining
     await flush();
 
     logger.info('TxImport',
-        '交易导入完成: 总数=$total 成功=$inserted 失败=$failed 总耗时=${overallSw.elapsedMilliseconds}ms');
+        'Transaction import complete: Total=$total Inserted=$inserted Failed=$failed TotalTime=${overallSw.elapsedMilliseconds}ms');
     return ImportResult(inserted: inserted, failed: failed);
   }
 }
 
-/// 全局单例
+/// Global singleton
 final dataImportService = DataImportService();

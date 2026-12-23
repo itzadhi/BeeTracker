@@ -3,9 +3,9 @@ import 'dart:convert';
 import '../../data/db.dart';
 import '../../utils/credit_card_statement.dart';
 
-/// 实体序列化工具
-/// 将本地 Drift 实体转为 JSON payload（用于 sync push）
-/// 以及从 JSON payload 还原为本地实体
+/// Entity serialization utility
+/// Converts local Drift entities to JSON payloads (for sync push)
+/// and restores JSON payloads to local entities
 class EntitySerializer {
   // ==================== Transaction ====================
 
@@ -25,14 +25,14 @@ class EntitySerializer {
     List<String>? tagSyncIds,
     List<Map<String, dynamic>>? attachments,
   }) {
-    // 同时带 *Name 和 *Id（syncId）到服务端。服务端的 read 会优先按 id 反查
-    // snapshot 里当前 entity 的名字，名字字段只作为历史/兼容兜底。这样任何
-    // 实体重命名都不依赖"每个引用位点的 cascade 改写"，兑现"按 id 取实时
-    // 名字"的承诺。
+    // Both *Name and *Id (syncId) are sent to the server. Server-side read will prioritize querying by id
+    // for the current entity's name in the snapshot, with the name field serving only as a history/compatibility fallback. This way, any
+    // entity renaming does not rely on "cascade rewriting at each reference site", fulfilling the promise of
+    // "getting the real-time name by id".
     //
-    // ledgerSyncId 是跨设备关键：change log 外层的 ledger_id 是推送方的本地
-    // int id，对端设备可能匹配不上；payload 里带上 ledger 的 syncId，对端
-    // apply 时能先按 syncId 找到本地账本，再用 int id 兜底。
+    // ledgerSyncId is crucial across devices: the outer ledger_id of the change log is the pusher's local
+    // int id, which the peer device might not match; carrying the ledger's syncId in the payload allows the peer
+    // on apply to first find the local ledger by syncId, then fallback to the int id.
     return {
       'syncId': tx.syncId,
       if (tx.recurringId != null) 'localRecurringOrigin': true,
@@ -40,13 +40,13 @@ class EntitySerializer {
       'amount': tx.amount,
       'happenedAt': tx.happenedAt.toUtc().toIso8601String(),
       'note': tx.note,
-      // 账单标记(D2 两个独立 bool)。camelCase 键与 server 端
-      // _LEDGER_MERGE_SPECS / projection upsert 对齐 —— 改键名会让标记跨设备静默丢失。
+      // Transaction flags (D2 two independent bools). camelCase keys aligned with the server side
+      // _LEDGER_MERGE_SPECS / projection upsert — changing key names will cause flags to be silently lost across devices.
       'excludeFromStats': tx.excludeFromStats,
       'excludeFromBudget': tx.excludeFromBudget,
-      // v30 交易级多币种:原币种 + 折账本本位币快照(与 server 0018 两列对齐)。
-      // 有值才发:NULL 发出去会被 server merge 视为"不更新"(None 被过滤),
-      // 语义等价;省略保持 payload 干净。
+      // v30 transaction-level multi-currency: original currency + ledger base currency snapshot (aligned with server 0018 two columns).
+      // Send only when present: NULL sent out will be treated by server merge as "no update" (None filtered out),
+      // semantic equivalence; omission keeps the payload clean.
       if (tx.currencyCode != null) 'currencyCode': tx.currencyCode,
       if (tx.nativeAmount != null) 'nativeAmount': tx.nativeAmount,
       if (ledgerSyncId != null && ledgerSyncId.isNotEmpty)
@@ -55,13 +55,13 @@ class EntitySerializer {
       'categoryKind': categoryKind,
       if (categorySyncId != null && categorySyncId.isNotEmpty)
         'categoryId': categorySyncId,
-      // null 时用空串而不是省略字段 / null。server _merge_from_spec 过滤
-      // None 不过滤空串,空串到 upsert_tx 里 _as_str("") → None,projection
-      // 写 NULL。这是"用户在 mobile 选'不选账户'/'清空账户'"能传达给 server
-      // 的唯一路径 — 字段省略 / None 都会被 merge 视为"不更新",老 account
-      // 永远保留。account_name 也必须空串,否则会看到 account_sync_id=NULL
-      // 但 account_name="现金"的不一致状态(web 显示账户名还在 = 像没刷新)。
-      // tx 没账户的初始状态(从来没选过)等价于"清空",也走这条逻辑,无害。
+      // Use an empty string instead of omitting the field / null when null. Server _merge_from_spec filters
+      // None but does not filter empty strings. Empty string in upsert_tx goes to _as_str("") → None, projection
+      // writes NULL. This is the only path for "user selects 'no account' / 'clear account' on mobile" to convey to the server
+      // — field omission / None are both treated by merge as "no update", and the old account
+      // is preserved forever. account_name must also be an empty string, otherwise you would see an inconsistent state where
+      // account_sync_id=NULL but account_name="Cash" (web shows account name still present = looks like it wasn't refreshed).
+      // The initial state of tx having no account (never selected before) is equivalent to "cleared", also following this logic, harmless.
       'accountName': accountName ?? '',
       'accountId': accountSyncId ?? '',
       'fromAccountName': fromAccountName ?? '',
@@ -72,9 +72,9 @@ class EntitySerializer {
       // keys leaves tags untouched in a partial change.
       if (tagNames != null) 'tags': tagNames.join(','),
       if (tagSyncIds != null) 'tagIds': tagSyncIds,
-      // 即使是 `[]` 也必须写出来，不能变 null 后被 if-spread 过滤掉。否则
-      // A 端删光所有附件时 payload 里完全没有 attachments 字段 → B 端没法
-      // 区分"没发送附件信息"和"全删光了"，B 就永远同步不到删除。
+      // Even if it is `[]` it must be written out, and cannot become null and be filtered out by if-spread. Otherwise
+      // when end A deletes all attachments, the payload has no attachments field at all → end B cannot
+      // distinguish between "no attachment info sent" and "all deleted", and B would never sync the deletion.
       if (attachments != null) 'attachments': attachments,
     };
   }
@@ -97,14 +97,14 @@ class EntitySerializer {
       if (account.creditLimit != null) 'creditLimit': account.creditLimit,
       if (account.billingDay != null) 'billingDay': account.billingDay,
       if (account.paymentDueDay != null) 'paymentDueDay': account.paymentDueDay,
-      // 信用卡账单日当天消费归属偏好(#697):仅信用卡且已显式配置合法值时发送，
-      // 缺键时由服务端 _USER_MERGE_SPECS 保留既有云端偏好。
+      // Credit card billing day consumption attribution preference (#697): sent only for credit cards and when a valid value is explicitly configured,
+      // when key is missing, server _USER_MERGE_SPECS preserves existing cloud preferences.
       if (account.type == 'credit_card' && validBillingDayRule != null)
         'billingDayRule': validBillingDayRule,
       if (account.bankName != null) 'bankName': account.bankName,
       if (account.cardLastFour != null) 'cardLastFour': account.cardLastFour,
       if (account.note != null) 'note': account.note,
-      // 账户隐藏(#240)。非空 bool + 默认 false,同账单标记的
+      // Account hidden (#240). Non-null bool + default false, like billing flags
       // excludeFromStats/excludeFromBudget 无条件发送(不用 if-null 省略)。
       'hidden': account.hidden,
     };
@@ -112,8 +112,8 @@ class EntitySerializer {
 
   // ==================== ExchangeRateOverride ====================
 
-  /// 字段与 server 端 projection.upsert_exchange_rate_override 一一对应;
-  /// 方向:1 quote = rate base。
+  /// Fields correspond 1:1 with server-side projection.upsert_exchange_rate_override;
+  /// Direction: 1 quote = rate base.
   static Map<String, dynamic> serializeExchangeRateOverride(
       ExchangeRateOverride o) {
     return {
@@ -146,16 +146,16 @@ class EntitySerializer {
         'customIconPath': category.customIconPath,
       if (category.communityIconId != null)
         'communityIconId': category.communityIconId,
-      // 自定义图标上传到云后的引用，让 web 端能直接拉到对应文件。
+      // Reference after custom icon upload to cloud, allowing the web side to pull the corresponding file directly.
       if (iconCloudFileId != null) 'iconCloudFileId': iconCloudFileId,
       if (iconCloudSha256 != null) 'iconCloudSha256': iconCloudSha256,
       if (parentName != null)
         'parentName': parentName
       else if (category.level == 1 && category.parentId == null)
         'parentName': '',
-      // 共享账本二级分类:parent 的稳定 syncId,server 端 projection.upsert_category
-      // 直接用,不再依赖 parent_name 反查(同名 + 重命名场景更稳)。
-      // 当二级分类升级为一级分类(level==1, parentId==null)时显式发空串以清除云端旧父引用。
+    // Shared ledger subcategory: parent's stable syncId, directly used by server-side projection.upsert_category,
+    // no longer relying on parent_name reverse lookup (more stable in same-name + rename scenarios).
+    // When a subcategory is upgraded to a primary category (level==1, parentId==null), explicitly send an empty string to clear the old cloud parent reference.
       if (parentSyncId != null)
         'parentSyncId': parentSyncId
       else if (category.level == 1 && category.parentId == null)
@@ -176,10 +176,10 @@ class EntitySerializer {
 
   // ==================== Ledger ====================
 
-  /// 账本元数据(名字 / 币种 / 月度起始日)的跨设备 payload。字段名对齐 server
-  /// `WriteLedgerMetaUpdateRequest`,server materialize 时会用这些字段
-  /// 更新 `ledger_snapshot` 的 top-level `ledgerName` / `currency`。
-  /// `monthStartDay` 对齐 server `ReadLedgerOut.month_start_day`(1-28)。
+  /// Cross-device payload for ledger metadata (name / currency / month start day). Field names align with server
+  /// `WriteLedgerMetaUpdateRequest`, server materialize will use these fields
+  /// to update top-level `ledgerName` / `currency` of `ledger_snapshot`.
+  /// `monthStartDay` aligns with server `ReadLedgerOut.month_start_day` (1-28).
   static Map<String, dynamic> serializeLedger(Ledger ledger) {
     return {
       'syncId': ledger.syncId,
@@ -191,9 +191,9 @@ class EntitySerializer {
 
   // ==================== Budget ====================
 
-  /// 预算的跨设备同步 payload。ledgerSyncId / categorySyncId 用于对端 apply
-  /// 时把本地 int id 对齐过去(跟 transaction payload 同一套思路)。categoryId
-  /// 仅分类预算有值。
+  /// Cross-device sync payload for budget. ledgerSyncId / categorySyncId are used by peer apply
+  /// to align local int ids (same approach as transaction payload). categoryId
+  /// has a value only for category budgets.
   static Map<String, dynamic> serializeBudget(
     Budget budget, {
     String? ledgerSyncId,

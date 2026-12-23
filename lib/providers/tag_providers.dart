@@ -5,37 +5,37 @@ import '../utils/shared_ledger_picker_filter.dart';
 import 'database_providers.dart';
 import 'shared_ledger_providers.dart';
 
-/// 标签列表刷新触发器
+/// Tag list refresh trigger
 final tagListRefreshProvider = StateProvider<int>((ref) => 0);
 
-/// 当前账本是否允许在标签选择器中创建标签。
+/// Whether the current ledger allows creating tags in the tag selector.
 ///
-/// 标签仍是 user-scoped；共享账本的 Editor 只能使用 Owner 同步下来的标签，
-/// 因此不能在共享账本记账流程里创建自己的标签。
+/// Tags remain user-scoped; editors in a shared ledger can only use tags synced by the owner,
+/// and therefore cannot create their own tags during the shared ledger transaction flow.
 final canCreateTagForCurrentLedgerProvider = Provider<bool>((ref) {
-  // 切换账本触发 reload 时 Riverpod 会保留 previous value；权限判断不能沿用
-  // 上一个个人/Owner 账本，否则进入 Editor 账本的短窗口仍会暴露创建入口。
+  // When switching ledgers triggers a reload, Riverpod retains the previous value; permission checks cannot reuse
+  // the previous personal/owner ledger, otherwise the short window entering an editor ledger would still expose the creation entry.
   final ledger = ref.watch(currentLedgerProvider).unwrapPrevious().valueOrNull;
   if (ledger == null) return false;
   return !ledger.isShared || ledger.myRole == 'owner';
 });
 
-/// 所有标签列表 Provider（响应式）
+/// All tags list Provider (reactive)
 final allTagsStreamProvider = StreamProvider<List<Tag>>((ref) {
   ref.watch(tagListRefreshProvider);
   final repo = ref.watch(repositoryProvider);
   return repo.watchAllTags();
 });
 
-/// 所有标签列表 Provider（Future版本）
+/// All tags list Provider (Future version)
 final allTagsProvider = FutureProvider<List<Tag>>((ref) async {
   ref.watch(tagListRefreshProvider);
   final repo = ref.watch(repositoryProvider);
   return await repo.getAllTags();
 });
 
-/// §7 共享账本 picker:按当前 ledger 过滤后的 tags。
-/// Editor + 共享账本 → 只看 Owner mirror tags;单人账本 / Owner → 排除 mirror。
+/// §7 Shared ledger picker: tags filtered by current ledger.
+/// Editor + shared ledger -> view only owner mirror tags; personal ledger / owner -> exclude mirror.
 final tagsForCurrentLedgerProvider = FutureProvider<List<Tag>>((ref) =>
     ref.watch(tagsForLedgerProvider(ref.watch(currentLedgerIdProvider)).future));
 
@@ -49,58 +49,58 @@ final tagsForLedgerProvider = FutureProvider.family<List<Tag>, int>((ref, ledger
   return repo.db.filterTagsForLedger(all, ctx);
 });
 
-/// 标签列表带统计信息 Provider（响应式）
-/// 返回每个标签及其关联的交易数量
+/// Tag list with stats Provider (reactive)
+/// Returns each tag and its associated transaction count
 final tagsWithStatsProvider = StreamProvider<List<({Tag tag, int transactionCount})>>((ref) {
   ref.watch(tagListRefreshProvider);
-  // §7 决策 v25:Owner 资源不 mirror 主表,管理页直接读主 Tags。
+  // §7 Decision v25: Owner resources do not mirror the main table; management page reads main tags directly.
   final repo = ref.watch(repositoryProvider);
   return repo.watchTagsWithStats();
 });
 
-/// 交易关联的标签 Provider
-/// 根据交易ID获取该交易的所有标签
+/// Transaction-associated tags Provider
+/// Gets all tags for a transaction based on transaction ID
 final transactionTagsProvider = StreamProvider.family<List<Tag>, int>((ref, transactionId) {
   final repo = ref.watch(repositoryProvider);
   return repo.watchTagsForTransaction(transactionId);
 });
 
-/// 标签详情 Provider（响应式）
+/// Tag detail Provider (reactive)
 final tagDetailProvider = StreamProvider.family<Tag?, int>((ref, tagId) {
   final repo = ref.watch(repositoryProvider);
   return repo.watchTag(tagId);
 });
 
-/// 标签统计信息 Provider
-/// 返回标签的交易数、总支出、总收入
+/// Tag stats Provider
+/// Returns transaction count, total expense, and total income for a tag
 final tagStatsProvider = FutureProvider.family<({int count, double expense, double income}), int>((ref, tagId) async {
   ref.watch(tagListRefreshProvider);
   final repo = ref.watch(repositoryProvider);
   return await repo.getTagStats(tagId);
 });
 
-/// 标签下的交易列表 Provider（响应式）
+/// Transaction list under tag Provider (reactive)
 final tagTransactionsProvider = StreamProvider.family<List<Transaction>, int>((ref, tagId) {
   final repo = ref.watch(repositoryProvider);
   return repo.watchTransactionsByTag(tagId);
 });
 
-/// 批量获取多个交易的标签 Provider
-/// 用于交易列表优化，避免 N+1 查询
+/// Batch fetch tags for multiple transactions Provider
+/// Used for transaction list optimization to avoid N+1 queries
 final batchTransactionTagsProvider = FutureProvider.family<Map<int, List<Tag>>, List<int>>((ref, transactionIds) async {
   if (transactionIds.isEmpty) return {};
   final repo = ref.watch(repositoryProvider);
   return await repo.getTagsForTransactions(transactionIds);
 });
 
-/// §7 共享账本 picker 用:最近使用 tags 按当前 ledger 过滤后的版本。
+/// §7 Shared ledger picker use: recently used tags filtered by current ledger.
 ///
-/// 两条分支各走各的取数,**不共用** `filterTagsForLedger`(#443):
-/// - 单人账本 / Owner → 主表 `getRecentlyUsedTags`(tags ⨝ transaction_tags)。
-/// - 共享账本 Editor → `recentSharedTagsForLedger`,从 TransactionTagOverrides
-///   取。Editor 的 tag 关联不在主表,而 `filterTagsForLedger` 又是"丢弃入参返回
-///   全量 mirror"的语义,把 recent 子集喂给它会被放大成全量,「最近使用」于是
-///   跟「全部标签」一字不差。
+/// Both branches take their own fetching path, **not sharing** `filterTagsForLedger` (#443):
+/// - Personal ledger / Owner -> Main table `getRecentlyUsedTags` (tags ⨝ transaction_tags).
+/// - Shared ledger Editor -> `recentSharedTagsForLedger`, fetched from TransactionTagOverrides.
+///   Editor's tag associations are not in the main table, and `filterTagsForLedger` has the semantic
+///   of "discarding input parameter and returning full mirror", feeding the recent subset into it would
+///   be amplified to full size, making "recently used" identical to "all tags".
 final recentTagsForCurrentLedgerProvider = FutureProvider<List<Tag>>((ref) async {
   ref.watch(tagListRefreshProvider);
   ref.watch(sharedResourceRefreshProvider);
@@ -118,16 +118,16 @@ final recentTagsForCurrentLedgerProvider = FutureProvider<List<Tag>>((ref) async
   return repo.getRecentlyUsedTags(limit: 10);
 });
 
-/// 最近使用的标签 Provider
-/// 用于标签选择器快速选择
+/// Recently used tags Provider
+/// Used for quick selection in the tag selector
 final recentlyUsedTagsProvider = FutureProvider<List<Tag>>((ref) async {
   ref.watch(tagListRefreshProvider);
   final repo = ref.watch(repositoryProvider);
   return await repo.getRecentlyUsedTags(limit: 10);
 });
 
-/// 标签搜索结果 Provider
-/// 根据关键字搜索标签
+/// Tag search results Provider
+/// Searches tags based on keyword
 final tagSearchResultsProvider = FutureProvider.family<List<Tag>, String>((ref, keyword) async {
   final allTags = await ref.watch(allTagsProvider.future);
 
@@ -141,7 +141,7 @@ final tagSearchResultsProvider = FutureProvider.family<List<Tag>, String>((ref, 
   ).toList();
 });
 
-/// 检查标签名是否重复 Provider
+/// Check if tag name is duplicate Provider
 final isTagNameDuplicateProvider = FutureProvider.family<bool, ({String name, int? excludeId})>((ref, params) async {
   final repo = ref.watch(repositoryProvider);
   return await repo.isTagNameDuplicate(name: params.name, excludeId: params.excludeId);

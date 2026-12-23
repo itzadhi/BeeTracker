@@ -4,7 +4,6 @@ import 'package:beetracker/data/db.dart';
 import 'package:beetracker/data/repositories/local/local_repository.dart';
 import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/pages/category/category_migration_page.dart';
-import 'package:beetracker/dev/component_gallery/bindings/category_migration_preview.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/pages/shared/selectors/category_selector_dialog.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart';
@@ -102,7 +101,7 @@ void main() {
   }
 
   Future<void> open(WidgetTester t,
-      {int? preselect, bool live = false, bool narrow = false}) async {
+      {int? preselect, bool narrow = false}) async {
     t.view.physicalSize = narrow ? const Size(320, 568) : const Size(398, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
@@ -132,14 +131,8 @@ void main() {
                               result = await Navigator.push<bool>(
                                   context,
                                   MaterialPageRoute(
-                                      builder: (_) => live
-                                          ? const Scaffold(
-                                              body: SingleChildScrollView(
-                                                  child:
-                                                      LiveCategoryMigrationPreview()))
-                                          : CategoryMigrationPage(
-                                              preselectedFromCategory:
-                                                  category)));
+                                      builder: (_) => CategoryMigrationPage(
+                                          preselectedFromCategory: category)));
                             })))))));
     await t.tap(find.text('进入'));
     await ready(t, find.byType(BeeCategoryMigrationPair));
@@ -474,32 +467,6 @@ void main() {
                 findRichText: true)),
         findsOneWidget);
     expect(t.takeException(), isNull);
-    await close(t);
-  });
-  testWidgets('业务验收读取真实迁移信息，不写数据；入口传递原来源分类', (t) async {
-    await open(t, live: true);
-    final before = await tx();
-    await t.tap(
-        find.bySemanticsLabel(RegExp('^${l(t).categoryMigrationFromLabel} ·')));
-    await ready(t, find.byType(CategorySelectorDialog));
-    await t.enterText(find.byType(TextField), '合成咖啡');
-    await t.pumpAndSettle();
-    await t.tap(sourceChip());
-    await t.pumpAndSettle();
-    await targetSelect(t);
-    await ready(t, find.text('2笔 · 可迁移'));
-    expect(repo.writeCalls, 0);
-    expect(await tx(), before);
-    await t.ensureVisible(find.text('打开分类迁移'));
-    await t.pump();
-    await t.tap(find.text('打开分类迁移'));
-    await ready(t, find.byType(CategoryMigrationPage));
-    expect(
-        t
-            .widget<CategoryMigrationPage>(find.byType(CategoryMigrationPage))
-            .preselectedFromCategory
-            ?.id,
-        source);
     await close(t);
   });
 }

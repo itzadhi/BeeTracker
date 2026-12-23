@@ -19,9 +19,9 @@ import '../../styles/tokens.dart';
 import 'support/bindings/support_frame.dart';
 import 'support/bindings/support_platform.dart';
 
-/// 从「我的」或首页打开投票入口：
-/// - 只有 1 份进行中投票 → 直接打开内嵌投票 WebView
-/// - 同时存在 ≥2 份进行中投票 → 弹出底部列表选择后再进入对应投票
+/// Opens the voting entry from "Mine" or the home page:
+/// - Only 1 ongoing poll → Directly opens the embedded voting WebView
+/// - 2 or more ongoing polls simultaneously → Pops up a bottom list to select from before entering the corresponding poll
 Future<void> openVoxPopPollEntry(
   BuildContext context,
   WidgetRef ref,
@@ -122,12 +122,12 @@ String formatPollDeadlineLabel(BuildContext context, VoxPopPoll poll) {
   return l10n.pollMetaDeadline(formatted);
 }
 
-/// 应用内投票 WebView（加载 VoxPop `/embed/:id?chrome=app`）。
+/// In-app voting WebView (loads VoxPop `/embed/:id?chrome=app`).
 ///
-/// - 跟随 App 深浅模式与主题色；
-/// - 放行 VoxPop 同源与 Cloudflare Turnstile 验证域名，其余外链转系统浏览器；
-/// - 通过 `BeePollBridge` 接收提交回执事件，自动标记本机已参与；
-/// - 右上角提供外部浏览器兜底入口。
+/// - Follows App light/dark mode and theme color;
+/// - Allows VoxPop same-origin and Cloudflare Turnstile verification domains, with other external links opening in the system browser;
+/// - Receives submission receipt events via `BeePollBridge`, automatically marking the local device as participated;
+/// - Provides a fallback entry for the external browser in the top right.
 class PollWebViewPage extends ConsumerStatefulWidget {
   const PollWebViewPage({super.key, required this.poll});
 
@@ -153,7 +153,7 @@ class _PollWebViewPageState extends ConsumerState<PollWebViewPage> {
     final initialHost = _embedUri?.host.toLowerCase() ?? '';
     if (initialHost.isNotEmpty && lower == initialHost) return true;
     if (lower == 'beejz.com' || lower.endsWith('.beejz.com')) return true;
-    // 允许 Cloudflare Turnstile 人机校验域在内嵌页正常加载
+    // Allow Cloudflare Turnstile challenge domain to load normally in the embedded page
     if (lower == 'challenges.cloudflare.com') return true;
     return false;
   }
@@ -170,7 +170,7 @@ class _PollWebViewPageState extends ConsumerState<PollWebViewPage> {
         }
       }
     } catch (_) {
-      // 忽略异常消息，避免影响页面渲染
+      // Ignore exception messages to avoid affecting page rendering
     }
   }
 

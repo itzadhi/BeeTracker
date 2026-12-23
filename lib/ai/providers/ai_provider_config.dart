@@ -1,32 +1,32 @@
-/// AI 服务商配置
+/// AI service provider configuration
 ///
-/// 存储单个服务商的完整配置信息
+/// Stores complete configuration information for a single service provider
 class AIServiceProviderConfig {
-  /// 唯一标识（UUID）
+  /// Unique identifier (UUID)
   final String id;
 
-  /// 显示名称（如"智谱GLM"、"硅基流动"）
+  /// Display name (e.g., "Zhipu GLM", "SiliconFlow")
   final String name;
 
-  /// 是否为内置服务商（智谱GLM 是内置的，不可删除）
+  /// Whether it is a built-in provider (Zhipu GLM is built-in and cannot be deleted)
   final bool isBuiltIn;
 
   /// API Key
   final String apiKey;
 
-  /// Base URL（自定义服务商必填）
+  /// Base URL (required for custom providers)
   final String baseUrl;
 
-  /// 文本模型
+  /// Text model
   final String textModel;
 
-  /// 视觉模型
+  /// Vision model
   final String visionModel;
 
-  /// 语音模型
+  /// Audio model
   final String audioModel;
 
-  /// 创建时间
+  /// Creation time
   final DateTime createdAt;
 
   const AIServiceProviderConfig({
@@ -41,7 +41,7 @@ class AIServiceProviderConfig {
     required this.createdAt,
   });
 
-  /// 智谱GLM 默认配置
+  /// Zhipu GLM default configuration
   static AIServiceProviderConfig get zhipuDefault => AIServiceProviderConfig(
         id: 'zhipu_glm',
         name: '智谱GLM',
@@ -53,19 +53,19 @@ class AIServiceProviderConfig {
         createdAt: DateTime(2024, 1, 1),
       );
 
-  /// 配置是否有效（至少有 API Key）
+  /// Whether configuration is valid (at least has API Key)
   bool get isValid => apiKey.isNotEmpty;
 
-  /// 是否支持文本对话
+  /// Whether text chat is supported
   bool get supportsText => textModel.isNotEmpty;
 
-  /// 是否支持图片理解
+  /// Whether image understanding is supported
   bool get supportsVision => visionModel.isNotEmpty;
 
-  /// 是否支持语音转文字
+  /// Whether speech-to-text is supported
   bool get supportsSpeech => audioModel.isNotEmpty;
 
-  /// 复制并修改
+  /// Copy and modify
   AIServiceProviderConfig copyWith({
     String? id,
     String? name,
@@ -90,7 +90,7 @@ class AIServiceProviderConfig {
     );
   }
 
-  /// 从 JSON 创建
+  /// Create from JSON
   factory AIServiceProviderConfig.fromJson(Map<String, dynamic> json) {
     return AIServiceProviderConfig(
       id: json['id'] as String,
@@ -107,7 +107,7 @@ class AIServiceProviderConfig {
     );
   }
 
-  /// 转换为 JSON
+  /// Convert to JSON
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -126,17 +126,17 @@ class AIServiceProviderConfig {
   String toString() => 'AIServiceProviderConfig(id: $id, name: $name)';
 }
 
-/// AI 能力绑定配置
+/// AI capability binding configuration
 ///
-/// 存储每种能力使用哪个服务商
+/// Stores which provider each capability uses
 class AICapabilityBinding {
-  /// 文本对话使用的服务商 ID
+  /// Service provider ID used for text chat
   final String? textProviderId;
 
-  /// 图片理解使用的服务商 ID
+  /// Service provider ID used for image understanding
   final String? visionProviderId;
 
-  /// 语音转文字使用的服务商 ID
+  /// Service provider ID used for speech-to-text
   final String? speechProviderId;
 
   const AICapabilityBinding({
@@ -145,7 +145,7 @@ class AICapabilityBinding {
     this.speechProviderId,
   });
 
-  /// 默认绑定（全部使用智谱GLM）
+  /// Default binding (uses Zhipu GLM for all)
   static const AICapabilityBinding defaultBinding = AICapabilityBinding(
     textProviderId: 'zhipu_glm',
     visionProviderId: 'zhipu_glm',
@@ -174,7 +174,7 @@ class AICapabilityBinding {
     );
   }
 
-  /// 转换为 JSON
+  /// Convert to JSON
   Map<String, dynamic> toJson() {
     return {
       'textProviderId': textProviderId,
@@ -184,15 +184,15 @@ class AICapabilityBinding {
   }
 }
 
-/// AI 能力类型
+/// AI capability type
 enum AICapabilityType {
-  /// 文本对话
+  /// Text chat
   text,
 
-  /// 图片理解
+  /// Image understanding
   vision,
 
-  /// 语音转文字
+  /// Speech-to-text
   speech,
 }
 

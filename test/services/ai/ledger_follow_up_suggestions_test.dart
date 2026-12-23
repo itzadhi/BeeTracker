@@ -1,6 +1,5 @@
 import 'package:agentcore/agentcore.dart';
 import 'package:beetracker/l10n/app_localizations_en.dart';
-import 'package:beetracker/l10n/app_localizations_en.dart';
 import 'package:beetracker/models/assistant_follow_up_metadata.dart';
 import 'package:beetracker/services/ai/ledger_follow_up_suggestions.dart';
 import 'package:flutter_test/flutter_test.dart';

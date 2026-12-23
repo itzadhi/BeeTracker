@@ -46,8 +46,8 @@ final _recordingAccountProvider =
   return repo.getAccount(id);
 });
 
-/// 共享账本 tx 作者信息(创建人 + 最后编辑人)— 编辑器底部 sheet 用。
-/// editingTransactionId=null(新建 tx)或非共享账本 → 返 null,widget 不渲染。
+/// Shared ledger tx author info (creator + last editor) for editor bottom sheet.
+/// editingTransactionId=null (new tx) or non-shared ledger -> returns null, widget not rendered.
 class _TxAuthorInfo {
   const _TxAuthorInfo({
     required this.creatorUserId,
@@ -94,10 +94,10 @@ final _txAuthorInfoProvider =
   );
 });
 
-/// 紧凑头像组 — UX 规则(用户指定):
-///   - 创建人 != 编辑人:展示两个头像(long-press tooltip 区分"创建" / "最后编辑")
-///   - 创建人 == 编辑人 == 自己:不展示(自己的 tx 看自己头像无意义)
-///   - 创建人 == 编辑人 != 自己:展示一个头像(long-press tooltip "X 创建并编辑")
+/// Compact avatar group — UX rules (user specified):
+///   - creator != editor: show two avatars (long-press tooltip distinguishes "created" / "last edited")
+///   - creator == editor == self: do not show (seeing own avatar on own tx is meaningless)
+///   - creator == editor != self: show one avatar (long-press tooltip "X created and edited")
 class _TxAuthorAvatars extends ConsumerWidget {
   const _TxAuthorAvatars({required this.editingTransactionId});
 
@@ -115,7 +115,7 @@ class _TxAuthorAvatars extends ConsumerWidget {
     final meId = info.currentUserId;
     final sameUser = creatorId != null && creatorId == editorId;
 
-    // 单人(创建 == 编辑)且就是自己 → 整体不显示
+    // Single person (creator == editor) and it's self -> do not show overall
     if (sameUser && creatorId == meId) return const SizedBox.shrink();
 
     final cloud = ref.watch(beecountCloudProviderInstance).valueOrNull;
@@ -123,7 +123,7 @@ class _TxAuthorAvatars extends ConsumerWidget {
 
     final authors = <RecordingAuthor>[];
     if (sameUser) {
-      // 同一人(非自己):展示一个头像,tooltip 提示"创建并编辑"
+      // Same person (not self): show one avatar, tooltip says "Created and edited"
       authors.add(_author(
         member: info.memberOf(creatorId),
         userIdFallback: creatorId,
@@ -131,7 +131,7 @@ class _TxAuthorAvatars extends ConsumerWidget {
         tooltipBuilder: (name) => l10n.sharedTxCreatedAndEditedBy(name),
       ));
     } else {
-      // 创建人 + 编辑人是两个人:两个头像都展示
+      // Creator + editor are two different people: show both avatars
       if (creatorId != null) {
         authors.add(_author(
           member: info.memberOf(creatorId),
@@ -272,16 +272,16 @@ typedef AmountEditorResult = ({
 });
 
 class AmountEditorSheet extends ConsumerStatefulWidget {
-  final String categoryName; // 仅用于上层提交，不在UI展示
-  final int? categoryId; // 当前本地分类ID，用于筛选历史备注
-  final String? categorySyncId; // 共享账本分类同步ID，用于筛选历史备注
+  final String categoryName; // Used only for upstream submission, not displayed in UI
+  final int? categoryId; // Current local category ID, used to filter historical notes
+  final String? categorySyncId; // Shared ledger category sync ID, used to filter historical notes
   final DateTime initialDate;
   final double? initialAmount;
   final String? initialNote;
   final int? initialAccountId;
-  final List<int>? initialTagIds; // 初始标签ID列表
-  final bool showAccountPicker; // 是否显示账户选择
-  final bool allowContinueAdding; // 双击完成后回到分类选择继续新建
+  final List<int>? initialTagIds; // Initial tag ID list
+  final bool showAccountPicker; // Whether to show account selection
+  final bool allowContinueAdding; // Return to category selection to continue creating after double tap
   final FutureOr<void> Function(AmountEditorResult) onSubmit;
   final bool cardLayout;
   // The page reads this above Scaffold, which removes handled keyboard insets.
@@ -292,10 +292,10 @@ class AmountEditorSheet extends ConsumerStatefulWidget {
   final bool externalDraftChanged;
   final Future<void> Function(int ledgerId)? onLedgerChanged;
   final int ledgerId;
-  final int? editingTransactionId; // 编辑模式时的交易ID，用于显示已有附件
-  final String transactionKind; // 'expense' / 'income' / 'transfer'，决定标记开关可见性
-  final bool initialExcludeFromStats; // 不计入收支，编辑模式回显
-  final bool initialExcludeFromBudget; // 不计入预算，编辑模式回显
+  final int? editingTransactionId; // Transaction ID in edit mode, used to display existing attachments
+  final String transactionKind; // 'expense' / 'income' / 'transfer', determines flag switch visibility
+  final bool initialExcludeFromStats; // Exclude from income/expense, echo in edit mode
+  final bool initialExcludeFromBudget; // Exclude from budget, echo in edit mode
   // v30 编辑模式回显:该笔的原币种与折算快照(用于推隐含汇率,只改备注时
   // 折算基准不漂移,.docs/multi-currency-ledger 01 §4.2)。
   final String? initialCurrencyCode;
@@ -375,36 +375,36 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
   bool _mulKey1 = false; // 键1:+ ↔ ×
   bool _mulKey2 = false; // 键2:− ↔ ÷
 
-  // 高频备注列表（包含使用次数）
+  // Frequent notes list (includes usage count)
   List<NoteHistoryEntry> _frequentNotes = [];
 
-  // 备注框焦点节点
+  // Note field focus node
   final FocusNode _noteFocusNode = FocusNode();
   bool _noteFieldHasFocus = false;
   bool _cardNoteExpanded = false;
 
-  // 防重复提交标志
+  // Anti-duplicate submission flag
   bool _isSubmitting = false;
   Timer? _finishTapTimer;
   bool _discardConfirmed = false;
 
-  // 已选标签ID列表
+  // Selected tag ID list
   late List<int> _selectedTagIds;
 
-  // 待上传的附件列表（新建交易时）
+  // Pending attachments list (when creating a new transaction)
   List<File> _pendingAttachments = [];
 
-  // 交易标记（旗标弹窗）
+  // Transaction flags (flags dialog)
   bool _excludeFromStats = false;
   bool _excludeFromBudget = false;
 
-  // v30 交易级多币种(L7 自动探测 + L12 无账户手选)
-  String? _pickedCurrency; // 无账户时手选的币种;null = 本位币
-  String? _selectedAccountCurrency; // 所选账户的币种(异步查,null = 未选/未知)
-  String? _rateStr; // 本笔汇率(字符串);编辑模式初值=隐含汇率,用户可改
-  bool _rateManuallySet = false; // 手改/隐含汇率后不再被有效汇率覆盖
-  bool _fetchingRate = false; // 正在自动拉取汇率(汇率行显示获取中)
-  String? _rateFetchAttemptedFor; // 已自动拉过的币种(防循环重试)
+  // v30 transaction-level multi-currency (L7 auto-detect + L12 manual selection without account)
+  String? _pickedCurrency; // Currency selected manually when no account; null = base currency
+  String? _selectedAccountCurrency; // Selected account's currency (async query, null = unselected/unknown)
+  String? _rateStr; // Exchange rate for this entry (string); initial value in edit mode = implicit rate, user can change
+  bool _rateManuallySet = false; // No longer overridden by effective rate after manual/implicit rate change
+  bool _fetchingRate = false; // Automatically fetching exchange rate (rate row shows fetching)
+  String? _rateFetchAttemptedFor; // Currency already automatically fetched for (prevents retry loops)
 
   @override
   void initState() {
@@ -415,8 +415,8 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     _selectedAccountId = widget.initialAccountId;
     _selectedTagIds = List.from(widget.initialTagIds ?? []);
     _pickedCurrency = widget.initialCurrencyCode?.toUpperCase();
-    // 编辑外币交易:汇率行初值 = 该笔隐含汇率(nativeAmount / amount),
-    // 只改备注/分类时折算基准不漂移(01 §4.2)。
+    // Editing foreign currency transaction: initial rate row value = implicit rate for this entry (nativeAmount / amount),
+    // conversion baseline does not drift when only editing note/category (01 §4.2).
     final initAmount = widget.initialAmount ?? 0;
     final initNative = widget.initialNativeAmount;
     if (initNative != null && initAmount > 0) {
@@ -428,18 +428,18 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     if (widget.initialAccountId != null) {
       _loadAccountCurrency(widget.initialAccountId!);
     }
-    // 保留原始小数（最多两位），避免编辑已有记录时小数被截断为整数
+    // Retain original decimals (up to two places) to avoid decimals being truncated to integers when editing existing records
     _calc = RecordingAmountCalculator(initialAmount: widget.initialAmount);
     _noteCtrl.text = widget.initialNote ?? '';
 
-    // 监听焦点变化
+    // Listen to focus changes
     _noteFocusNode.addListener(() {
       setState(() {
         _noteFieldHasFocus = _noteFocusNode.hasFocus;
       });
     });
 
-    // 加载最近使用的备注
+    // Load recently used notes
     _loadRecentNotes();
   }
 
@@ -492,9 +492,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
 
   Future<void> _loadAccountCurrency(int accountId) async {
     final repo = ref.read(repositoryProvider);
-    // getAccountCurrencyByAnyId:正数查主表;负数是共享账本 Owner 资源的
-    // synthetic id(§7),查镜像表 —— 否则成员选 Owner 外币账户会被静默
-    // 解析成本位币(审查发现)。
+    // getAccountCurrencyByAnyId: positive numbers query main table; negative numbers are shared ledger Owner resources
+    // synthetic id (§7), query mirror table -- otherwise members selecting Owner foreign currency accounts would be silently
+    // resolved to base currency (discovered during review).
     final currency =
         await repo.getAccountCurrencyByAnyId(accountId).catchError((_) => null);
     if (!mounted || _selectedAccountId != accountId) return;
@@ -503,9 +503,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     });
   }
 
-  /// 交易币种(币种优先联动,第 6 条):手选币种 → 账户列表按它过滤,所选账户
-  /// 币种必然一致。有账户但其币种尚在异步加载时,fallback 手选币种(而非本位
-  /// 币,避免加载窗口内汇率行闪没)。
+  /// Transaction currency (currency priority linkage, rule 6): manually selected currency -> account list filtered by it, selected account
+  /// currency must match. If account exists but its currency is still loading asynchronously, fallback to manually selected currency (instead of base
+  /// currency, to prevent exchange rate row from flashing away during loading window).
   String _txCurrency() {
     if (widget.transactionKind == 'transfer' &&
         widget.fixedCurrencyCode != null) {
@@ -519,7 +519,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     return _pickedCurrency ?? ref.read(currentLedgerCurrencyProvider);
   }
 
-  /// 本笔汇率:手改/隐含 > 有效汇率(effectiveRatesForLedgerProvider)。
+  /// Rate for this entry: manual/implicit > effective rate (effectiveRatesForLedgerProvider).
   double? _currentRate() {
     if (_rateManuallySet) {
       final rate = double.tryParse(_rateStr ?? '');
@@ -542,8 +542,8 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     if (_rateFetchAttemptedFor == txCurrency) return;
     final ratesAsync = ref.read(effectiveRatesForLedgerProvider);
     final rates = ratesAsync.valueOrNull;
-    if (rates == null) return; // provider 尚未解析,等它先出结果
-    if (rates.containsKey(txCurrency)) return; // 已有汇率
+    if (rates == null) return; // provider not parsed yet, wait for result first
+    if (rates.containsKey(txCurrency)) return; // rate already exists
     _rateFetchAttemptedFor = txCurrency;
     setState(() => _fetchingRate = true);
     refreshExchangeRatesFromUi(ref, force: true, extraQuotes: {txCurrency})
@@ -561,13 +561,13 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       selected: _txCurrency(),
       primaryColor: Theme.of(context).colorScheme.primary,
       title: l10n.txCurrencyPickerTitle,
-      rateBase: base, // 展示各币种对账本主币种的汇率
+      rateBase: base, // Display exchange rate of each currency against ledger base currency
     );
     if (picked == null || !mounted) return;
     setState(() {
       _pickedCurrency =
           picked.toUpperCase() == base ? null : picked.toUpperCase();
-      // 换币种后隐含/手改汇率作废,重新带有效汇率
+      // Implicit/manual rate becomes invalid after changing currency, reload effective rate
       _rateStr = null;
       _rateManuallySet = false;
       // 币种优先联动(第 6 条):切币种 → 账户重置为不选,账户列表按新币种刷新
@@ -689,7 +689,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
 
     final rate = _currentRate();
     if (rate == null && !_fetchingRate) {
-      // 外币无汇率 → 自动拉一次(post-frame 防 build 中副作用;方法内幂等防重)
+      // Foreign currency without rate -> automatically fetch once (post-frame prevents side effects during build; idempotent within method to prevent duplicates)
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _maybeAutoFetchRate();
       });
@@ -760,7 +760,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
 
     setState(() => _isSubmitting = true);
 
-    // v30:折本位币快照。外币且汇率无效 → 阻断(L8)。
+    // v30: base currency snapshot. Foreign currency and invalid rate -> block (L8).
     final txCurrency = _txCurrency();
     final ledgerBase = ref.read(currentLedgerCurrencyProvider);
     double? nativeAmount;
@@ -789,7 +789,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     SystemSound.play(SystemSoundType.click);
     try {
       await widget.onSubmit((
-        amount: total.abs(), // 始终正数
+        amount: total.abs(), // always positive
         continueAdding: continueAdding,
         note: _noteCtrl.text.isEmpty ? null : _noteCtrl.text,
         date: _date,
@@ -814,15 +814,15 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     }
   }
 
-  // 旧 _toggleSign 已废弃，符号由类别含义决定
+  // Old _toggleSign is deprecated, sign is determined by category meaning
 
-  // _setToday 移除，改为点击日历按钮选择日期
+  // _setToday removed, changed to tapping calendar button to select date
 
   void _pickDate() async {
-    // 关闭键盘，避免选择日期后键盘重新弹出
+    // Close keyboard to prevent keyboard from popping up again after selecting date
     FocusManager.instance.primaryFocus?.unfocus();
 
-    // 等待键盘完全关闭
+    // Wait for keyboard to completely close
     await Future.delayed(const Duration(milliseconds: 100));
 
     if (!mounted) return;
@@ -830,7 +830,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     final showTime = ref.read(showTransactionTimeProvider);
 
     if (showTime) {
-      // 显示时间功能开启时，使用两步选择器（先日期后时间）
+      // When show time feature is enabled, use two-step selector (date first, then time)
       final res = await showWheelDateTimePicker(
         context,
         initial: _date,
@@ -838,7 +838,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       );
       if (res != null && mounted) setState(() => _date = res);
     } else {
-      // 普通模式，只选择日期
+      // Normal mode, select date only
       final res = await showWheelDatePicker(
         context,
         initial: _date,
@@ -853,7 +853,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
   Widget build(BuildContext context) {
     final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
 
-    // 如果备注框有焦点且键盘弹出，固定增加100的padding
+    // If note box has focus and keyboard pops up, fixed add 100 padding
     final extraPadding =
         (_noteFieldHasFocus && keyboardHeight > 0) ? 100.0 : 0.0;
 
@@ -864,9 +864,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       setState(() {});
     }
 
-    // 计算等号：完成当前运算，将结果存入输入串，清空运算状态
+    // Calculate equals: complete current operation, store result in input string, clear operation state
     void applyEquals() {
-      if (!_calc.applyEquals()) return; // 没有运算符，不执行
+      if (!_calc.applyEquals()) return; // no operator, do not execute
       HapticFeedback.selectionClick();
       SystemSound.play(SystemSoundType.click);
       setState(() {});
@@ -933,23 +933,23 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                                               offset: note.length);
                                     })));
                       }),
-            // 账户选择（仅在启用时显示）
+            // Account selection (shown only when enabled)
             if (widget.showAccountPicker) ...[
               const SizedBox(height: 8),
               Consumer(
                 builder: (context, ref, child) {
-                  // 检查账户功能是否启用
+                  // Check if account feature is enabled
                   final accountFeatureAsync =
                       ref.watch(accountFeatureEnabledProvider);
                   return accountFeatureAsync.when(
                     data: (enabled) {
                       if (!enabled) return const SizedBox.shrink();
 
-                      // 使用新的横滑账户选择器
+                      // Use new horizontal scrolling account selector
                       return AccountSelector(
                         selectedAccountId: _selectedAccountId,
                         ledgerId: widget.ledgerId,
-                        // 币种优先联动:账户列表只显示当前所选币种的账户
+                        // Currency priority linkage: account list only shows accounts with currently selected currency
                         filterCurrency: _txCurrency(),
                         // 账户隐藏(#240)E1 钉住:该笔交易本来挂的账户(编辑
                         // 态)若已被隐藏,选择器补回并打灰标,可原样保存。
@@ -958,7 +958,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                           setState(() {
                             _accountChoiceTouched = true;
                             _selectedAccountId = accountId;
-                            _selectedAccountCurrency = null; // 异步刷新
+                            _selectedAccountCurrency = null; // async refresh
                           });
                           if (accountId != null) {
                             _loadAccountCurrency(accountId);
@@ -972,7 +972,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
                 },
               ),
             ],
-            // 标签和附件选择区域（一行）
+            // Tag and attachment selection area (single line)
             const SizedBox(height: 8),
             _buildTagAndAttachmentRow(),
             const SizedBox(height: 10),
@@ -1375,7 +1375,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     );
   }
 
-  /// 构建标签和附件选择行（一行显示）
+  /// Build tag and attachment selection row (displayed in a single line)
   Widget _buildTagAndAttachmentRow() {
     // §7 共享账本:用按当前 ledger 过滤后的 tags(Editor 视角下走 SharedLedgerTags,
     // synthetic id 跟 tag picker 一致),否则编辑模式 tx 已选的 synthetic id 在
@@ -1383,15 +1383,15 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     final allTagsAsync = ref.watch(tagsForCurrentLedgerProvider);
     final allTags = allTagsAsync.valueOrNull ?? [];
 
-    // 获取已选中的标签详情
+    // Get selected tag details
     final selectedTags =
         allTags.where((t) => _selectedTagIds.contains(t.id)).toList();
 
-    // 获取附件数量
+    // Get attachment count
     if (widget.editingTransactionId != null) {
       final attachmentsAsync = ref
           .watch(transactionAttachmentsProvider(widget.editingTransactionId!));
-      // 同样使用 valueOrNull 避免闪烁
+      // Also use valueOrNull to avoid flickering
       final attachments = attachmentsAsync.valueOrNull ?? [];
       final totalCount = attachments.length + _pendingAttachments.length;
       return _buildRowContent(selectedTags, totalCount, attachments);
@@ -1567,10 +1567,10 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     final totalCount = savedAttachments.length + _pendingAttachments.length;
 
     if (totalCount == 0) {
-      // 没有附件，直接添加
+      // No attachments, add directly
       await _showAddAttachmentOptions();
     } else {
-      // 有附件，打开预览页（支持添加和删除）
+      // Has attachments, open preview page (supports adding and deleting)
       final result = await Navigator.push<List<File>?>(
         context,
         MaterialPageRoute(
@@ -1587,7 +1587,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
           ),
         ),
       );
-      // 如果返回了新的待上传文件列表，更新状态
+      // If new pending upload file list is returned, update state
       if (result != null) {
         setState(() {
           _pendingAttachments = result;

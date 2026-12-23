@@ -17,7 +17,7 @@ import 'package:beetracker/providers/language_provider.dart';
 import 'package:beetracker/providers/sync_providers.dart';
 import 'package:beetracker/providers/theme_providers.dart';
 import 'package:beetracker/providers/ui_state_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,18 +104,18 @@ void main() {
     await cloud.auth.signInWithEmail(email: email, password: password);
     final engine = runtime.syncEngine!;
     final repo = container.read(repositoryProvider) as LocalRepository;
-    final ledgerId = await repo.createLedger(name: 'QA 图片验收 $runId');
+    final ledgerId = await repo.createLedger(name: 'QA Image Acceptance $runId');
     container.read(currentLedgerIdProvider.notifier).state = ledgerId;
     await prefs.setInt('current_ledger_id', ledgerId);
     final cat = await repo.createCategory(
-        name: 'QA餐饮', kind: 'expense', icon: 'restaurant');
+        name: 'QA Dining', kind: 'expense', icon: 'restaurant');
     final txId = await repo.addTransaction(
         ledgerId: ledgerId,
         type: 'expense',
         amount: 32.1,
         categoryId: cat,
         happenedAt: DateTime.now(),
-        note: 'QA App图片');
+        note: 'QA App Image');
     // A private synthetic image fixture, saved by the actual attachment service.
     // This setup is not evidence of OS photo-picker interaction.
     final recorder = ui.PictureRecorder();
@@ -287,24 +287,24 @@ void main() {
     container.read(appInitStateProvider.notifier).state = AppInitState.ready;
     await tester.pumpWidget(UncontrolledProviderScope(
         container: container, child: const MainApp()));
-    await openPreview('QA App图片', '01-app-existing-receipt');
+    await openPreview('QA App Image', '01-app-existing-receipt');
     await home();
-    var remote = await waitWeb('QA Web新建图片', 1, 'WEB_NEW');
+    var remote = await waitWeb('QA Web New Image', 1, 'WEB_NEW');
     final webSid = remote['syncId'];
     await verifyLocal(remote);
-    await openPreview('QA Web新建图片', '02-app-web-created-image');
+    await openPreview('QA Web New Image', '02-app-web-created-image');
     await home();
     pass('I02',
         'Actual Web-created transaction pulled to App; image bytes match Cloud SHA and production preview renders');
-    remote = await waitWeb('QA Web追加图片', 2, 'WEB_ADD');
+    remote = await waitWeb('QA Web Appended Image', 2, 'WEB_ADD');
     await verifyLocal(remote);
     pass('I03',
         'Web appended image; both ordered references and files match in App');
-    remote = await waitWeb('QA Web移除一张', 1, 'WEB_REMOVE_ONE');
+    remote = await waitWeb('QA Web Remove One', 1, 'WEB_REMOVE_ONE');
     await verifyLocal(remote);
     pass('I03-remove',
         'Removing the first Web image preserves the remaining file identity and updates its App sort order to zero');
-    remote = await waitWeb('QA Web移除后追加', 2, 'WEB_ADD_AFTER_REMOVE');
+    remote = await waitWeb('QA Web Append After Remove', 2, 'WEB_ADD_AFTER_REMOVE');
     await verifyLocal(remote);
     pass('I03-append',
         'Appending after a removal keeps consecutive matching App/Cloud sort orders');
@@ -312,7 +312,7 @@ void main() {
         (await repo.getTransactionsByLedger(ledgerId))
             .singleWhere((tx) => tx.syncId == webSid)
             .id);
-    remote = await waitWeb('QA Web替换图片', 2, 'WEB_REPLACE');
+    remote = await waitWeb('QA Web Replace Image', 2, 'WEB_REPLACE');
     await verifyLocal(remote);
     final replacementRefs =
         (remote['attachments'] as List).cast<Map<String, dynamic>>();
@@ -325,20 +325,20 @@ void main() {
               .existsSync(),
           isFalse);
     }
-    await openPreview('QA Web替换图片', '03-app-replaced-image');
+    await openPreview('QA Web Replace Image', '03-app-replaced-image');
     await home();
     pass('I04',
         'Web replacement keeps transaction identity; App downloads new bytes and removes detached local file');
-    remote = await waitWeb('QA Web删除全部', 0, 'WEB_REMOVE_ALL');
+    remote = await waitWeb('QA Web Remove All', 0, 'WEB_REMOVE_ALL');
     await verifyLocal(remote);
     pass('I05',
         'Explicit empty Web attachment list removes all App attachment rows');
-    remote = await waitWeb('QA Web重传图片', 1, 'WEB_REUPLOAD');
+    remote = await waitWeb('QA Web Reupload Image', 1, 'WEB_REUPLOAD');
     await verifyLocal(remote);
-    await openPreview('QA Web重传图片', '04-app-reuploaded-image');
+    await openPreview('QA Web Reupload Image', '04-app-reuploaded-image');
     await tester.tap(find.byIcon(Icons.delete_outline).last);
     await tester.pump(const Duration(milliseconds: 500));
-    await tapText('确定');
+    await tapText('OK');
     await tester.pump(const Duration(milliseconds: 800));
     await home();
     await sync();
@@ -347,9 +347,9 @@ void main() {
     expect((deleted['attachments'] as List?) ?? [], isEmpty);
     pass('I06',
         'Production App preview delete UI synchronized the empty attachment list back to Cloud');
-    remote = await waitWeb('QA Web最终图片', 2, 'WEB_FINAL');
+    remote = await waitWeb('QA Web Final Image', 2, 'WEB_FINAL');
     final files = await verifyLocal(remote);
-    await openPreview('QA Web最终图片', '05-app-final-images');
+    await openPreview('QA Web Final Image', '05-app-final-images');
     await home();
     final finalSnapshot = await snapshot();
     expect(transactions(finalSnapshot).length, 2);
@@ -367,7 +367,7 @@ void main() {
       'ledger_sync_id': ledger.syncId,
       'app_transaction_sync_id': appTx.syncId,
       'web_transaction_sync_id': webSid,
-      'normal_ui_markers': ['QA Web最终图片', '45.6'],
+      'normal_ui_markers': ['QA Web Final Image', '45.6'],
       'initial_snapshot': initial,
       'final_snapshot': finalSnapshot,
       'final_app_files': files

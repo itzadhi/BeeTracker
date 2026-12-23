@@ -1,9 +1,9 @@
-# 设计资源
+# Design Resources
 
-完整页面、交互 HTML、组件规范与里程碑图已迁入独立公开仓 [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design)。App 对应设计版本固定在 [design.lock.json](../../tool/design/design.lock.json)。
+Complete pages, interactive HTML, component specifications, and milestone charts have been migrated to the independent public repository [BeeCount-Design](https://github.com/TNT-Likely/BeeCount-Design). The design version corresponding to the App is pinned in [design.lock.json](../../tool/design/design.lock.json).
 
-App 普通构建和回归仅依赖本仓 `tool/design/contracts`、测试 fixture 与图标 vendor。设计维护和跨仓校验见 [设计契约说明](../../tool/design/README.md)；组件职责见 [展示层架构](../architecture/presentation-packages.md)。
+App standard builds and regressions only depend on this repository's `tool/design/contracts`, test fixtures, and icon vendors. For design maintenance and cross-repository verification, see [Design Contract Documentation](../../tool/design/README.md); for component responsibilities, see [Presentation Layer Architecture](../architecture/presentation-packages.md).
 
-本机预览仍使用 `http://127.0.0.1:8374/`，静态根是相邻设计仓的 `card-refresh`，已有 `/prototype/demo.html`、`/components/ui-components.html` 与 `/boards/...` 地址保持。
+Local preview still uses `http://127.0.0.1:8374/`, with the static root being the adjacent design repository's `card-refresh`, keeping existing `/prototype/demo.html`, `/components/ui-components.html`, and `/boards/...` addresses.
 
-临时进度、评审、执行计划与 QA 原始材料保存在忽略的 `.docs`；长期架构与已确认行为保留在 `docs/architecture` 和 `docs/decisions`。App 原历史提交中的设计树仍可追溯，不重写历史。
+Temporary progress, reviews, execution plans, and QA raw materials are stored in ignored `.docs`; long-term architecture and confirmed behaviors are retained in `docs/architecture` and `docs/decisions`. Design trees in the App's historical commits remain traceable and history is not rewritten.

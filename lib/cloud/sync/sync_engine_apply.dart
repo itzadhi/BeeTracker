@@ -877,8 +877,8 @@ extension SyncEngineApplyExt on SyncEngine {
     if (localEdits.any((c) => c.entityType == 'ledger_snapshot')) return;
     final name = payload['ledgerName'] as String?;
     final currency = payload['currency'] as String?;
-    // bool 不是 num,as num? 天然挡掉;越界 clamp。key 缺失 → null →
-    // update 路径 Value.absent 不动原值(老 server payload 兼容)。
+    // bool is not num, as num? naturally blocks; out of bounds clamp. Missing key → null →
+    // update path Value.absent keeps original value (old server payload compatibility).
     final monthStartDay =
         ((payload['monthStartDay'] as num?)?.toInt())?.clamp(1, 28);
     if (ledgerList.isEmpty) {

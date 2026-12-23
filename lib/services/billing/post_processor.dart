@@ -7,15 +7,15 @@ import '../../cloud/sync/sync_engine.dart';
 import '../attachment_service.dart';
 import '../system/logger_service.dart';
 
-/// 数据变更后的统一后处理服务
+/// Unified post-processing service after data changes
 ///
-/// 两类方法：
-/// - `run` 系列：交易创建后使用，刷新统计 + 可选刷新标签/附件 + 同步
-/// - `sync` 系列：其他数据变更后使用（分类、账户等），仅同步
+/// Two types of methods:
+/// - `run` series: used after transaction creation, refreshes stats + optional refresh tags/attachments + syncs
+/// - `sync` series: used after other data changes (categories, accounts, etc.), syncs only
 class PostProcessor {
-  // ============ 交易后完整处理 ============
+  // ============ Complete processing after transaction ============
 
-  /// UI 层使用（WidgetRef）
+  /// Used by UI layer (WidgetRef)
   static Future<void> run(
     WidgetRef ref, {
     required int ledgerId,
@@ -28,7 +28,7 @@ class PostProcessor {
     await _doSync(ref, ledgerId);
   }
 
-  /// 后台服务使用（ProviderContainer）
+  /// Used by background services (ProviderContainer)
   static Future<void> runC(
     ProviderContainer c, {
     required int ledgerId,
@@ -41,7 +41,7 @@ class PostProcessor {
     await _doSyncC(c, ledgerId);
   }
 
-  /// Provider 内部使用（Ref）
+  /// Used inside Provider (Ref)
   static Future<void> runR(
     Ref ref, {
     required int ledgerId,
@@ -54,24 +54,24 @@ class PostProcessor {
     await _doSyncR(ref, ledgerId);
   }
 
-  // ============ 仅同步 ============
+  // ============ Sync only ============
 
   /// UI 层使用（WidgetRef）
   static Future<void> sync(WidgetRef ref, {required int ledgerId}) =>
       _doSync(ref, ledgerId);
 
-  /// 后台服务使用（ProviderContainer）
+  /// Used by background services (ProviderContainer)
   static Future<void> syncC(ProviderContainer c, {required int ledgerId}) =>
       _doSyncC(c, ledgerId);
 
-  /// Provider 内部使用（Ref）
+  /// Used inside Provider (Ref)
   static Future<void> syncR(Ref ref, {required int ledgerId}) =>
       _doSyncR(ref, ledgerId);
 
-  // ============ 云端下载后处理（仅刷新，不触发同步） ============
+  // ============ Post-processing after cloud download (refresh only, does not trigger sync) ============
 
-  /// 云端下载后的处理：刷新统计和UI状态，但不触发同步上传
-  /// UI 层使用（WidgetRef）
+  /// Processing after cloud download: refresh stats and UI state, but do not trigger sync upload
+  /// UI layer usage (WidgetRef)
   static void runAfterDownload(WidgetRef ref) {
     ref.read(statsRefreshProvider.notifier).state++;
     ref.read(syncStatusRefreshProvider.notifier).state++;
@@ -79,11 +79,11 @@ class PostProcessor {
     ref.read(categoryListRefreshProvider.notifier).state++;
     ref.read(tagListRefreshProvider.notifier).state++;
     ref.read(attachmentListRefreshProvider.notifier).state++;
-    logger.info('PostProcessor', '云端下载后刷新完成');
+    logger.info('PostProcessor', 'Refresh completed after cloud download');
   }
 
-  /// 云端下载后的处理：刷新统计和UI状态，但不触发同步上传
-  /// 后台服务使用（ProviderContainer）
+  /// Processing after cloud download: refresh stats and UI state, but do not trigger sync upload
+  /// Used by background services (ProviderContainer)
   static void runAfterDownloadC(ProviderContainer c) {
     c.read(statsRefreshProvider.notifier).state++;
     c.read(syncStatusRefreshProvider.notifier).state++;
@@ -91,24 +91,24 @@ class PostProcessor {
     c.read(categoryListRefreshProvider.notifier).state++;
     c.read(tagListRefreshProvider.notifier).state++;
     c.read(attachmentListRefreshProvider.notifier).state++;
-    logger.info('PostProcessor', '云端下载后刷新完成');
+    logger.info('PostProcessor', 'Refresh completed after cloud download');
   }
 
-  // ============ 内部同步实现 ============
+  // ============ Internal sync implementation ============
 
   static Future<void> _syncCloud(
       SyncEngine sync, int ledgerId, void Function() refresh) async {
     try {
       final result = await sync.sync(ledgerId: ledgerId.toString());
       if (result.hasError) {
-        logger.error('PostProcessor', 'BeeCount Cloud 自动同步失败', result.error);
+        logger.error('PostProcessor', 'BeeCount Cloud automatic sync failed', result.error);
       } else {
-        logger.info('PostProcessor', 'BeeCount Cloud 自动同步完成',
+        logger.info('PostProcessor', 'BeeCount Cloud automatic sync completed',
             'ledgerId=$ledgerId, pushed=${result.pushed}, pulled=${result.pulled}');
       }
       refresh();
     } catch (e, st) {
-      logger.error('PostProcessor', 'BeeCount Cloud 自动同步失败', e, st);
+      logger.error('PostProcessor', 'BeeCount Cloud automatic sync failed', e, st);
     }
   }
 

@@ -66,10 +66,10 @@ tmp
 # Playwright MCP capture artifacts
 .playwright-mcp/
 
-# visual brainstorm 临时文件
+# visual brainstorm temporary files
 .superpowers/
 
-# 本地设计原型（不提交）
+# Local design prototypes (not committed)
 design-prototypes/
 
 # Local official package checkouts

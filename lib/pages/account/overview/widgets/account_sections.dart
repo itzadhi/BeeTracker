@@ -19,12 +19,12 @@ import '../../../../utils/credit_card_amounts.dart';
 import '../../../../utils/currencies.dart';
 
 /// Account-specific data formatting, credit/valuation sections and list groups.
-/// 折算详情弹窗的一行数据：原币 + 折算后/缺失标示。
-/// 净资产明细弹窗与分组小计明细弹窗共用同一渲染(redline:两处一份代码)。
+/// A single row of conversion details: original currency + converted/missing indicator.
+/// Net asset detail dialog and group subtotal detail dialog share the same renderer (redline: single codebase for both).
 class AccountConversionEntry {
-  final String code; // 大写币种码
-  final double originalValue; // 原币金额(符号保持调用方口径)
-  final double? convertedValue; // 折算后(base 自身/可折算才有);缺失为 null
+  final String code; // Uppercase currency code
+  final double originalValue; // Original currency amount (sign follows caller convention)
+  final double? convertedValue; // Converted value (present for base itself or convertible currencies); null if missing
   final bool isBase;
   final bool isMissing;
   const AccountConversionEntry({
@@ -36,7 +36,7 @@ class AccountConversionEntry {
   });
 }
 
-/// 折算详情弹窗的单行:左 币种码+本地化名 / 中 原币值 / 右 base 空·缺失 badge·≈折算灰字。
+/// Single row for conversion details: left = currency code + localized name / center = original value / right = base empty, missing badge, or gray converted approximate value.
 class ConversionDetailRowBinding extends ConsumerWidget {
   final AccountConversionEntry entry;
   final String baseSymbol;
@@ -74,8 +74,8 @@ class ConversionDetailRowBinding extends ConsumerWidget {
   }
 }
 
-/// 折算详情沿用底部弹层，外观由基础 BeeSheet 提供。
-/// 净资产明细 / 分组小计明细共用;[entries] 已是 UI 所需的每币种行数据。
+/// Conversion details reuse the bottom sheet layout, styled by base BeeSheet.
+/// Shared between net asset details / group subtotal details; [entries] already contains row data per currency required by UI.
 void showAccountConversionDetailSheet(
   BuildContext context,
   WidgetRef ref, {
@@ -202,7 +202,7 @@ class _AccountTypeGroupState extends ConsumerState<AccountTypeGroupBinding> {
               BeeLineIcon(_expanded ? 'ChevronUp' : 'ChevronDown', size: 17),
             ]),
             onTap: () => setState(() => _expanded = !_expanded)),
-        // 账户卡片列表
+        // Account card list
         if (_expanded)
           ...widget.accounts.map((account) {
             return AccountCardBinding(
@@ -221,11 +221,11 @@ class _AccountTypeGroupState extends ConsumerState<AccountTypeGroupBinding> {
   }
 }
 
-/// 「已隐藏」账户分区(账户隐藏 #240,产品设计 01 §4.1)。置于所有在用分组
-/// 之后,默认折叠;分区头显示「已隐藏(N)· 合计 ¥x」(小计口径同净资产卡:
-/// 多币种折算跳过缺汇率币种,复用 [convertAmountsToBase],与资产/负债分组
-/// 小计同一函数,保证与净资产汇总卡的差额天然对上账)。隐藏卡复用
-/// [AccountCardBinding],传入中性灰 typeColor 弱化视觉权重 + onRestore 回调。
+/// "Hidden" account section (account hiding #240, product design 01 §4.1). Placed after all active groups,
+/// collapsed by default; section header displays "Hidden (N) · Total ¥x" (subtotal calculation matches net asset card:
+/// multi-currency conversion skips currencies with missing exchange rates, reusing [convertAmountsToBase], same as asset/liability group
+/// subtotal function to ensure exact balancing with net asset summary card). Hidden cards reuse
+/// [AccountCardBinding], passing neutral gray typeColor to weaken visual weight + onRestore callback.
 class HiddenAccountsSectionBinding extends ConsumerStatefulWidget {
   final List<db.Account> accounts;
   final Map<int, ({double balance, double expense, double income})>? allStats;
@@ -259,7 +259,7 @@ class HiddenAccountsSectionBinding extends ConsumerStatefulWidget {
 
 class _HiddenAccountsSectionState
     extends ConsumerState<HiddenAccountsSectionBinding> {
-  // 默认折叠(产品设计 01 §4.1)。
+  // Collapsed by default (product design 01 §4.1).
   bool _expanded = false;
 
   @override
@@ -268,11 +268,11 @@ class _HiddenAccountsSectionState
 
     final l10n = AppLocalizations.of(context);
     final isDark = BeeTokens.isDark(context);
-    // 中性灰(暗黑/明亮各一档),弱化隐藏卡视觉权重,不用账户类型主题色
-    // (0xFF48484A 沿用 tokens.dart 里同款暗黑中性灰,见 surfaceCategoryIcon)。
+    // Neutral gray (one shade each for dark/light), reducing visual weight of hidden cards without using account type theme color
+    // (0xFF48484A reuses the same dark neutral gray in tokens.dart, see surfaceCategoryIcon).
     final mutedColor = isDark ? const Color(0xFF48484A) : Colors.grey.shade400;
 
-    // 按币种分组计算小计,口径同 _buildClassificationSection(仅隐藏账户)。
+    // Calculate subtotals grouped by currency, same convention as _buildClassificationSection (hidden accounts only).
     final Map<String, double> subtotalByCurrency = {};
     for (final account in widget.accounts) {
       final balance = widget.allStats?[account.id]?.balance ?? 0;
@@ -351,8 +351,8 @@ class _HiddenAccountsSectionState
     );
   }
 
-  /// 小计文本:与净资产卡同口径。单币种直接格式化;跨币种且折算态就绪时,
-  /// 折到主币种(与 _buildGroupConvertedSubtotal 同一个 convertAmountsToBase)。
+  /// Subtotal text: same convention as net asset card. Single currency formatted directly; when multi-currency and conversion state is ready,
+  /// converts to base currency (uses same convertAmountsToBase as _buildGroupConvertedSubtotal).
   String _subtotalText(
     Map<String, double> subtotalByCurrency,
     bool multiCurrencyActive,
@@ -374,7 +374,7 @@ class _HiddenAccountsSectionState
   }
 }
 
-/// 账户卡片
+/// Account card
 class AccountCardBinding extends ConsumerWidget {
   final db.Account account;
   final bool compact;
@@ -387,8 +387,8 @@ class AccountCardBinding extends ConsumerWidget {
   final VoidCallback? onStatementTap;
   final VoidCallback onEdit;
 
-  /// 「已隐藏」分区卡片的恢复回调(账户隐藏 #240)。非空时才渲染「已隐藏」
-  /// 灰标 + 恢复按钮;在用卡片(account.hidden==false)不受影响。
+  /// Restore callback for "Hidden" section cards (account hiding #240). Render "Hidden"
+  /// gray badge + restore button only when non-null; active cards (account.hidden == false) are unaffected.
   final VoidCallback? onRestore;
 
   const AccountCardBinding({
@@ -687,7 +687,7 @@ class AccountCardBinding extends ConsumerWidget {
     final textColor = BeeTokens.textPrimary(context);
     final labelColor = BeeTokens.textSecondary(context);
 
-    // 信用卡按 type 判定;无额度时仅显示当前欠款,不再 fallthrough 到收入/支出卡
+    // Credit cards determined by type; when no limit exists, show current debt only without falling through to income/expense card
     final creditLimit = account.creditLimit;
     if (creditLimit == null || creditLimit <= 0) {
       return Align(
@@ -709,7 +709,7 @@ class AccountCardBinding extends ConsumerWidget {
         creditLimit > 0 ? (used / creditLimit).clamp(0.0, 1.0) : 0.0;
     return Column(
       children: [
-        // 进度条
+        // Progress bar
         ClipRRect(
           borderRadius: BorderRadius.circular(3.0.scaled(context, ref)),
           child: LinearProgressIndicator(
@@ -773,7 +773,7 @@ class AccountCardBinding extends ConsumerWidget {
   }
 }
 
-/// 卡片内统计项
+/// Card statistic item
 class CardStatBinding extends StatelessWidget {
   final String label;
   final double value;
@@ -781,7 +781,7 @@ class CardStatBinding extends StatelessWidget {
   final Color labelColor;
   final WidgetRef ref;
 
-  /// 账户的货币代码 — 用来锁住 formatBalance 的格式;不传则 fallback 到账本货币。
+  /// Account currency code — used to lock formatBalance formatting; falls back to ledger currency if null.
   final String? currencyCode;
 
   const CardStatBinding({
@@ -823,12 +823,12 @@ class CardStatBinding extends StatelessWidget {
   }
 }
 
-/// 紧凑默认账户选择行
-/// 资产管理页 header 右上角的「蜜蜂家当」入口。
+/// Compact default account selection row
+/// "Bee Assets" entry at the top right of the assets management page header.
 ///
-/// 用 Material 标准的 Premium / 进阶版图标(`workspace_premium_outlined`),
-/// 跟 setting / add 等 outlined 图标视觉重量完全一致;语义上暗示「升级 /
-/// 进阶版本」,鼓励点击。颜色自适应 header 背景。点击进入介绍弹窗。
+/// Uses Material standard Premium icon (`workspace_premium_outlined`),
+/// perfectly matching visual weight of outlined icons like setting / add; semantically implying "upgrade /
+/// advanced version", encouraging clicks. Color adapts to header background. Tap opens introduction dialog.
 class BeeAssetsHeaderEntryBinding extends StatelessWidget {
   const BeeAssetsHeaderEntryBinding({super.key, this.asMenuRow = false});
   final bool asMenuRow;

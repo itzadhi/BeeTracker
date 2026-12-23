@@ -19,7 +19,7 @@ import 'package:beetracker/pages/transaction/recording/bindings/amount_editor_sh
 import 'package:beetracker/pages/shared/transactions/transaction_list_item.dart';
 import 'package:beetracker/pages/main/home/bindings/transaction_list.dart';
 import 'package:drift/drift.dart' as d;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +35,7 @@ const origin = String.fromEnvironment('QA_ORIGIN');
 const email = String.fromEnvironment('QA_EMAIL');
 const password = String.fromEnvironment('QA_PASSWORD');
 const appId = String.fromEnvironment('QA_APP_ID');
-const copyLabel = '复制为新交易';
+const copyLabel = 'Copy as new transaction';
 
 Future<Map<String, dynamic>> api(String method, String path,
     {Map<String, dynamic>? body, String? token}) async {
@@ -121,14 +121,14 @@ void main() {
     container.read(currentLedgerIdProvider.notifier).state = ledgerId;
     await prefs.setInt('current_ledger_id', ledgerId);
     final categoryId = await repo.createCategory(
-        name: 'QA 餐饮', kind: 'expense', icon: 'restaurant');
+        name: 'QA Dining', kind: 'expense', icon: 'restaurant');
     final incomeCategory = await repo.createCategory(
-        name: 'QA 工资', kind: 'income', icon: 'wallet');
+        name: 'QA Salary', kind: 'income', icon: 'wallet');
     final from = await repo.createAccount(
-        ledgerId: ledgerId, name: 'QA 现金', initialBalance: 1000);
+        ledgerId: ledgerId, name: 'QA Cash', initialBalance: 1000);
     final to = await repo.createAccount(
-        ledgerId: ledgerId, name: 'QA 银行', initialBalance: 1000);
-    final tagId = await repo.createTag(name: 'QA 工作日');
+        ledgerId: ledgerId, name: 'QA Bank', initialBalance: 1000);
+    final tagId = await repo.createTag(name: 'QA Workday');
     final past = DateTime.now().subtract(const Duration(days: 2));
     final sourceId = await repo.addTransaction(
       ledgerId: ledgerId,
@@ -137,7 +137,7 @@ void main() {
       categoryId: categoryId,
       accountId: from,
       happenedAt: past,
-      note: 'QA 原交易',
+      note: 'QA Original Transaction',
       excludeFromStats: true,
       excludeFromBudget: true,
       currencyCode: 'CNY',
@@ -262,7 +262,7 @@ void main() {
       expect(tester.getRect(menuFinder).overlaps(tester.getRect(row)), isFalse);
       if (menuScreenshot != null) {
         await capture(menuScreenshot);
-      } else if (note == 'QA 原交易' && cases.isEmpty) {
+      } else if (note == 'QA Original Transaction' && cases.isEmpty) {
         await capture('01-copy-menu');
       }
       await tester.tap(find.text(label));
@@ -288,7 +288,7 @@ void main() {
       // Dismiss the keyboard before accessing the numeric submit key.
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump(const Duration(milliseconds: 500));
-      final done = find.text('完成');
+      final done = find.text('Done');
       expect(done, findsOneWidget);
       final position = tester.getCenter(done);
       await tester.tapAt(position);
@@ -304,7 +304,7 @@ void main() {
 
     await host();
     await capture('00-initial-home');
-    await openCopy('QA 原交易');
+    await openCopy('QA Original Transaction');
     final prefill =
         tester.widget<AmountEditorSheet>(find.byType(AmountEditorSheet));
     expect(prefill.editingTransactionId, isNull);
@@ -329,8 +329,8 @@ void main() {
     expect(transactions(await snapshot()).length, 1);
     pass('T02', 'Cancel does not create a local or remote transaction');
 
-    await openCopy('QA 原交易');
-    final copied = await saveCopy('QA 复制交易', doubleTap: true);
+    await openCopy('QA Original Transaction');
+    final copied = await saveCopy('QA Copied Transaction', doubleTap: true);
     expect(copied.id, isNot(sourceId));
     expect(copied.syncId, isNot(baseline.syncId));
     expect(copied.accountId, from);
@@ -375,17 +375,17 @@ void main() {
           'base_change_id': full['snapshot']['change_id'],
           'amount': 55.5,
           'native_amount': 55.5,
-          'note': 'QA Cloud 修改后'
+          'note': 'QA Cloud Modified'
         });
     await sync();
-    expect((await repo.getTransactionById(copied.id))!.note, 'QA Cloud 修改后');
+    expect((await repo.getTransactionById(copied.id))!.note, 'QA Cloud Modified');
     expect((await repo.getTransactionById(copied.id))!.amount, 55.5);
     expect(
         transactions(await snapshot())
             .singleWhere((t) => t['syncId'] == baseline.syncId),
         cloudBaseline);
     container.read(statsRefreshProvider.notifier).state++;
-    await waitFor(() => rowFor('QA Cloud 修改后').evaluate().isNotEmpty);
+    await waitFor(() => rowFor('QA Cloud Modified').evaluate().isNotEmpty);
     await capture('04-cloud-change-pulled-back');
     pass('T09',
         'Real web write API update is pulled into App; original remains unchanged');
@@ -395,7 +395,7 @@ void main() {
     pass('T08', 'Double save and repeated synchronization produce one copy');
 
     for (final kind in ['income', 'transfer', 'expense']) {
-      final name = kind == 'expense' ? 'QA 外币' : 'QA $kind';
+      final name = kind == 'expense' ? 'QA Foreign Currency' : 'QA $kind';
       final foreign = kind == 'expense';
       final id = await repo.addTransaction(
         ledgerId: ledgerId,
@@ -415,7 +415,7 @@ void main() {
       final fromBalance = await repo.getAccountBalance(from);
       final toBalance = await repo.getAccountBalance(to);
       await openCopy(name);
-      final clone = await saveCopy('$name 复制');
+      final clone = await saveCopy('$name Copy');
       expect(clone.type, kind);
       expect(clone.accountId, foreign ? null : from);
       expect(clone.toAccountId, kind == 'transfer' ? to : null);
@@ -449,19 +449,19 @@ void main() {
       amount: 7,
       categoryId: categoryId,
       happenedAt: past,
-      note: 'QA 其他账本',
+      note: 'QA Other Ledger',
       currencyCode: 'USD',
       nativeAmount: 7,
     );
     container.read(currentLedgerIdProvider.notifier).state = otherLedgerId;
     container.read(statsRefreshProvider.notifier).state++;
-    await openCopy('QA 其他账本');
-    final otherCopy = await saveCopy('QA 其他账本复制');
+    await openCopy('QA Other Ledger');
+    final otherCopy = await saveCopy('QA Other Ledger Copy');
     expect(otherCopy.ledgerId, otherLedgerId);
     expect(otherCopy.currencyCode, 'USD');
     expect(otherCopy.nativeAmount, 7);
     expect(container.read(currentLedgerIdProvider), otherLedgerId);
-    expect((await repo.getTransactionById(otherSource))!.note, 'QA 其他账本');
+    expect((await repo.getTransactionById(otherSource))!.note, 'QA Other Ledger');
     final otherResult = await engine.sync(ledgerId: otherLedgerId.toString());
     expect(otherResult.error, isNull);
     pass('T07',
@@ -470,8 +470,8 @@ void main() {
     container.read(currentLedgerIdProvider.notifier).state = ledgerId;
     await api('POST', '/__qa__/fault',
         body: {'run_id': runId, 'offline': true});
-    await openCopy('QA 原交易');
-    final offlineCopy = await saveCopy('QA 离线复制');
+    await openCopy('QA Original Transaction');
+    final offlineCopy = await saveCopy('QA Offline Copy');
     final failedSync = await engine.sync(ledgerId: ledgerId.toString());
     expect(failedSync.error, isNotNull);
     await api('POST', '/__qa__/fault',
@@ -496,25 +496,25 @@ void main() {
     final sharedExternal = 'shared-$runId';
     await api('POST', '/api/v1/write/ledgers', token: ownerToken, body: {
       'ledger_id': sharedExternal,
-      'ledger_name': 'QA 共享账本',
+      'ledger_name': 'QA Shared Ledger',
       'currency': 'CNY',
     });
     final ownerCat = await api(
         'POST', '/api/v1/write/ledgers/$sharedExternal/categories',
         token: ownerToken,
-        body: {'base_change_id': 0, 'name': 'QA Owner 分类', 'kind': 'expense'});
+        body: {'base_change_id': 0, 'name': 'QA Owner Category', 'kind': 'expense'});
     final ownerAccount = await api(
         'POST', '/api/v1/write/ledgers/$sharedExternal/accounts',
         token: ownerToken,
         body: {
           'base_change_id': 0,
-          'name': 'QA Owner 账户',
+          'name': 'QA Owner Account',
           'currency': 'CNY',
           'account_type': 'cash'
         });
     final ownerTag = await api(
         'POST', '/api/v1/write/ledgers/$sharedExternal/tags',
-        token: ownerToken, body: {'base_change_id': 0, 'name': 'QA Owner 标签'});
+        token: ownerToken, body: {'base_change_id': 0, 'name': 'QA Owner Tag'});
     final ownerSource = await api(
         'POST', '/api/v1/write/ledgers/$sharedExternal/transactions',
         token: ownerToken,
@@ -523,7 +523,7 @@ void main() {
           'tx_type': 'expense',
           'amount': 18,
           'happened_at': past.toUtc().toIso8601String(),
-          'note': 'QA Owner 原交易',
+          'note': 'QA Owner Original Transaction',
           'category_id': ownerCat['entity_id'],
           'account_id': ownerAccount['entity_id'],
           'tag_ids': [ownerTag['entity_id']],
@@ -544,13 +544,13 @@ void main() {
     expect(sharedResult.error, isNull);
     container.read(currentLedgerIdProvider.notifier).state = sharedLedger.id;
     container.read(statsRefreshProvider.notifier).state++;
-    await openCopy('QA Owner 原交易');
+    await openCopy('QA Owner Original Transaction');
     final sharedPrefill =
         tester.widget<AmountEditorSheet>(find.byType(AmountEditorSheet));
     expect(sharedPrefill.categoryId, lessThan(0));
     expect(sharedPrefill.initialAccountId, lessThan(0));
     expect(sharedPrefill.initialTagIds, hasLength(1));
-    final sharedCopy = await saveCopy('QA Editor 复制');
+    final sharedCopy = await saveCopy('QA Editor Copy');
     expect(sharedCopy.createdByUserId, user.id);
     expect(sharedCopy.categorySyncIdOverride, ownerCat['entity_id']);
     expect(sharedCopy.accountSyncIdOverride, ownerAccount['entity_id']);
@@ -566,7 +566,7 @@ void main() {
         sharedRows.singleWhere((t) => t['syncId'] == ownerSource['entity_id']);
     final editorRow =
         sharedRows.singleWhere((t) => t['syncId'] == sharedCopy.syncId);
-    expect(ownerRow['note'], 'QA Owner 原交易');
+    expect(ownerRow['note'], 'QA Owner Original Transaction');
     expect(editorRow['createdByUserId'], user.id);
     expect(editorRow['categoryId'], ownerCat['entity_id']);
     expect(editorRow['accountId'], ownerAccount['entity_id']);
@@ -586,7 +586,7 @@ void main() {
       await (db.update(db.ledgers)..where((l) => l.id.equals(sharedLedger.id)))
           .write(const LedgersCompanion(myRole: d.Value('viewer')));
       final beforeBlocked = (await db.select(db.transactions).get()).length;
-      final blockedRow = rowFor('QA Owner 原交易');
+      final blockedRow = rowFor('QA Owner Original Transaction');
       await tester.longPress(blockedRow);
       await waitFor(() => find.text(copyLabel).evaluate().isNotEmpty);
       await tester.tap(find.text(copyLabel));

@@ -21,7 +21,7 @@ class PinSetupPage extends ConsumerStatefulWidget {
 }
 
 class _PinSetupPageState extends ConsumerState<PinSetupPage> {
-  // 步骤：0=验证旧PIN（仅change模式）, 1=输入新PIN, 2=确认新PIN
+  // Steps: 0=verify old PIN (change mode only), 1=enter new PIN, 2=confirm new PIN
   int _step = 0;
   String _pin = '';
   String _firstPin = '';
@@ -62,7 +62,7 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
 
   Future<void> _handlePinComplete() async {
     if (_step == 0) {
-      // 验证旧 PIN
+      // Verify old PIN
       setState(() => _busy = true);
       final valid = await AppLockService.verifyPin(_pin);
       if (!mounted) return;
@@ -76,14 +76,14 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
         _showError();
       }
     } else if (_step == 1) {
-      // 记录第一次输入
+      // Record first input
       setState(() {
         _firstPin = _pin;
         _pin = '';
         _step = 2;
       });
     } else {
-      // 确认 PIN
+      // Confirm PIN
       if (_pin == _firstPin) {
         setState(() => _busy = true);
         await AppLockService.setPin(_pin);
@@ -97,7 +97,7 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
         }
       } else {
         _showError();
-        // 重置到输入新 PIN 步骤
+        // Reset to enter new PIN step
         await Future.delayed(const Duration(milliseconds: 500));
         if (mounted) {
           setState(() {

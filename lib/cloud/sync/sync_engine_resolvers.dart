@@ -1,14 +1,14 @@
 part of 'sync_engine.dart';
 
-/// 跨设备 ID 解析:syncId(string,跨设备稳定) ↔ 本地 int id(autoIncrement,设
-/// 备私有)。apply remote change 时大量用到——server 推下来的 entity 引用都
-/// 是 syncId,本地存储用 int id,中间要靠这些函数转换。
+/// Cross-device ID resolution: syncId (string, stable across devices) ↔ local int id (autoIncrement,
+/// device-private). Heavily used when applying remote changes—server-pushed entity references are
+/// all syncIds, while local storage uses int id, converting via these functions in between.
 extension _SyncEngineResolvers on SyncEngine {
-  /// 按 syncId 查 ledger 的本地 int id。用于 apply remote change 时把
-  /// server 的 external_id（string）映射成本地 autoIncrement id。
+  /// Look up local int id of a ledger by syncId. Used when applying remote changes to map
+  /// the server's external_id (string) to the local autoIncrement id.
   ///
-  /// pull 路径上 [activePullCache] 非空,先查缓存(prime 时全表加载),
-  /// miss 才走 DB — 消除 N+1 SELECT。详见 [LookupCache]。
+  /// On the pull path if [activePullCache] is non-empty, checks cache first (full-table loaded on prime),
+  /// missing goes to DB — eliminating N+1 SELECTs. See [LookupCache] for details.
   Future<int?> _resolveLedgerIdBySyncId(String? syncId) async {
     if (syncId == null || syncId.isEmpty) return null;
     final cached = activePullCache?.ledgerId(syncId);
@@ -20,12 +20,12 @@ extension _SyncEngineResolvers on SyncEngine {
     return led?.id;
   }
 
-  /// 按 syncId 查 category 的本地 int id。优先级比 name+kind 高：设备间
-  /// category.syncId 是稳定的，name 可能被改过 / 有重名。
+  /// Look up local int id of a category by syncId. Higher priority than name+kind: between devices
+  /// category.syncId is stable, whereas name may have been changed / have duplicates.
   ///
-  /// §7 决策 v25:返 null 时调用方应检查 tx 是否有 categorySyncIdOverride
-  /// 字段 — 共享账本场景 Editor 选 Owner cat,本地主表没有该 row,需要走
-  /// SharedLedgerCategories 表显示。tx UI 应该按 override 优先。
+  /// §7 Decision v25: When returning null, caller should check if tx has categorySyncIdOverride
+  /// field — in shared ledger scenarios, Editor selects Owner cat, local main table doesn't have the row,
+  /// requiring fallback to SharedLedgerCategories table display. Tx UI should prioritize override.
   Future<int?> _resolveCategoryIdBySyncId(String? syncId) async {
     if (syncId == null || syncId.isEmpty) return null;
     final cached = activePullCache?.categoryId(syncId);
@@ -37,9 +37,9 @@ extension _SyncEngineResolvers on SyncEngine {
     return cat?.id;
   }
 
-  /// 按 syncId 查 account 的本地 int id。同理，跨设备稳定。
-  /// §7 决策 v25:返 null 时调用方应检查 tx 是否有 accountSyncIdOverride
-  /// 字段。
+  /// Look up local int id of an account by syncId. Similarly, stable across devices.
+  /// §7 Decision v25: When returning null, caller should check if tx has accountSyncIdOverride
+  /// field.
   Future<int?> _resolveAccountIdBySyncId(String? syncId) async {
     if (syncId == null || syncId.isEmpty) return null;
     final cached = activePullCache?.accountId(syncId);
@@ -51,7 +51,7 @@ extension _SyncEngineResolvers on SyncEngine {
     return acc?.id;
   }
 
-  /// 根据分类名和类型查找 categoryId
+  /// Find categoryId by category name and type
   Future<int?> _resolveCategoryId({
     String? categoryName,
     String? categoryKind,
@@ -66,20 +66,20 @@ extension _SyncEngineResolvers on SyncEngine {
     return cat?.id;
   }
 
-  /// 根据账户名查找 accountId
+  /// Find accountId by account name
   ///
-  /// 账户是 user-scoped（跟 category/tag 一样）—— 同一用户的所有账本共享一份
-  /// 账户表。Accounts 表仍带着 ledgerId 字段只是历史遗留（schema 注释里写着
-  /// "保留用于v2迁移，后续会移除"），不应该参与解析。
+  /// Accounts are user-scoped (like category/tag) — all ledgers of the same user share a single
+  /// account table. The ledgerId field remaining in the Accounts table is just legacy (schema comment says
+  /// "Reserved for v2 migration, will be removed later"), and should not participate in resolution.
   ///
-  /// 之前按 (name + ledgerId) 查会有两个问题：
-  ///   1. 同一个账户在别的账本上（因为旧数据沿 ledger 分裂），本账本查不到 → null
-  ///      → web 改的 tx 账户在 mobile 上显示空。
-  ///   2. 多次同步后 accounts 表里可能出现重名（因为 ledgerId 不同被当成不同
-  ///      实体），按 name 全局查会 throw；这里用 take(1) 保守一点。
+  /// Querying by (name + ledgerId) previously had two issues:
+  ///   1. The same account in other ledgers (due to old data split along ledger) cannot be found in this ledger → null
+  ///      → web-modified tx account appears empty on mobile.
+  ///   2. After multiple syncs, duplicate names might appear in accounts table (treated as different
+  ///      entities due to different ledgerId), global query by name would throw; using take(1) here is more conservative.
   Future<int?> _resolveAccountId({
     String? accountName,
-    required int ledgerId, // 参数保留兼容上游调用
+    required int ledgerId, // Parameter kept for compatibility with upstream calls
   }) async {
     if (accountName == null || accountName.isEmpty) return null;
     final rows = await (db.select(db.accounts)

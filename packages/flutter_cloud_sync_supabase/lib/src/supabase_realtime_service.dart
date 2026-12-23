@@ -8,8 +8,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// Supabase implementation of [RealtimeChannel].
 class SupabaseRealtimeChannel implements RealtimeChannel {
   final supabase.RealtimeChannel _channel;
+  final String _name;
 
-  SupabaseRealtimeChannel(this._channel);
+  SupabaseRealtimeChannel(this._channel, [this._name = '']);
 
   @override
   RealtimeChannel onPostgresChanges({
@@ -73,23 +74,26 @@ class SupabaseRealtimeChannel implements RealtimeChannel {
     );
   }
 
+  bool _subscribed = false;
+
   @override
   Future<void> subscribe() async {
-    await _channel.subscribe();
+    _subscribed = true;
+    _channel.subscribe();
   }
 
   @override
   Future<void> unsubscribe() async {
+    _subscribed = false;
     await supabase.Supabase.instance.client.removeChannel(_channel);
   }
 
   @override
-  String get name => _channel.topic;
+  String get name => _name;
 
   @override
   String get state {
-    // Supabase channel state is more complex, simplify it
-    if (_channel.socket.isConnected) {
+    if (_subscribed) {
       return 'subscribed';
     }
     return 'closed';
@@ -185,7 +189,7 @@ class SupabaseRealtimeService implements CloudRealtimeService {
     final supabaseChannel = _client.channel(channelName);
 
     // Wrap in our interface
-    final channel = SupabaseRealtimeChannel(supabaseChannel);
+    final channel = SupabaseRealtimeChannel(supabaseChannel, channelName);
 
     // Cache channel
     _channels[channelName] = channel;

@@ -86,7 +86,7 @@ class RecordingCategorySortPreference
         await _pushPending(cloud, account);
       }
     } catch (error, stack) {
-      logger.warning('profile_sync', '应用记账分类排序失败: $error', stack);
+      logger.warning('profile_sync', 'Failed to apply recording category sort: $error', stack);
     }
   }
 
@@ -132,7 +132,7 @@ class RecordingCategorySortPreference
         });
       }
     } catch (error, stack) {
-      logger.warning('profile_sync', '待同步的记账分类排序保留在本机: $error', stack);
+      logger.warning('profile_sync', 'Pending recording category sort kept locally: $error', stack);
     }
   }
 

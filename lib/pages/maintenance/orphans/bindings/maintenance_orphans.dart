@@ -13,7 +13,7 @@ import 'package:beecount_ui/beecount_ui.dart';
 import 'package:beecount_business_ui/maintenance.dart';
 import '../../../shared/scaffold/widgets/page_scaffold.dart';
 
-/// 数据清理页面 — 展示扫到的孤儿数据,用户勾选后批量或单条删。
+/// Data cleanup page — displays scanned orphan data, allowing users to batch or single-delete after selection.
 class MaintenanceOrphansControls extends ConsumerStatefulWidget {
   const MaintenanceOrphansControls({super.key});
 
@@ -24,8 +24,8 @@ class MaintenanceOrphansControls extends ConsumerStatefulWidget {
 
 class _MaintenanceOrphansControlsState
     extends ConsumerState<MaintenanceOrphansControls> {
-  /// 已勾选 record 的 uniqueKey 集合。每次重扫不清空(新结果里没有的会自然
-  /// 被过滤,新增的默认 unchecked)。
+  /// Set of uniqueKeys for checked records. Not cleared on re-scan (those no longer in new results
+  /// are naturally filtered out, newly added ones default to unchecked).
   final Set<String> _selected = <String>{};
   bool _cleaning = false;
   bool _confirming = false;
@@ -42,7 +42,7 @@ class _MaintenanceOrphansControlsState
             subtitle: l10n.maintenanceOrphanCleanupSubtitle,
             leading: const BackButton(),
             actions: [
-              // 仅 debug build 显示:塞各类孤儿数据用于联调
+              // Show only in debug build: seed various orphan data for debugging
               if (kDebugMode)
                 IconButton(
                   tooltip: 'Seed orphan data (debug)',
@@ -172,7 +172,7 @@ class _MaintenanceOrphansControlsState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 组头:标题 + 数量 + 全选按钮
+            // Group header: title + count + select all button
             Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 16.0.scaled(context, ref),
@@ -338,7 +338,7 @@ class _MaintenanceOrphansControlsState
     try {
       final cleaner = ref.read(orphanCleanerProvider);
       final result = await cleaner.clean(records);
-      // 清掉已成功 record 的勾选(失败的保留勾选,便于用户重试 / 复查)
+      // Clear checks for successfully cleaned records (failed ones remain checked for easy retry/review)
       final failedKeys = result.failures.map((f) => f.record.uniqueKey).toSet();
       for (final r in records) {
         if (!failedKeys.contains(r.uniqueKey)) _selected.remove(r.uniqueKey);
@@ -391,7 +391,7 @@ class _MaintenanceOrphansControlsState
     return result == true;
   }
 
-  /// debug 按钮:塞 ≥10 项孤儿到本地 DB / 磁盘,然后重扫。
+  /// Debug button: seed >=10 orphans to local DB/disk, then re-scan.
   Future<void> _seedDebugOrphans() async {
     setState(() => _cleaning = true);
     try {
@@ -399,7 +399,7 @@ class _MaintenanceOrphansControlsState
       final seeder = OrphanSeeder(db: db);
       final report = await seeder.seedAll();
       if (!mounted) return;
-      showBeeToast(context, '已塞入测试孤儿数据\n$report');
+      showBeeToast(context, 'Injected test orphan data\n$report');
       ref.invalidate(orphanScanReportProvider);
     } finally {
       if (mounted) setState(() => _cleaning = false);

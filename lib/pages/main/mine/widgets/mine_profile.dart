@@ -83,7 +83,7 @@ class _EditDisplayNameDialogState extends State<_EditDisplayNameDialog> {
   }
 }
 
-/// 我的页面头部
+/// Profile header for the mine page.
 class MineProfileBinding extends ConsumerStatefulWidget {
   const MineProfileBinding({super.key});
 
@@ -92,10 +92,11 @@ class MineProfileBinding extends ConsumerStatefulWidget {
 }
 
 class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
-  // 本地 optimistic 状态：用户自己刚选完图片时立刻更新到这里，配合 setState
-  // 让 UI 零延迟响应。后台同步（BeeCountCloud 拉下来的头像）落盘后通过
-  // ref.watch(avatarPathProvider) 自动传播到这里；_avatarPath 只是初始化/
-  // optimistic override，渲染时 avatarPathProvider 的值优先。
+  // Local optimistic state: immediately updated here when the user selects an image,
+  // combined with setState to provide zero-latency UI response. After background
+  // sync (avatar pulled from BeeCountCloud) hits the disk, it is automatically
+  // propagated here via ref.watch(avatarPathProvider); _avatarPath is merely
+  // an initial/optimistic override, and avatarPathProvider takes precedence during rendering.
   String? _avatarPath;
   bool _isLoadingAvatar = true;
 
@@ -194,14 +195,14 @@ class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
     }
   }
 
-  /// 头像同步到 BeeCount Cloud（走 /api/v1/profile/avatar）。
-  /// 失败仅记日志，不阻塞用户使用本地头像；iCloud/WebDAV/Supabase 场景跳过。
+  /// Syncs avatar to BeeCount Cloud (via /api/v1/profile/avatar).
+  /// Failures are logged only, not blocking the user from using local avatars; skipped for iCloud/WebDAV/Supabase.
   Future<void> _syncAvatarToCloud(String absolutePath) async {
     try {
       final providerInstance =
           await ref.read(sp.beecountCloudProviderInstance.future);
       if (providerInstance == null) {
-        logger.debug('avatar_sync', '非 BeeCount Cloud 模式，跳过头像云同步');
+        logger.debug('avatar_sync', 'Non-BeeCount Cloud mode, skipping avatar cloud sync');
         return;
       }
       final file = File(absolutePath);
@@ -220,8 +221,9 @@ class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
         mimeType:
             name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg',
       );
-      // 上传成功后把本地 remoteVersion 立刻推到 server 的新版本，避免下一次
-      // bootstrap 再触发一次重新下载自己刚传的头像。
+      // After a successful upload, immediately push the local remoteVersion to the server's
+      // new version to prevent the next bootstrap from triggering a re-download of the
+      // just-uploaded avatar.
       await AvatarService.setStoredRemoteVersion(result.avatarVersion);
       logger.info('avatar_sync',
           'upload done server_version=${result.avatarVersion} url=${result.avatarUrl}');
@@ -230,9 +232,10 @@ class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
     }
   }
 
-  /// 按本地时段返回问候语 + 配图(太阳/月亮)+ 图标色:5-11 早 / 11-13 午 /
-  /// 13-18 下午 / 18-23 晚 / 23-5 夜。白天用太阳(暖色 amber→orange),晚上 / 夜里
-  /// 用月亮(violet / indigo);图标色不随主题变。
+  /// Returns a greeting + illustration (sun/moon) + icon color based on local time:
+  /// 5-11 Morning / 11-13 Noon / 13-18 Afternoon / 18-23 Evening / 23-5 Night.
+  /// Daytime uses the sun (warm amber→orange), evening/night uses the moon (violet/indigo);
+  /// icon color does not change with the theme.
   ({String text, IconData icon, Color color}) _greeting(AppLocalizations l10n) {
     final h = DateTime.now().hour;
     if (h >= 5 && h < 11) {
@@ -270,13 +273,14 @@ class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
     );
   }
 
-  /// 编辑用户昵称。保存写入 displayNameProvider —— 本地持久化与(仅 BeeCount
-  /// Cloud 模式)云推送由 provider 的 listener 自动完成。v1 不支持清空已设昵称:
-  /// trim 为空则不改动。
+  /// Edits user nickname. Saves to displayNameProvider — local persistence and (BeeCount Cloud
+  /// mode only) cloud push are handled automatically by the provider's listener. v1 does not support
+  /// clearing set nicknames: if trim is empty, no changes are made.
   ///
-  /// controller 由弹窗 [_EditDisplayNameDialog] 自己持有/释放,不在本异步方法里
-  /// `finally { controller.dispose() }` —— 否则取消时弹窗退场动画未结束、TextField
-  /// 仍挂载就释放 controller,会触发 "used after disposed" 红屏。
+  /// The controller is held/released by the popup [_EditDisplayNameDialog] itself, not disposed via
+  /// `finally { controller.dispose() }` in this async method — otherwise if the popup exit animation
+  /// hasn't finished when cancelled and the TextField is still mounted, disposing the controller
+  /// triggers a "used after disposed" red screen.
   Future<void> _showEditDisplayName() async {
     final current = ref.read(displayNameProvider);
     final result = await showDialog<String>(
@@ -285,7 +289,7 @@ class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
     );
     if (result == null || !mounted) return;
     final name = result.trim();
-    if (name.isEmpty || name == current) return; // v1 不清空;无变化不写
+    if (name.isEmpty || name == current) return; // v1: do not clear; no change, do not write
     ref.read(displayNameProvider.notifier).state = name;
     showBeeToast(context, AppLocalizations.of(context).mineDisplayNameSaved,
         tone: BeeTone.success);

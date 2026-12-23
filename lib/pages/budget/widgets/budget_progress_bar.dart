@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../styles/tokens.dart';
 import '../../../utils/ui_scale_extensions.dart';
 
-/// 预算进度条组件
+/// Budget progress bar component
 class BudgetProgressBar extends ConsumerWidget {
   final double used;
   final double budget;

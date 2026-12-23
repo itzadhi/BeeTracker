@@ -16,7 +16,7 @@ final databaseProvider = Provider<BeeDatabase>((ref) {
   return db;
 });
 
-// 仓储Provider — 一律 LocalRepository(本地优先 + ChangeTracker 推 BeeCount Cloud)。
+// 仓储Provider — 一律 LocalRepository (本地优先 + ChangeTracker 推 BeeCount Cloud)。
 // 历史上还有过 CloudRepository(数据全存 Supabase),但 BeeCount Cloud 上线后
 // 整条范式从「云优先」迁到「本地优先 + 推送」,Cloud* 仓库整组随之删掉。
 final repositoryProvider = Provider<BaseRepository>((ref) {
@@ -169,7 +169,7 @@ final accountsStreamProvider =
 // v1.15.0: 所有账户Provider（不限账本）
 final allAccountsStreamProvider = StreamProvider<List<Account>>((ref) {
   final repo = ref.watch(repositoryProvider);
-  logger.info('AllAccountsStream', '使用的 Repository 类型: ${repo.runtimeType}');
+  logger.info('AllAccountsStream', 'Repository type used: ${repo.runtimeType}');
   final stream = repo.watchAllAccounts();
   return stream;
 });

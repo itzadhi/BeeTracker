@@ -13,7 +13,7 @@ import 'package:beetracker/providers/ui_state_providers.dart';
 import 'package:beetracker/pages/transaction/recording/bindings/amount_editor_sheet.dart';
 import 'package:beetracker/pages/shared/transactions/transaction_list_item.dart';
 import 'package:beetracker/pages/shared/sharing/bindings/transaction_receipt.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,18 +98,18 @@ void main() {
     await cloud.auth.signInWithEmail(email: email, password: password);
     final repo = container.read(repositoryProvider) as LocalRepository;
     final db = repo.db;
-    final ledgerId = await repo.createLedger(name: 'QA 小票体验');
+    final ledgerId = await repo.createLedger(name: 'QA Ticket Experience');
     container.read(currentLedgerIdProvider.notifier).state = ledgerId;
     await prefs.setInt('current_ledger_id', ledgerId);
     final expenseCategory = await repo.createCategory(
-        name: 'QA 餐饮', kind: 'expense', icon: 'restaurant');
+        name: 'QA Dining', kind: 'expense', icon: 'restaurant');
     final incomeCategory =
-        await repo.createCategory(name: 'QA 工资', kind: 'income');
+        await repo.createCategory(name: 'QA Salary', kind: 'income');
     final from = await repo.createAccount(
-        ledgerId: ledgerId, name: 'QA 现金', initialBalance: 1000);
+        ledgerId: ledgerId, name: 'QA Cash', initialBalance: 1000);
     final to = await repo.createAccount(
-        ledgerId: ledgerId, name: 'QA 银行', initialBalance: 1000);
-    final tag = await repo.createTag(name: 'QA 周末');
+        ledgerId: ledgerId, name: 'QA Bank', initialBalance: 1000);
+    final tag = await repo.createTag(name: 'QA Weekend');
     final now = DateTime.now();
     final sourceId = await repo.addTransaction(
         ledgerId: ledgerId,
@@ -118,7 +118,7 @@ void main() {
         categoryId: expenseCategory,
         accountId: from,
         happenedAt: now,
-        note: 'QA 周末的一碗面 🍜',
+        note: 'QA Weekend Bowl of Noodles 🍜',
         currencyCode: 'CNY');
     await repo.updateTransactionTags(transactionId: sourceId, tagIds: [tag]);
     await repo.addTransaction(
@@ -127,7 +127,7 @@ void main() {
         amount: 100,
         categoryId: incomeCategory,
         happenedAt: now,
-        note: 'QA 美元收入',
+        note: 'QA USD Income',
         currencyCode: 'USD',
         nativeAmount: 720);
     await repo.addTransaction(
@@ -137,7 +137,7 @@ void main() {
         accountId: from,
         toAccountId: to,
         happenedAt: now,
-        note: 'QA 账户转账',
+        note: 'QA Account Transfer',
         currencyCode: 'CNY');
     await repo.addTransaction(
         ledgerId: ledgerId,
@@ -145,7 +145,7 @@ void main() {
         amount: 1200,
         categoryId: expenseCategory,
         happenedAt: now,
-        note: 'QA 日元消费',
+        note: 'QA JPY Expense',
         currencyCode: 'JPY',
         nativeAmount: 60);
 
@@ -210,9 +210,9 @@ void main() {
           .startGesture(tester.getTopLeft(row(note)) + const Offset(100, 16));
       await tester.pump(const Duration(milliseconds: 1000));
       await gesture.up();
-      await waitFor(() => find.text('生成小票').evaluate().isNotEmpty);
+      await waitFor(() => find.text('Generate Ticket').evaluate().isNotEmpty);
       if (menuCapture) await capture('01-receipt-menu');
-      await tester.tap(find.text('生成小票'));
+      await tester.tap(find.text('Generate Ticket'));
       await waitFor(
           () => find.byType(TransactionReceiptDialog).evaluate().isNotEmpty);
       await tester.pump(const Duration(milliseconds: 500));
@@ -249,23 +249,23 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
         container: container, child: const MainApp()));
     await waitFor(() => find.byType(HomePage).evaluate().isNotEmpty);
-    await open('QA 周末的一碗面 🍜', menuCapture: true);
+    await open('QA Weekend Bowl of Noodles 🍜', menuCapture: true);
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.byType(HomePage), findsOneWidget,
         reason: 'Receipt preview overlays the current page');
     expect(receiptText('−38.50'), findsOneWidget);
-    expect(receiptText('QA 现金'), findsNothing);
-    expect(receiptText('QA 小票体验'), findsNothing);
+    expect(receiptText('QA Cash'), findsNothing);
+    expect(receiptText('QA Ticket Experience'), findsNothing);
     await capture('02-receipt-default');
     pass('R01',
         'Actual home long press opens receipt; amount, category, time, note and tag shown; account and ledger hidden');
     for (final name in ['note', 'tags', 'account', 'ledger']) {
       await option(name);
     }
-    expect(receiptText('QA 周末的一碗面 🍜'), findsNothing);
-    expect(receiptText('#QA 周末'), findsNothing);
-    expect(receiptText('QA 现金'), findsOneWidget);
-    expect(receiptText('QA 小票体验'), findsOneWidget);
+    expect(receiptText('QA Weekend Bowl of Noodles 🍜'), findsNothing);
+    expect(receiptText('#QA Weekend'), findsNothing);
+    expect(receiptText('QA Cash'), findsOneWidget);
+    expect(receiptText('QA Ticket Experience'), findsOneWidget);
     await capture('03-receipt-options');
     pass('R02', 'All four switches change the production receipt preview');
     // Restore the private defaults for the saved and shared images.
@@ -273,7 +273,7 @@ void main() {
       await option(name);
     }
     await tester.tap(find.byKey(const ValueKey('receipt-save')));
-    await waitFor(() => find.text('已保存到相册').evaluate().isNotEmpty, seconds: 60);
+    await waitFor(() => find.text('Saved to Photos').evaluate().isNotEmpty, seconds: 60);
     pass('R03',
         'Actual save button rasterizes the receipt and the native Photos API reports success');
     await tester.tap(find.byKey(const ValueKey('receipt-share')));
@@ -288,23 +288,23 @@ void main() {
     pass('R04',
         'Actual share button invokes the iOS share sheet and returns after native cancellation');
     await close();
-    await open('QA 周末的一碗面 🍜');
-    expect(receiptText('QA 现金'), findsNothing);
+    await open('QA Weekend Bowl of Noodles 🍜');
+    expect(receiptText('QA Cash'), findsNothing);
     await close();
     pass('R05',
         'Cancel and reopen resets private defaults and leaves every transaction unchanged');
     for (final entry in [
-      ('QA 美元收入', '+100.00', 'USD'),
-      ('QA 日元消费', '−1,200', 'JPY'),
-      ('QA 账户转账', '30.00', 'CNY')
+      ('QA USD Income', '+100.00', 'USD'),
+      ('QA JPY Expense', '−1,200', 'JPY'),
+      ('QA Account Transfer', '30.00', 'CNY')
     ]) {
       await open(entry.$1);
       expect(receiptText(entry.$2), findsOneWidget);
       expect(receiptText(entry.$3), findsOneWidget);
-      if (entry.$1 == 'QA 账户转账') {
+      if (entry.$1 == 'QA Account Transfer') {
         await option('account');
-        expect(receiptText('QA 现金'), findsOneWidget);
-        expect(receiptText('QA 银行'), findsOneWidget);
+        expect(receiptText('QA Cash'), findsOneWidget);
+        expect(receiptText('QA Bank'), findsOneWidget);
       }
       await capture(entry.$3 == 'USD'
           ? '04-receipt-income'
@@ -326,8 +326,8 @@ void main() {
         'Generating, switching fields, saving, sharing and cancelling preserve all local rows and the real Cloud snapshot');
 
     // An actual user edit proves App -> Cloud still works beside receipt export.
-    await tester.ensureVisible(row('QA 周末的一碗面 🍜'));
-    await tester.tap(row('QA 周末的一碗面 🍜'));
+    await tester.ensureVisible(row('QA Weekend Bowl of Noodles 🍜'));
+    await tester.tap(row('QA Weekend Bowl of Noodles 🍜'));
     await waitFor(() => find.byType(AmountEditorSheet).evaluate().isNotEmpty);
     await waitFor(() => find
         .descendant(
@@ -335,16 +335,16 @@ void main() {
             matching: find.byType(CircularProgressIndicator))
         .evaluate()
         .isEmpty);
-    await tester.enterText(find.byType(TextField).first, 'QA App 小票更新');
+    await tester.enterText(find.byType(TextField).first, 'QA App Ticket Update');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('完成'));
+    await tester.tap(find.text('Done'));
     await waitFor(() => find.byType(AmountEditorSheet).evaluate().isEmpty);
     await sync();
     expect(
         (await snapshot())
             .singleWhere((t) => t['syncId'] == source.syncId)['note'],
-        'QA App 小票更新');
+        'QA App Ticket Update');
     pass('R08',
         'Production editor changes the note; production sync uploads the same transaction identity to Cloud');
     final full = await api(
@@ -357,12 +357,12 @@ void main() {
           'base_change_id': full['snapshot']['change_id'],
           'amount': 55.5,
           'native_amount': 55.5,
-          'note': 'QA Cloud 小票更新'
+          'note': 'QA Cloud Ticket Update'
         });
     await sync();
-    await open('QA Cloud 小票更新');
+    await open('QA Cloud Ticket Update');
     expect(receiptText('−55.50'), findsOneWidget);
-    expect(receiptText('QA Cloud 小票更新'), findsOneWidget);
+    expect(receiptText('QA Cloud Ticket Update'), findsOneWidget);
     await capture('07-receipt-cloud-update');
     await close();
     await sync();
@@ -372,7 +372,7 @@ void main() {
     pass('R09',
         'Real Cloud web write API -> production App pull -> regenerated receipt shows updated amount/note; repeated sync keeps four identities');
     container.read(themeModeProvider.notifier).state = ThemeMode.dark;
-    await open('QA Cloud 小票更新');
+    await open('QA Cloud Ticket Update');
     await capture('08-receipt-dark');
     await close();
     container.read(themeModeProvider.notifier).state = ThemeMode.light;
@@ -387,7 +387,7 @@ void main() {
     pass('R10',
         'Real dark mode preserves readable paper/ink; English narrow layout and long Unicode notes are covered separately by widget tests');
     binding.reportData!['receipt_transaction_sync_id'] = source.syncId;
-    binding.reportData!['normal_ui_markers'] = ['QA Cloud 小票更新', '55.5'];
+    binding.reportData!['normal_ui_markers'] = ['QA Cloud Ticket Update', '55.5'];
     binding.reportData!['final_transactions'] = await snapshot();
     binding.reportData!['before_export_transactions'] = cloudBaseline;
     await capture('09-receipt-final-home');

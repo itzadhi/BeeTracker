@@ -6,62 +6,62 @@ import 'ai_provider_config.dart';
 import 'ai_constants.dart';
 import '../../services/system/logger_service.dart';
 
-/// AI 服务商管理服务
+/// AI service provider management service
 ///
-/// 管理多个服务商配置和能力绑定
+/// Manages multiple service provider configurations and capability bindings
 class AIProviderManager {
   static const String _tag = 'AIProviderManager';
   static const String _keyProviders = 'ai_providers_v2';
   static const String _keyBinding = 'ai_capability_binding_v2';
 
-  /// 全局回调:任何改了 providers / binding / custom_prompt 的地方都会打到这里,
-  /// sync_providers 启动时注入一个"推送 AI 配置到 server"的实现,就能把变更
-  /// 无感同步到另一台设备 + web。fire-and-forget,不抛。
+  /// Global callback: Any place that changes providers / binding / custom_prompt calls this.
+  /// When sync_providers starts, it injects an implementation to "push AI config to server",
+  /// seamlessly synchronizing changes to another device + web. Fire-and-forget, non-throwing.
   static void Function()? onConfigChanged;
 
-  /// 保存自定义提示词。跟 providers/binding 同套路,走统一的 onConfigChanged。
+  /// Save custom prompt. Follows the same pattern as providers/binding, via unified onConfigChanged.
   static Future<void> saveCustomPrompt(String prompt) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('ai_custom_prompt', prompt);
     try {
       onConfigChanged?.call();
     } catch (e, st) {
-      logger.warning(_tag, 'onConfigChanged 触发失败: $e', st);
+      logger.warning(_tag, 'Failed to trigger onConfigChanged: $e', st);
     }
   }
 
-  /// 生成简单的唯一ID
+  /// Generate a simple unique ID
   static String _generateId() {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final random = Random().nextInt(999999).toString().padLeft(6, '0');
     return 'provider_${timestamp}_$random';
   }
 
-  /// 获取所有服务商配置
+  /// Get all service provider configurations
   static Future<List<AIServiceProviderConfig>> getProviders() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_keyProviders);
 
     if (jsonStr == null || jsonStr.isEmpty) {
-      // 首次使用，尝试从旧配置迁移
+      // First-time use, attempt migration from old configuration
       await migrateFromOldConfig();
 
-      // 迁移后重新读取
+      // Re-read after migration
       final migratedStr = prefs.getString(_keyProviders);
       if (migratedStr == null || migratedStr.isEmpty) {
-        // 如果迁移后仍为空，初始化默认服务商
+        // If still empty after migration, initialize default provider
         final defaultProviders = [AIServiceProviderConfig.zhipuDefault];
         await _saveProviders(defaultProviders);
         return defaultProviders;
       }
-      // 迁移成功，继续解析
+      // Migration successful, continue parsing
       return _parseProviders(migratedStr);
     }
 
     return _parseProviders(jsonStr);
   }
 
-  /// 解析服务商配置 JSON
+  /// Parse service provider configuration JSON
   static Future<List<AIServiceProviderConfig>> _parseProviders(String jsonStr) async {
     try {
       final jsonList = jsonDecode(jsonStr) as List;
@@ -69,19 +69,19 @@ class AIProviderManager {
           .map((e) => AIServiceProviderConfig.fromJson(e as Map<String, dynamic>))
           .toList();
 
-      // 确保智谱GLM始终存在
+      // Ensure Zhipu GLM always exists
       if (!providers.any((p) => p.id == 'zhipu_glm')) {
         providers.insert(0, AIServiceProviderConfig.zhipuDefault);
         await _saveProviders(providers);
       }
 
-      // 修复：如果智谱GLM的API Key为空，尝试从旧配置读取
+      // Fix: If Zhipu GLM API Key is empty, try reading from old configuration
       final zhipuIndex = providers.indexWhere((p) => p.id == 'zhipu_glm');
       if (zhipuIndex >= 0 && !providers[zhipuIndex].isValid) {
         final prefs = await SharedPreferences.getInstance();
         final oldApiKey = prefs.getString('ai_glm_api_key') ?? '';
         if (oldApiKey.isNotEmpty) {
-          logger.info(_tag, '从旧配置恢复智谱API Key');
+          logger.info(_tag, 'Restoring Zhipu API Key from old configuration');
           providers[zhipuIndex] = providers[zhipuIndex].copyWith(
             apiKey: oldApiKey,
             textModel: prefs.getString('ai_glm_model') ?? providers[zhipuIndex].textModel,
@@ -94,12 +94,12 @@ class AIProviderManager {
 
       return providers;
     } catch (e, st) {
-      logger.error(_tag, '解析服务商配置失败', e, st);
+      logger.error(_tag, 'Failed to parse service provider configuration', e, st);
       return [AIServiceProviderConfig.zhipuDefault];
     }
   }
 
-  /// 获取单个服务商配置
+  /// Get a single service provider configuration
   static Future<AIServiceProviderConfig?> getProvider(String id) async {
     final providers = await getProviders();
     try {
@@ -109,7 +109,7 @@ class AIProviderManager {
     }
   }
 
-  /// 添加服务商
+  /// Add a service provider
   static Future<AIServiceProviderConfig> addProvider({
     required String name,
     required String apiKey,
@@ -135,19 +135,19 @@ class AIProviderManager {
     providers.add(newProvider);
     await _saveProviders(providers);
 
-    logger.info(_tag, '添加服务商: ${newProvider.name}');
+    logger.info(_tag, 'Add service provider: ${newProvider.name}');
     return newProvider;
   }
 
-  /// 直接添加服务商配置（保留原始 ID，用于配置导入）
+  /// Directly add service provider configuration (keeping original ID, used for config import)
   static Future<void> addProviderWithConfig(AIServiceProviderConfig provider) async {
     final providers = await getProviders();
     providers.add(provider);
     await _saveProviders(providers);
-    logger.info(_tag, '导入服务商: ${provider.name} (ID: ${provider.id})');
+    logger.info(_tag, 'Import service provider: ${provider.name} (ID: ${provider.id})');
   }
 
-  /// 更新服务商
+  /// Update service provider
   static Future<void> updateProvider(AIServiceProviderConfig provider) async {
     final providers = await getProviders();
     final index = providers.indexWhere((p) => p.id == provider.id);
@@ -155,11 +155,11 @@ class AIProviderManager {
     if (index >= 0) {
       providers[index] = provider;
       await _saveProviders(providers);
-      logger.info(_tag, '更新服务商: ${provider.name}');
+      logger.info(_tag, 'Update service provider: ${provider.name}');
     }
   }
 
-  /// 删除服务商
+  /// Delete service provider
   static Future<bool> deleteProvider(String id) async {
     final providers = await getProviders();
     final provider = providers.firstWhere(
@@ -167,16 +167,16 @@ class AIProviderManager {
       orElse: () => AIServiceProviderConfig.zhipuDefault,
     );
 
-    // 内置服务商不可删除
+    // Built-in service providers cannot be deleted
     if (provider.isBuiltIn) {
-      logger.warning(_tag, '无法删除内置服务商');
+      logger.warning(_tag, 'Cannot delete built-in service provider');
       return false;
     }
 
     providers.removeWhere((p) => p.id == id);
     await _saveProviders(providers);
 
-    // 如果删除的服务商正在使用，重置为默认
+    // If the deleted service provider is currently in use, reset to default
     final binding = await getCapabilityBinding();
     var needUpdate = false;
     var newBinding = binding;
@@ -198,11 +198,11 @@ class AIProviderManager {
       await saveCapabilityBinding(newBinding);
     }
 
-    logger.info(_tag, '删除服务商: ${provider.name}');
+    logger.info(_tag, 'Delete service provider: ${provider.name}');
     return true;
   }
 
-  /// 保存服务商列表
+  /// Save service provider list
   static Future<void> _saveProviders(List<AIServiceProviderConfig> providers) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = jsonEncode(providers.map((p) => p.toJson()).toList());
@@ -210,11 +210,11 @@ class AIProviderManager {
     try {
       onConfigChanged?.call();
     } catch (e, st) {
-      logger.warning(_tag, 'onConfigChanged 触发失败: $e', st);
+      logger.warning(_tag, 'Failed to trigger onConfigChanged: $e', st);
     }
   }
 
-  /// 获取能力绑定配置
+  /// Get capability binding configuration
   static Future<AICapabilityBinding> getCapabilityBinding() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_keyBinding);
@@ -227,26 +227,26 @@ class AIProviderManager {
       final json = jsonDecode(jsonStr) as Map<String, dynamic>;
       return AICapabilityBinding.fromJson(json);
     } catch (e, st) {
-      logger.error(_tag, '解析能力绑定失败', e, st);
+      logger.error(_tag, 'Failed to parse capability binding', e, st);
       return AICapabilityBinding.defaultBinding;
     }
   }
 
-  /// 保存能力绑定配置。保存后触发 onConfigChanged,把当前 AI 全量配置推到 server。
+  /// Save capability binding configuration. Triggers onConfigChanged after saving to push current full AI config to server.
   static Future<void> saveCapabilityBinding(AICapabilityBinding binding) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = jsonEncode(binding.toJson());
     await prefs.setString(_keyBinding, jsonStr);
-    logger.info(_tag, '保存能力绑定: text=${binding.textProviderId}, vision=${binding.visionProviderId}, speech=${binding.speechProviderId}');
+    logger.info(_tag, 'Save capability binding: text=${binding.textProviderId}, vision=${binding.visionProviderId}, speech=${binding.speechProviderId}');
     try {
       onConfigChanged?.call();
     } catch (e, st) {
-      logger.warning(_tag, 'onConfigChanged 触发失败: $e', st);
+      logger.warning(_tag, 'Failed to trigger onConfigChanged: $e', st);
     }
   }
 
-  /// 当前 AI 配置的完整 snapshot,用于推给 server 同步到另一端。
-  /// 包括 providers / binding / custom_prompt / strategy 和几个开关。
+  /// Complete snapshot of current AI config, used to push to server and sync to other devices.
+  /// Includes providers / binding / custom_prompt / strategy and several switches.
   static Future<Map<String, dynamic>> snapshotForSync() async {
     final prefs = await SharedPreferences.getInstance();
     final providers = await getProviders();
@@ -260,8 +260,8 @@ class AIProviderManager {
           prefs.getBool('ai_bill_extraction_enabled') ?? false,
       'use_vision': prefs.getBool('ai_use_vision') ?? false,
     };
-    // 语音设置仅在本机曾显式配置时才携带。server 端 ai_config 是整包替换,
-    // 若未设置端携带空值回推,会清空他机在 server 上配好的语音设置。
+    // Voice settings are only carried if explicitly configured locally. Server-side ai_config is a complete replacement;
+    // if an unset end carries empty values back, it would clear the voice settings configured on the server by other devices.
     if (prefs.containsKey(AIConstants.keyVoiceTriggerMode)) {
       snapshot['voice_trigger_mode'] =
           prefs.getString(AIConstants.keyVoiceTriggerMode);
@@ -273,12 +273,12 @@ class AIProviderManager {
     return snapshot;
   }
 
-  /// 把 server /profile/me 返回的 ai_config dict 落到本地 SharedPreferences。
-  /// 只改跟 server 不同的字段,避免 saveXxx 回调再次触发 onConfigChanged 循环。
+  /// Write the ai_config dict returned by server /profile/me to local SharedPreferences.
+  /// Only modify fields different from the server to avoid saveXxx callbacks triggering onConfigChanged loops again.
   static Future<void> applyFromServer(Map<String, dynamic> config) async {
     final prefs = await SharedPreferences.getInstance();
 
-    // providers(比较序列化后的 string,简单又稳)
+    // providers (compare serialized string, simple and stable)
     final rawProviders = config['providers'];
     if (rawProviders is List) {
       final jsonStr = jsonEncode(rawProviders);
@@ -317,7 +317,7 @@ class AIProviderManager {
       await prefs.setBool('ai_use_vision', useVision);
     }
 
-    // 语音触发方式 / 静音阈值（仅当与本地不同才写，避免触发同步回环）
+    // Voice trigger mode / silence threshold (write only when different from local to avoid triggering sync loops)
     final voiceTriggerMode = config['voice_trigger_mode'] as String?;
     if (voiceTriggerMode != null &&
         voiceTriggerMode.isNotEmpty &&
@@ -332,10 +332,10 @@ class AIProviderManager {
       await prefs.setInt(
           AIConstants.keyVoiceSilenceTimeoutMs, voiceSilenceTimeout);
     }
-    logger.info(_tag, 'AI 配置已从 server 应用到本地');
+    logger.info(_tag, 'AI configuration applied from server to local');
   }
 
-  /// 设置单个能力的服务商
+  /// Set the service provider for a single capability
   static Future<void> setCapabilityProvider(
     AICapabilityType type,
     String providerId,
@@ -358,7 +358,7 @@ class AIProviderManager {
     await saveCapabilityBinding(newBinding);
   }
 
-  /// 获取指定能力的服务商配置
+  /// Get the service provider configuration for a specified capability
   static Future<AIServiceProviderConfig?> getProviderForCapability(
     AICapabilityType type,
   ) async {
@@ -384,39 +384,38 @@ class AIProviderManager {
     return await getProvider(providerId);
   }
 
-  /// 指定能力对应的 provider 是否已配置好(有 apiKey)。
-  /// v3.2.1 删 OCR 后,图片/语音记账完全依赖 AI,UI 调用前先检查,未配置直接
-  /// 提示用户去 AI 设置页,避免 vision()/speechToText() 内部抛异常用户看不懂。
+  /// Whether the provider corresponding to the specified capability is configured (has apiKey).
+  /// v3.2.1 removed OCR, so image/voice bookkeeping relies entirely on AI. UI checks before calling, and prompts user to go to AI settings page if unconfigured, preventing users from misunderstanding internal exceptions thrown by vision()/speechToText().
   static Future<bool> isCapabilityConfigured(AICapabilityType type) async {
     final provider = await getProviderForCapability(type);
     return provider != null && provider.isValid;
   }
 
-  /// 迁移旧配置到新格式
+  /// Migrate old configuration to new format
   static Future<void> migrateFromOldConfig() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // 检查是否已迁移
+    // Check if already migrated
     if (prefs.containsKey(_keyProviders)) {
       return;
     }
 
-    logger.info(_tag, '开始迁移旧配置');
+    logger.info(_tag, 'Starting migration of old configuration');
 
-    // 读取旧配置 - 使用 AIConstants 中定义的 key
+    // Read old configuration - use keys defined in AIConstants
     final oldProvider = prefs.getString('ai_service_provider') ?? 'zhipuGLM';
     final isCustom = oldProvider == 'custom';
 
-    // 读取智谱 GLM 配置（使用正确的 key）
+    // Read Zhipu GLM configuration (using correct key)
     final glmApiKey = prefs.getString('ai_glm_api_key') ?? '';
     final glmTextModel = prefs.getString('ai_glm_model') ?? 'glm-4-flash';
     final glmVisionModel = prefs.getString('ai_glm_vision_model') ?? 'glm-4v-flash';
     final glmAudioModel = prefs.getString('ai_glm_audio_model') ?? 'glm-4-voice';
 
-    logger.info(_tag, '迁移智谱配置: apiKey=${glmApiKey.isNotEmpty ? "已配置" : "未配置"}');
+    logger.info(_tag, 'Migrating Zhipu configuration: apiKey=${glmApiKey.isNotEmpty ? "Configured" : "Unconfigured"}');
 
     final providers = <AIServiceProviderConfig>[
-      // 智谱GLM（从旧配置读取 API Key）
+      // Zhipu GLM (read API Key from old configuration)
       AIServiceProviderConfig.zhipuDefault.copyWith(
         apiKey: glmApiKey,
         textModel: glmTextModel,
@@ -425,13 +424,13 @@ class AIProviderManager {
       ),
     ];
 
-    // 如果有自定义服务商配置，也迁移过来（使用正确的 key）
+    // If there is a custom service provider configuration, migrate it as well (using correct key)
     final customApiKey = prefs.getString('ai_custom_api_key') ?? '';
     final customBaseUrl = prefs.getString('ai_custom_base_url') ?? '';
     if (customApiKey.isNotEmpty && customBaseUrl.isNotEmpty) {
       providers.add(AIServiceProviderConfig(
         id: 'custom_migrated',
-        name: '自定义服务商',
+        name: 'Custom Provider',
         apiKey: customApiKey,
         baseUrl: customBaseUrl,
         textModel: prefs.getString('ai_custom_text_model') ?? '',
@@ -439,12 +438,12 @@ class AIProviderManager {
         audioModel: prefs.getString('ai_custom_audio_model') ?? '',
         createdAt: DateTime.now(),
       ));
-      logger.info(_tag, '迁移自定义服务商配置');
+      logger.info(_tag, 'Migrating custom service provider configuration');
     }
 
     await _saveProviders(providers);
 
-    // 设置能力绑定
+    // Set capability bindings
     final defaultProviderId = isCustom && customApiKey.isNotEmpty
         ? 'custom_migrated'
         : 'zhipu_glm';
@@ -455,6 +454,6 @@ class AIProviderManager {
       speechProviderId: defaultProviderId,
     ));
 
-    logger.info(_tag, '配置迁移完成');
+    logger.info(_tag, 'Configuration migration completed');
   }
 }

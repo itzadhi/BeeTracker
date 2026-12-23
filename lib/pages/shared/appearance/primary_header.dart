@@ -26,7 +26,7 @@ class PrimaryHeader extends ConsumerWidget {
   final Brightness? statusBarIconBrightness;
   final BoxDecoration? decoration;
   final bool leadingPlain;
-  // 隐藏内置标题/副标题行，仅渲染自定义 content（用于首页）
+  // Hide built-in title/subtitle row, render custom content only (used for home page)
   final bool showTitleSection;
 
   const PrimaryHeader({

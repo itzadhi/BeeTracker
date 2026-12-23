@@ -1,6 +1,6 @@
-/// 账本卡片组件
-///
-/// 展示账本基本信息，同步状态通过 syncStatusProvider 单独获取
+  /// Ledger card component
+  ///
+  /// Displays basic ledger information, sync status is retrieved separately via syncStatusProvider
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -21,9 +21,9 @@ class LedgerCard extends ConsumerWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  /// 右下角「⋯」按钮回调 —— 与 [onLongPress] 调同一个操作菜单。
-  /// 长按是不可发现的手势,预算管理等入口藏在里面没人找得到,
-  /// 必须有一个可见的等价入口。
+  /// Bottom-right "..." button callback -- invokes the same action menu as [onLongPress].
+  /// Long press is an undiscoverable gesture; budget management and other entries hidden inside are hard to find,
+  /// so there must be a visible equivalent entry.
   final VoidCallback? onMore;
   final bool selected;
   final VoidCallback? onBudget, onEdit, onMembers;
@@ -45,20 +45,20 @@ class LedgerCard extends ConsumerWidget {
     final primaryColor = ref.watch(displaySkinPrimaryColorProvider);
     final l10n = AppLocalizations.of(context);
 
-    // 获取同步状态
+    // Get sync status
     final syncStatusAsync = ref.watch(syncStatusProvider(ledger.id));
     final syncStatus = syncStatusAsync.valueOrNull;
 
-    // 检查是否正在上传
+    // Check if uploading
     final uploadingIds = ref.watch(uploadingLedgerIdsProvider);
     final isUploading =
         !ledger.isRemoteOnly && uploadingIds.contains(ledger.id);
 
-    // 判断同步状态
+    // Determine sync status
     final isRemote = ledger.isRemoteOnly;
     final isSynced = syncStatus?.diff == SyncDiff.inSync;
 
-    // 非同步状态：除了inSync和noRemote之外的所有状态
+    // Non-synced states: all states except inSync and noRemote
     final isNotSynced = syncStatusAsync.hasError ||
         syncStatus != null &&
             syncStatus.diff != SyncDiff.inSync &&
@@ -156,7 +156,7 @@ class LedgerCard extends ConsumerWidget {
     );
   }
 
-  /// 状态图标
+  /// Status icon
   Widget _buildStatusIcon(
     BuildContext context,
     WidgetRef ref,
@@ -166,7 +166,7 @@ class LedgerCard extends ConsumerWidget {
     bool isRemote,
     bool isUploading,
   ) {
-    // 优先显示上传中状态
+    // Prioritize upload in progress status
     if (isUploading) {
       return const SizedBox(
         width: 20,
@@ -178,28 +178,28 @@ class LedgerCard extends ConsumerWidget {
     }
 
     if (isRemote) {
-      // 远程账本：云下载图标
+      // Remote ledger: cloud download icon
       return Icon(
         Icons.cloud_download,
         color: primaryColor,
         size: 20,
       );
     } else if (isSynced) {
-      // 已同步：绿色云勾选图标
+      // Synced: green cloud check icon
       return const Icon(
         Icons.cloud_done,
         color: Colors.green,
         size: 20,
       );
     } else if (isNotSynced) {
-      // 未同步（包括：localNewer、cloudNewer、different、error、notLoggedIn）：红色云图标
+      // Not synced (including: localNewer, cloudNewer, different, error, notLoggedIn): red cloud icon
       return const Icon(
         Icons.cloud_off,
         color: Colors.red,
         size: 20,
       );
     } else {
-      // 纯本地账本（离线模式/未配置）：灰色云关闭图标
+      // Pure local ledger (offline mode/unconfigured): gray cloud off icon
       return const Icon(
         Icons.cloud_off,
         color: Colors.grey,

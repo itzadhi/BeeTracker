@@ -11,7 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'system/logger_service.dart';
 
-/// 自定义图标异常
+/// Custom icon exception
 class CustomIconException implements Exception {
   final String message;
   CustomIconException(this.message);
@@ -20,19 +20,19 @@ class CustomIconException implements Exception {
   String toString() => message;
 }
 
-/// 自定义图标服务
-/// 负责自定义图标的选择、处理、存储和管理
+/// Custom icon service
+/// Responsible for custom icon selection, processing, storage, and management
 class CustomIconService {
-  // 存储规格
-  static const int targetSize = 96; // 存储尺寸
-  static const int thumbSize = 48; // 缩略图尺寸
-  static const int quality = 85; // 压缩质量
-  static const int maxStorageSize = 100 * 1024; // 100KB 存储限制
+  // Storage specifications
+  static const int targetSize = 96; // Storage size
+  static const int thumbSize = 48; // Thumbnail size
+  static const int quality = 85; // Compression quality
+  static const int maxStorageSize = 100 * 1024; // 100KB storage limit
 
-  // 上传限制
-  static const int maxUploadSize = 5 * 1024 * 1024; // 5MB 上传限制
-  static const int maxDimension = 2048; // 最大边长
-  static const int minDimension = 64; // 最小边长
+  // Upload limits
+  static const int maxUploadSize = 5 * 1024 * 1024; // 5MB upload limit
+  static const int maxDimension = 2048; // Maximum edge length
+  static const int minDimension = 64; // Minimum edge length
 
   final ImagePicker _picker = ImagePicker();
 
@@ -52,7 +52,7 @@ class CustomIconService {
     return path.join(dirPath, fileName);
   }
 
-  /// 获取自定义图标存储目录
+  /// Get custom icon storage directory
   Future<Directory> getIconDirectory() async {
     final appDir = await getApplicationDocumentsDirectory();
     final dir = Directory('${appDir.path}/custom_icons');
@@ -63,29 +63,29 @@ class CustomIconService {
     return dir;
   }
 
-  /// 将相对路径解析为绝对路径
+  /// Resolve relative path to absolute path
   ///
-  /// [relativePath] - 相对路径(如: custom_icons/6_1767927021604.png)
-  /// 返回绝对路径
+  /// [relativePath] - Relative path (e.g.: custom_icons/6_1767927021604.png)
+  /// Returns absolute path
   Future<String> resolveIconPath(String relativePath) async {
     final dir = await getIconDirectory();
     final fileName = path.basename(relativePath);
     return path.join(dir.path, fileName);
   }
 
-  /// §7 决策 — Editor 拉 Owner 自定义图标走 sha256 cache:
-  /// 1. 按 sha256 命名 cache 文件(`shared_<sha256>.png`),命中直接返
-  /// 2. miss 时由调用方走 `provider.downloadAttachment(fileId)` 拉二进制,
-  ///    再调 [writeCachedSharedIcon] 落地
-  /// 返回 cache 文件路径(可能不存在,调用方应检查)
+  /// §7 Decision — Editor pulls Owner custom icon via sha256 cache:
+  /// 1. Name cache file by sha256 (`shared_<sha256>.png`), return directly if hit
+  /// 2. On miss, caller goes through `provider.downloadAttachment(fileId)` to fetch binary,
+  ///    then calls [writeCachedSharedIcon] to land it
+  /// Returns cache file path (may not exist, caller should check)
   Future<String> resolveCachedSharedIconPath(String sha256) async {
     final dir = await getIconDirectory();
     return path.join(dir.path, 'shared_$sha256.png');
   }
 
-  /// 落地 Editor 拉到的自定义图标二进制 — 按 sha256 命名,
-  /// 同 sha256 反复下载会命中本地缓存(去重)。
-  /// 校验 actual sha256 跟 expected 一致(防中间人),不一致抛 [CustomIconException]。
+  /// Land custom icon binary pulled by Editor — named by sha256,
+  /// Repeated downloads of the same sha256 will hit local cache (deduplication).
+  /// Verify actual sha256 matches expected (prevent MITM), throw [CustomIconException] otherwise.
   Future<String> writeCachedSharedIcon({
     required String expectedSha256,
     required Uint8List bytes,
@@ -104,7 +104,7 @@ class CustomIconService {
     return cachePath;
   }
 
-  /// 从相册选择图片
+  /// Pick image from gallery
   Future<File?> pickFromGallery() async {
     try {
       final image = await _picker.pickImage(
@@ -115,12 +115,12 @@ class CustomIconService {
       if (image == null) return null;
       return File(image.path);
     } catch (e) {
-      logger.error('CustomIconService', '从相册选择图片失败', e);
+      logger.error('CustomIconService', 'Failed to pick image from gallery', e);
       return null;
     }
   }
 
-  /// 拍照
+  /// Take a photo
   Future<File?> takePhoto() async {
     try {
       final image = await _picker.pickImage(
@@ -131,26 +131,26 @@ class CustomIconService {
       if (image == null) return null;
       return File(image.path);
     } catch (e) {
-      logger.error('CustomIconService', '拍照失败', e);
+      logger.error('CustomIconService', 'Failed to take photo', e);
       return null;
     }
   }
 
-  /// 验证图片文件
+  /// Validate image file
   Future<void> validateImage(File file) async {
-    // 检查文件是否存在
+    // Check if file exists
     if (!await file.exists()) {
       throw CustomIconException(resolveAppLocalizations(null).customIconFileMissing);
     }
 
-    // 检查文件大小
+    // Check file size
     final fileSize = await file.length();
     if (fileSize > maxUploadSize) {
       throw CustomIconException(
           resolveAppLocalizations(null).customIconFileTooLarge);
     }
 
-    // 检查文件扩展名
+    // Check file extension
     final ext = path.extension(file.path).toLowerCase();
     final validExts = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
     if (!validExts.contains(ext)) {
@@ -158,21 +158,21 @@ class CustomIconService {
     }
   }
 
-  /// 保存自定义图标
-  /// 将图片裁剪为正方形并压缩后保存
-  /// 返回保存后的相对路径（如: custom_icons/6_1767927021604.png）
+  /// Save custom icon
+  /// Crop image to square, compress, and save
+  /// Returns saved relative path (e.g.: custom_icons/6_1767927021604.png)
   Future<String> saveCustomIcon(File sourceFile, int categoryId) async {
     try {
-      // 1. 验证文件
+      // 1. Validate file
       await validateImage(sourceFile);
 
-      // 2. 生成文件名
+      // 2. Generate filename
       final dir = await getIconDirectory();
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final fileName = '${categoryId}_$timestamp.png';
       final destPath = '${dir.path}/$fileName';
 
-      // 3. 压缩并保存（正方形裁剪）
+      // 3. Compress and save (square crop)
       final result = await FlutterImageCompress.compressAndGetFile(
         sourceFile.path,
         destPath,
@@ -180,15 +180,15 @@ class CustomIconService {
         minHeight: targetSize,
         quality: quality,
         format: CompressFormat.png,
-        // 注意：flutter_image_compress 不支持直接裁剪为正方形
-        // 这里先压缩，后续可以用 image 包进行精确裁剪
+        // Note: flutter_image_compress does not support direct square cropping
+        // Compress first here, precise cropping can be done with the image package later
       );
 
       if (result == null) {
         throw CustomIconException(resolveAppLocalizations(null).customIconCompressFailed);
       }
 
-      // 4. 删除源文件（如果是临时文件）
+      // 4. Delete source file (if temporary file)
       if (sourceFile.path.contains('cache') ||
           sourceFile.path.contains('tmp')) {
         try {
@@ -196,41 +196,41 @@ class CustomIconService {
         } catch (_) {}
       }
 
-      // 5. 返回相对路径（用于跨设备同步）
+      // 5. Return relative path (for cross-device synchronization)
       final relativePath = 'custom_icons/$fileName';
       logger.info(
-          'CustomIconService', '自定义图标已保存: $destPath (相对路径: $relativePath)');
+          'CustomIconService', 'Custom icon saved: $destPath (Relative path: $relativePath)');
 
       return relativePath;
     } catch (e) {
       if (e is CustomIconException) rethrow;
-      logger.error('CustomIconService', '保存自定义图标失败', e);
+      logger.error('CustomIconService', 'Failed to save custom icon', e);
       throw CustomIconException(resolveAppLocalizations(null)
           .customIconSaveFailed(e.toString()));
     }
   }
 
-  /// 删除自定义图标
+  /// Delete custom icon
   Future<void> deleteCustomIcon(String iconPath) async {
     try {
       final file = File(iconPath);
       if (await file.exists()) {
         await file.delete();
-        logger.info('CustomIconService', '自定义图标已删除: $iconPath');
+        logger.info('CustomIconService', 'Custom icon deleted: $iconPath');
       }
 
-      // 删除缩略图（如果存在）
+      // Delete thumbnail (if it exists)
       final thumbPath = iconPath.replaceAll('.png', '_thumb.png');
       final thumbFile = File(thumbPath);
       if (await thumbFile.exists()) {
         await thumbFile.delete();
       }
     } catch (e) {
-      logger.error('CustomIconService', '删除自定义图标失败', e);
+      logger.error('CustomIconService', 'Failed to delete custom icon', e);
     }
   }
 
-  /// 获取用户已保存的图标数量
+  /// Get number of icons saved by the user
   Future<int> getIconCount() async {
     final dir = await getIconDirectory();
     if (!await dir.exists()) return 0;
@@ -246,8 +246,8 @@ class CustomIconService {
     return count;
   }
 
-  /// 清理未使用的图标
-  /// 传入当前正在使用的图标路径列表
+  /// Clean up unused icons
+  /// Pass in the list of icon paths currently in use
   Future<int> cleanupUnusedIcons(List<String> usedPaths) async {
     final dir = await getIconDirectory();
     if (!await dir.exists()) return 0;
@@ -261,9 +261,9 @@ class CustomIconService {
           try {
             await entity.delete();
             deletedCount++;
-            logger.info('CustomIconService', '清理未使用图标: ${entity.path}');
+            logger.info('CustomIconService', 'Cleaned up unused icon: ${entity.path}');
           } catch (e) {
-            logger.error('CustomIconService', '清理图标失败: ${entity.path}', e);
+            logger.error('CustomIconService', 'Failed to clean up icon: ${entity.path}', e);
           }
         }
       }
@@ -272,7 +272,7 @@ class CustomIconService {
     return deletedCount;
   }
 
-  /// 获取存储目录大小（字节）
+  /// Get storage directory size (bytes)
   Future<int> getStorageSize() async {
     final dir = await getIconDirectory();
     if (!await dir.exists()) return 0;
@@ -286,7 +286,7 @@ class CustomIconService {
     return totalSize;
   }
 
-  /// 格式化存储大小
+  /// Format storage size
   String formatStorageSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';

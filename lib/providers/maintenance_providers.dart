@@ -1,11 +1,11 @@
-/// 孤儿数据维护工具的 Riverpod 集成。
+/// Riverpod integration for orphan data maintenance tool.
 ///
-/// 分两个 Provider:
-/// - [orphanScannerProvider] / [orphanCleanerProvider]:单例服务,注入 db。
-/// - [orphanScanReportProvider]:FutureProvider,UI 用 `ref.watch` 拿扫描结果;
-///   `ref.invalidate(orphanScanReportProvider)` 重扫。
+/// Divided into two Providers:
+/// - [orphanScannerProvider] / [orphanCleanerProvider]: Singleton service, injecting db.
+/// - [orphanScanReportProvider]: FutureProvider, UI uses `ref.watch` to get scan results;
+///   `ref.invalidate(orphanScanReportProvider)` re-scans.
 ///
-/// UI 在 cleaner 跑完后 invalidate 一次,重扫给新视图。
+/// UI invalidates once after cleaner finishes running, re-scanning for the new view.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +25,7 @@ final orphanCleanerProvider = Provider<OrphanCleaner>((ref) {
   return OrphanCleaner(db: db);
 });
 
-/// 一次扫描的全部结果。autoDispose:用户离开页面后下次进来重扫。
+/// All results of a single scan. autoDispose: re-scan next time user enters after leaving the page.
 final orphanScanReportProvider =
     FutureProvider.autoDispose<OrphanScanReport>((ref) async {
   final scanner = ref.watch(orphanScannerProvider);

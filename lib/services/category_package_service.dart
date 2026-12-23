@@ -12,37 +12,37 @@ import '../data/db.dart';
 import '../data/repositories/base_repository.dart';
 import 'system/logger_service.dart';
 
-/// 分类包服务
-/// 负责分类配置和自定义图标的打包导入导出
+/// Category package service
+/// Responsible for packaging, importing, and exporting category configurations and custom icons
 class CategoryPackageService {
   static const String _tag = 'CategoryPackage';
   static const int _version = 1;
 
-  /// 导出分类包
-  /// 返回 zip 文件路径
+  /// Export category package
+  /// Returns zip file path
   static Future<String> exportPackage({
     required BaseRepository repository,
     required String outputPath,
-    String? filterKind, // 可选：只导出指定类型 'expense' 或 'income'
+    String? filterKind, // Optional: only export specified type 'expense' or 'income'
   }) async {
-    logger.info(_tag, '开始导出分类包, filterKind=$filterKind');
+    logger.info(_tag, 'Starting category package export, filterKind=$filterKind');
 
     final archive = Archive();
 
-    // 1. 获取所有分类
+    // 1. Get all categories
     final allCategories = await repository.getAllCategories();
     List<Category> categories = allCategories;
 
-    // 按类型过滤
+    // Filter by type
     if (filterKind != null) {
       categories = allCategories.where((c) => c.kind == filterKind).toList();
     }
 
-    // 2. 构建分类配置
+    // 2. Build category configuration
     final categoryItems = <Map<String, dynamic>>[];
-    final customIconFiles = <String>[]; // 需要打包的自定义图标文件名
+    final customIconFiles = <String>[]; // Custom icon filenames to be packaged
 
-    // 构建分类 ID 到名称的映射（用于获取父分类名称）
+    // Build category ID to name mapping (used to get parent category name)
     final categoryMap = {for (var c in allCategories) c.id: c};
 
     for (final category in categories) {
@@ -66,7 +66,7 @@ class CategoryPackageService {
 
       if (category.customIconPath != null && category.customIconPath!.isNotEmpty) {
         item['custom_icon_path'] = category.customIconPath;
-        // 提取文件名
+        // Extract filename
         final fileName = path.basename(category.customIconPath!);
         if (!customIconFiles.contains(fileName)) {
           customIconFiles.add(fileName);
@@ -80,7 +80,7 @@ class CategoryPackageService {
       categoryItems.add(item);
     }
 
-    // 3. 生成 YAML 配置
+    // 3. Generate YAML configuration
     final config = {
       'version': _version,
       'exported_at': DateTime.now().toIso8601String(),
@@ -91,9 +91,9 @@ class CategoryPackageService {
     final yamlBytes = utf8.encode(yamlContent);
     archive.addFile(ArchiveFile('categories.yaml', yamlBytes.length, yamlBytes));
 
-    logger.info(_tag, '已添加配置文件: ${categories.length} 个分类');
+    logger.info(_tag, 'Added config file: ${categories.length} categories');
 
-    // 4. 添加自定义图标文件
+    // 4. Add custom icon files
     if (customIconFiles.isNotEmpty) {
       final appDir = await getApplicationDocumentsDirectory();
       final iconDir = Directory('${appDir.path}/custom_icons');
@@ -103,16 +103,16 @@ class CategoryPackageService {
         if (await file.exists()) {
           final bytes = await file.readAsBytes();
           archive.addFile(ArchiveFile('custom_icons/$fileName', bytes.length, bytes));
-          logger.debug(_tag, '已添加图标: $fileName');
+          logger.debug(_tag, 'Added icon: $fileName');
         } else {
-          logger.warning(_tag, '图标文件不存在: $fileName');
+          logger.warning(_tag, 'Icon file not found: $fileName');
         }
       }
 
-      logger.info(_tag, '已添加 ${customIconFiles.length} 个自定义图标');
+      logger.info(_tag, 'Added ${customIconFiles.length} custom icons');
     }
 
-    // 5. 压缩并保存
+    // 5. Compress and save
     final zipData = ZipEncoder().encode(archive);
     if (zipData == null) {
       throw Exception(resolveAppLocalizations(null).categoryPackageCompressFailed);
@@ -121,18 +121,18 @@ class CategoryPackageService {
     final outputFile = File(outputPath);
     await outputFile.writeAsBytes(zipData);
 
-    logger.info(_tag, '分类包已导出: $outputPath');
+    logger.info(_tag, 'Category package exported: $outputPath');
     return outputPath;
   }
 
-  /// 导入分类包
-  /// [mode]: 'merge' 合并（保留现有）, 'replace' 替换（清除未使用的）
+  /// Import category package
+  /// [mode]: 'merge' (keep existing), 'replace' (clear unused)
   static Future<CategoryImportResult> importPackage({
     required String filePath,
     required BaseRepository repository,
     required String mode,
   }) async {
-    logger.info(_tag, '开始导入分类包: $filePath, mode=$mode');
+    logger.info(_tag, 'Starting category package import: $filePath, mode=$mode');
 
     final file = File(filePath);
     if (!await file.exists()) {
@@ -142,7 +142,7 @@ class CategoryPackageService {
     final bytes = await file.readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
 
-    // 1. 读取配置文件
+    // 1. Read configuration file
     final configFile = archive.findFile('categories.yaml');
     if (configFile == null) {
       throw Exception(resolveAppLocalizations(null).categoryPackageMissingYaml);
@@ -156,19 +156,19 @@ class CategoryPackageService {
     }
 
     final version = config['version'] as int? ?? 1;
-    logger.debug(_tag, '配置版本: $version');
+    logger.debug(_tag, 'Config version: $version');
 
     final categoriesData = config['categories'] as List?;
     if (categoriesData == null || categoriesData.isEmpty) {
       return CategoryImportResult(imported: 0, skipped: 0, iconsImported: 0);
     }
 
-    // 2. 解压自定义图标到临时目录
+    // 2. Extract custom icons to temporary directory
     final tempDir = await getTemporaryDirectory();
     final extractDir = Directory('${tempDir.path}/category_import_${DateTime.now().millisecondsSinceEpoch}');
     await extractDir.create(recursive: true);
 
-    final iconMapping = <String, String>{}; // 旧路径 -> 新路径
+    final iconMapping = <String, String>{}; // Old path -> New path
 
     for (final entry in archive) {
       if (entry.name.startsWith('custom_icons/') && !entry.isFile) continue;
@@ -181,23 +181,23 @@ class CategoryPackageService {
       }
     }
 
-    logger.info(_tag, '已解压 ${iconMapping.length} 个图标到临时目录');
+    logger.info(_tag, 'Extracted ${iconMapping.length} icons to temp directory');
 
-    // 3. 获取现有分类
+    // 3. Get existing categories
     final existingCategories = await repository.getAllCategories();
-    // 按 (name, kind) 判重,允许跨 kind 同名(收入「红包」+ 支出「红包」)
+    // Deduplicate by (name, kind), allowing same name across kinds (income 'red packet' + expense 'red packet')
     final existingKeys = existingCategories
         .map((c) => '${c.name.toLowerCase()}|${c.kind}')
         .toSet();
 
-    // 4. 处理图标文件：复制到正式目录
+    // 4. Process icon files: copy to official directory
     final appDir = await getApplicationDocumentsDirectory();
     final iconDir = Directory('${appDir.path}/custom_icons');
     if (!await iconDir.exists()) {
       await iconDir.create(recursive: true);
     }
 
-    final newIconMapping = <String, String>{}; // 原路径 -> 新路径
+    final newIconMapping = <String, String>{}; // Original path -> New path
     int iconsImported = 0;
 
     for (final entry in iconMapping.entries) {
@@ -205,7 +205,7 @@ class CategoryPackageService {
       final tempPath = entry.value;
       final oldFileName = path.basename(oldPath);
 
-      // 生成新文件名（避免冲突）
+      // Generate new filename (to avoid conflicts)
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final ext = path.extension(oldFileName);
       final newFileName = 'imported_${timestamp}_$iconsImported$ext';
@@ -216,13 +216,13 @@ class CategoryPackageService {
       iconsImported++;
     }
 
-    logger.info(_tag, '已导入 $iconsImported 个图标');
+    logger.info(_tag, 'Imported $iconsImported icons');
 
-    // 5. 导入分类
+    // 5. Import categories
     int imported = 0;
     int skipped = 0;
 
-    // 分离一级和二级分类
+    // Separate level 1 and level 2 categories
     final level1Items = <Map<String, dynamic>>[];
     final level2Items = <Map<String, dynamic>>[];
 
@@ -236,7 +236,7 @@ class CategoryPackageService {
       }
     }
 
-    // 导入一级分类
+    // Import level 1 categories
     for (final item in level1Items) {
       final name = item['name'] as String;
       final kind = item['kind'] as String? ?? 'expense';
@@ -265,13 +265,13 @@ class CategoryPackageService {
       existingKeys.add('${name.toLowerCase()}|$kind');
     }
 
-    // 重新获取分类列表（包含刚导入的）
+    // Re-fetch category list (including newly imported ones)
     final updatedCategories = await repository.getAllCategories();
     final keyToId = {
       for (var c in updatedCategories) '${c.name.toLowerCase()}|${c.kind}': c.id
     };
 
-    // 导入二级分类
+    // Import level 2 categories
     for (final item in level2Items) {
       final name = item['name'] as String;
       final kind = item['kind'] as String? ?? 'expense';
@@ -280,13 +280,13 @@ class CategoryPackageService {
         continue;
       }
 
-      // 父分类与子分类同 kind,按 (parentName, kind) 查父 id
+      // Parent and subcategory share the same kind; lookup parent ID by (parentName, kind)
       final parentName = item['parent_name'] as String?;
       final parentId =
           parentName != null ? keyToId['${parentName.toLowerCase()}|$kind'] : null;
 
       if (parentId == null) {
-        logger.warning(_tag, '找不到父分类: $parentName, 跳过 $name');
+        logger.warning(_tag, 'Parent category not found: $parentName, skipping $name');
         skipped++;
         continue;
       }
@@ -311,14 +311,14 @@ class CategoryPackageService {
       existingKeys.add('${name.toLowerCase()}|$kind');
     }
 
-    // 6. 清理临时目录
+    // 6. Clean up temporary directory
     try {
       await extractDir.delete(recursive: true);
     } catch (e) {
-      logger.warning(_tag, '清理临时目录失败: $e');
+      logger.warning(_tag, 'Failed to clean up temporary directory: $e');
     }
 
-    logger.info(_tag, '导入完成: imported=$imported, skipped=$skipped, icons=$iconsImported');
+    logger.info(_tag, 'Import completed: imported=$imported, skipped=$skipped, icons=$iconsImported');
 
     return CategoryImportResult(
       imported: imported,
@@ -327,11 +327,11 @@ class CategoryPackageService {
     );
   }
 
-  /// 将 Map 转换为 YAML 字符串
+  /// Convert Map to YAML string
   static String _toYaml(Map<String, dynamic> data) {
     final buffer = StringBuffer();
-    buffer.writeln('# BeeCount 分类包');
-    buffer.writeln('# 导出时间: ${data['exported_at']}');
+    buffer.writeln('# BeeCount Category Package');
+    buffer.writeln('# Exported at: ${data['exported_at']}');
     buffer.writeln();
     buffer.writeln('version: ${data['version']}');
     buffer.writeln('exported_at: "${data['exported_at']}"');
@@ -363,7 +363,7 @@ class CategoryPackageService {
   }
 }
 
-/// 分类导入结果
+/// Category import result
 class CategoryImportResult {
   final int imported;
   final int skipped;

@@ -4,7 +4,6 @@ import 'package:beetracker/l10n/app_localizations.dart';
 import 'package:beetracker/pages/tag/tag_manage_page.dart';
 import 'package:beetracker/pages/tag/tag_edit_page.dart';
 import 'package:beetracker/pages/tag/manage/bindings/tag_library_files.dart';
-import 'package:beetracker/dev/component_gallery/bindings/tag_library_preview.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/services/export/config_export_service.dart';
 import 'package:beecount_business_ui/beecount_business_ui.dart';
@@ -80,8 +79,7 @@ void main() {
     container.dispose();
     await db.close();
   });
-  Future<void> open(WidgetTester t,
-      {bool compact = false, Widget? page}) async {
+  Future<void> open(WidgetTester t, {bool compact = false}) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = compact ? const Size(320, 568) : const Size(398, 844);
     addTearDown(t.view.resetDevicePixelRatio);
@@ -98,7 +96,7 @@ void main() {
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: TextScaler.linear(compact ? 1.4 : 1)),
                 child: child!),
-            home: page ?? TagManagePage(files: files))));
+            home: TagManagePage(files: files))));
     await t.pumpAndSettle();
   }
 
@@ -115,24 +113,15 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('业务组件真实预览读取计数颜色、进入原写入流程且空态可用', (t) async {
-    await open(t, page: const LiveTagLibraryPreview());
-    final preview = t.widget<BeeTagLibrary>(find.byType(BeeTagLibrary));
-    expect(preview.enabled, isFalse);
-    expect(preview.items.singleWhere((x) => x.tag.id == '$used').count, '1笔');
-    expect(preview.items.singleWhere((x) => x.tag.id == '$used').tag.color,
+  testWidgets('标签管理进入新增标签编辑页且读取标签颜色', (t) async {
+    await open(t);
+    final library = t.widget<BeeTagLibrary>(find.byType(BeeTagLibrary));
+    expect(library.items.singleWhere((x) => x.tag.id == '$used').tag.color,
         const Color(0xff219c9c));
-    await t.tap(find.widgetWithText(BeeButton, '标签管理'));
-    await t.pumpAndSettle();
     expect(find.byType(TagManagePage), findsOneWidget);
     await tool(t, '新增标签');
     expect(find.byType(TagEditPage), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    await close(t);
-    await repo.deleteTag(used);
-    await repo.deleteTag(unused);
-    await open(t, page: const LiveTagLibraryPreview());
-    expect(find.byType(BeeEmptyState), findsOneWidget);
     await close(t);
   });
   testWidgets('标签导入拒绝错误扩展和无标签内容，不写仓库', (t) async {

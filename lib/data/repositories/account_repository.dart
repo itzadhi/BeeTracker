@@ -16,8 +16,8 @@ class AccountBalanceUpdateResult {
   });
 }
 
-/// 账户Repository接口
-/// 定义账户相关的所有数据操作
+/// Account Repository interface
+/// Defines all data operations related to accounts
 abstract class AccountRepository {
   /// 获取指定账本下的所有账户（Stream版本）
   Stream<List<Account>> watchAccountsForLedger(int ledgerId);

@@ -711,9 +711,9 @@ void main() {
         final menu = find.byType(BeeMenuButton<String>);
         expect(menu, findsOneWidget);
         expect(
-            tester.getSemantics(menu).hasFlag(SemanticsFlag.isButton), isTrue);
+            tester.getSemantics(menu).flagsCollection.isButton, isTrue);
         expect(
-            tester.getSemantics(menu).hasFlag(SemanticsFlag.isImage), isFalse);
+            tester.getSemantics(menu).flagsCollection.isImage, isFalse);
         await tester.tap(menu);
         await tester.pumpAndSettle();
         for (final title in [

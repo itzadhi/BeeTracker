@@ -1,22 +1,22 @@
 import '../db.dart';
 
-/// 周期记账 Repository 接口
+/// Recurring transaction repository interface
 abstract class RecurringTransactionRepository {
-  /// 获取所有周期记账
+  /// Get all recurring transactions
   Future<List<RecurringTransaction>> getAllRecurringTransactions();
 
-  /// 获取指定账本的周期记账
+  /// Get recurring transactions for the specified ledger
   Future<List<RecurringTransaction>> getRecurringTransactionsByLedger(
       int ledgerId);
 
-  /// 获取指定账本的启用的周期记账
+  /// Get enabled recurring transactions for the specified ledger
   Future<List<RecurringTransaction>> getEnabledRecurringTransactions(
       int ledgerId);
 
-  /// 添加周期记账
+  /// Add recurring transaction
   ///
-  /// [currencyCode] v32(issue #444)模板币种(ISO,大小写不敏感)。
-  /// null = 账本本位币;挂了账户时生成仍以账户币种为准(账户内不混币)。
+  /// [currencyCode] v32 (issue #444) template currency (ISO, case-insensitive).
+  /// null = ledger base currency; when an account is linked, generation still uses the account currency as standard (no currency mixing within accounts).
   Future<int> addRecurringTransaction({
     required int ledgerId,
     required String type,
@@ -37,12 +37,12 @@ abstract class RecurringTransactionRepository {
     List<int>? tagIds,
   });
 
-  /// 更新周期记账
+  /// Update recurring transaction
   ///
-  /// [tagIds] 为 null 时保留已选标签，空列表清空标签。
+  /// [tagIds] When null, keeps selected tags, empty list clears tags.
   ///
-  /// [updateLastGeneratedDate] 默认为 false，保留既有 `lastGeneratedDate` 执行游标；
-  /// 仅当显式传 true 时才将 `lastGeneratedDate` 更新为传入值（可为 null 以重置）。
+  /// [updateLastGeneratedDate] Defaults to false, keeps existing `lastGeneratedDate` execution cursor;
+  /// Only updates `lastGeneratedDate` to the passed value (can be null to reset) when explicitly passed as true.
   Future<void> updateRecurringTransaction({
     required int id,
     required int ledgerId,
@@ -66,27 +66,27 @@ abstract class RecurringTransactionRepository {
     List<int>? tagIds,
   });
 
-  /// 删除周期记账
+  /// Delete recurring transaction
   Future<void> deleteRecurringTransaction(int id);
 
-  /// 启用/禁用周期记账
+  /// Enable/disable recurring transaction
   Future<void> toggleRecurringTransaction(int id, bool enabled);
 
-  /// 更新最后生成日期
+  /// Update last generated date
   Future<void> updateLastGeneratedDate(int id, DateTime date);
 
-  /// 引用该账户的**活跃**(enabled=true)周期记账数量(转出/转入任一端命中即算)。
-  /// 账户隐藏 #240 E2:隐藏确认框用此数提示「有 N 个周期账单在用此账户」。
+  /// Number of **active** (enabled=true) recurring transactions referencing this account (hit on either outbound/inbound side counts).
+  /// Account hide #240 E2: Hide confirmation dialog uses this number to prompt "There are N recurring bills using this account".
   Future<int> getActiveRecurringCountByAccount(int accountId);
 
-  /// 监听所有周期记账变化
+  /// Watch all recurring transaction changes
   Stream<List<RecurringTransaction>> watchAllRecurringTransactions();
 
-  /// 监听指定账本的周期记账变化
+  /// Watch recurring transaction changes for the specified ledger
   Stream<List<RecurringTransaction>> watchRecurringTransactionsByLedger(
       int ledgerId);
 
-  /// 批量插入周期记账
+  /// Batch insert recurring transactions
   Future<void> batchInsertRecurringTransactions(
       List<RecurringTransactionsCompanion> items);
 }

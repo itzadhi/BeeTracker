@@ -11,10 +11,7 @@ import 'package:beetracker/pages/cloud/invite_page.dart';
 import 'package:beetracker/pages/cloud/join_shared_ledger_page.dart';
 import 'package:beetracker/pages/cloud/member_list_page.dart';
 import 'package:beetracker/pages/cloud/member_stats_page.dart';
-import 'package:beetracker/dev/component_gallery/cloud_shared_sample.dart';
-import 'package:beetracker/dev/component_gallery/bindings/cloud_shared_preview.dart';
 import 'package:beetracker/providers.dart';
-import 'package:beecount_business_ui/cloud_shared.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -997,14 +994,6 @@ void main() {
     await tap(t, l.v4RecordingRetry);
     expect(find.text('qa@example.invalid'), findsOneWidget);
   });
-  scenario('画廊实际本地镜像预览读取真实SQLite且零HTTP请求', (t) async {
-    await db.customStatement(
-        "INSERT INTO shared_ledger_tags(ledger_sync_id,sync_id,name,updated_at) VALUES('book-own','preview-tag','Preview',1792454400)");
-    await show(t, const Scaffold(body: CloudSharedPreview()));
-    expect(find.text('Own book'), findsOneWidget);
-    expect(find.text(l.syncHealthValueRemoteMissing(1)), findsOneWidget);
-    expect(requests, isEmpty);
-  });
   for (final page in [
     invitePage,
     const JoinSharedLedgerPage(),
@@ -1024,23 +1013,6 @@ void main() {
       await flush(t);
       await t.drag(find.byType(ListView).first, const Offset(0, -500));
       await flush(t);
-      expect(t.takeException(), isNull);
-    });
-  }
-  for (final brightness in Brightness.values) {
-    scenario('纯共享组件与局部样例${brightness.name}大字体无网络', (t) async {
-      await t.pumpWidget(MaterialApp(
-          theme: beeTheme(brightness: brightness),
-          home: MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(1.4)),
-              child: const Scaffold(
-                  body: SingleChildScrollView(
-                      child: Padding(
-                          padding: EdgeInsets.all(17),
-                          child: CloudSharedSample()))))));
-      await t.pumpAndSettle();
-      expect(requests, isEmpty);
-      expect(find.byType(BeeCloudSharedInviteForm), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   }

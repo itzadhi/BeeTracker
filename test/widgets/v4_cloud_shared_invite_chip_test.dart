@@ -145,10 +145,10 @@ void main() {
         }), brightness: brightness, accent: accent));
         await tester.pumpAndSettle();
         expect(
-            tester.getSemantics(_chip(24)).hasFlag(ui.SemanticsFlag.isChecked),
+            tester.getSemantics(_chip(24)).flagsCollection.isChecked == ui.CheckedState.isTrue,
             isTrue);
         expect(
-            tester.getSemantics(_chip(24)).hasFlag(ui.SemanticsFlag.isSelected),
+            tester.getSemantics(_chip(24)).flagsCollection.isSelected == ui.Tristate.isTrue,
             isFalse);
         await tester.tap(_chip(24));
         await tester.pump();
@@ -176,7 +176,7 @@ void main() {
           expect(
               tester
                   .getSemantics(_chip(hours))
-                  .hasFlag(ui.SemanticsFlag.isEnabled),
+                  .flagsCollection.isEnabled == ui.Tristate.isTrue,
               isFalse);
           await tester.tap(_chip(hours));
         }

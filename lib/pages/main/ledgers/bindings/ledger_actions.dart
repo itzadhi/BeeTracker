@@ -4,22 +4,22 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
   bool get _isRestoring;
   set _isRestoring(bool value);
 
-  /// 处理本地账本点击 - 切换账本或显示冲突对话框
+  /// Handle local ledger tap - switch ledger or show conflict dialog
   Future<void> _handleLocalLedgerTap(LedgerDisplayItem ledger) async {
-    // 获取同步状态
+    // Get sync status
     final syncStatusAsync = ref.read(syncStatusProvider(ledger.id));
     final syncStatus = syncStatusAsync.valueOrNull;
 
-    // 检查是否有冲突
+    // Check for conflicts
     if (syncStatus?.diff == SyncDiff.different) {
-      // 显示冲突解决对话框
+      // Show conflict resolution dialog
       await _showConflictResolutionDialog(context, ledger);
       return;
     }
 
-    // 正常切换账本
+    // Switch ledger normally
     ref.read(currentLedgerIdProvider.notifier).state = ledger.id;
-    // 清除缓存的交易数据，确保切换后刷新
+    // Clear cached transaction data to ensure refresh after switch
     ref.invalidate(cachedTransactionsWithCategoryProvider);
     showBeeToast(
         context,
@@ -27,7 +27,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
             .ledgersSwitched(translateLedgerName(context, ledger.name)));
   }
 
-  /// 处理远程账本点击 - 下载
+  /// Handle remote ledger tap - download
   Future<void> _handleRemoteLedgerTap(
       BuildContext _, LedgerDisplayItem ledger) async {
     final confirmed = await _confirmLedger(
@@ -45,18 +45,18 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
 
       final syncService = ref.read(syncServiceProvider);
       if (syncService is SyncEngine) {
-        // BeeCount Cloud 路径（sync_changes 增量日志模型）：
-        // 1) syncLedgersFromServer 把账本行插到本地 Drift
-        // 2) replayAllChanges 从 cursor=0 重拉整段 sync_changes 并幂等应用，
-        //    把历史 tx/account/category/tag 挂到刚刚插好的新账本上
+        // BeeCount Cloud path (sync_changes incremental log model):
+        // 1) syncLedgersFromServer inserts ledger rows into local Drift
+        // 2) replayAllChanges re-pulls the entire sync_changes log from cursor=0 and applies idempotently,
+        //    attaching historical tx/account/category/tag to the newly inserted ledger.
         //
-        // 不走 `_fullPull`（整包 JSON 下载）—— 那是 S3/WebDAV 的玩法，BeeCount
-        // Cloud 的模型就是 sync_changes，所有恢复都应该走这条日志。apply 是
-        // 按 entity_sync_id upsert 幂等的，重放不会产生副本。
+        // Does not use `_fullPull` (full JSON download) -- that's for S3/WebDAV; BeeCount
+        // Cloud's model is sync_changes, and all restores should use this log. apply is
+        // idempotent via entity_sync_id upsert, so replaying does not create duplicates.
         await syncService.syncLedgersFromServer();
         await syncService.replayAllChanges();
       } else if (syncService is TransactionsSyncManager) {
-        // 老的 Supabase 路径
+        // Old Supabase path
         await syncService.downloadRemoteLedger(
           name: ledger.name,
           currency: ledger.currency,
@@ -68,7 +68,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
 
       if (!mounted) return;
 
-      // 刷新列表和同步状态
+      // Refresh list and sync status
       ref.read(ledgerListRefreshProvider.notifier).state++;
       ref.read(statsRefreshProvider.notifier).state++;
       ref.read(syncStatusRefreshProvider.notifier).state++;
@@ -88,7 +88,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     }
   }
 
-  /// 显示本地账本操作菜单
+  /// Show local ledger action menu
   Future<void> _showLocalLedgerActions(BuildContext _, LedgerDisplayItem ledger,
       {String? initialAction}) async {
     final isOwner = ledger.myRole == 'owner';
@@ -155,8 +155,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     if (action == 'edit') {
       await _handleEditLedger(context, ledger);
     } else if (action == 'budget') {
-      // 切到长按的账本(BudgetPage 内部 watch currentLedger,不接 ledgerId 参
-      // 数),再 push。语义上"从账本列表 → 长按 A → 预算管理"自然就是切到 A。
+      // Switch to the long-pressed ledger (BudgetPage watches currentLedger internally, does not take ledgerId parameter) and push. Semantically, "from ledger list -> long press A -> budget management" naturally switches to A.
       if (ref.read(currentLedgerIdProvider) != ledger.id) {
         ref.read(currentLedgerIdProvider.notifier).state = ledger.id;
         ref.invalidate(currentLedgerProvider);
@@ -167,8 +166,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
         );
       }
     } else if (action == 'members') {
-      // 跳转成员管理 — 需要 ledger.syncId(server external_id)。本地仅 ledger
-      // (没 syncId,从未同步过的)无成员概念,提示用户先建云账户。
+      // Jump to member management — requires ledger.syncId (server external_id). Local-only ledgers (without syncId, never synced) have no concept of members; prompt the user to create a cloud account first.
       final row = await ref.read(repositoryProvider).getLedgerById(ledger.id);
       final syncId = row?.syncId;
       if (syncId == null || syncId.isEmpty) {
@@ -188,7 +186,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
         ));
       }
     } else if (action == 'memberStats') {
-      // 跟成员管理同源:取 ledger.syncId 再跳 MemberStatsPage。
+      // Same source as member management: get ledger.syncId then jump to MemberStatsPage.
       final row = await ref.read(repositoryProvider).getLedgerById(ledger.id);
       final syncId = row?.syncId;
       if (syncId == null || syncId.isEmpty) {
@@ -249,7 +247,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     }
   }
 
-  /// 编辑账本
+  /// Edit ledger
   Future<void> _handleEditLedger(
       BuildContext _, LedgerDisplayItem ledger) async {
     try {
@@ -268,15 +266,13 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
 
       if (result == null || !mounted) return;
 
-      // v30 本位币变更:存量交易的 nativeAmount 快照是按旧本位币算的,需按新
-      // 本位币全量重算(边界 5,.docs/multi-currency-ledger 02 §八)。先确认再改。
+      // v30 Base currency change: stock transactions' nativeAmount snapshot is calculated based on old base currency, needs full recalculation.
       final currencyChanged =
           result.currency.toUpperCase() != ledgerData.currency.toUpperCase();
       if (currencyChanged) {
         final stats = await repo.getLedgerStats(ledgerId: ledger.id);
         final txCount = stats.transactionCount;
-        // 用 State 的 mounted/context:传入的参数 context 可能随编辑入口
-        // 弹层一起销毁(mounted=false → 静默 return 会把整个保存吞掉)。
+        // Use State's mounted/context: passed context may be destroyed along with the edit entry popup.
         if (!mounted) return;
         final l10n = AppLocalizations.of(context);
         final confirmed = await showBeeConfirm(context,
@@ -295,11 +291,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
           ? null
           : result.monthStartDay;
       if (currencyChanged) {
-        // 先强制拉一次「以新主币种为 base」的汇率:改币种瞬间本地通常还没有
-        // 这一组(汇率按本位币基准存),不拉的话重算会因缺汇率整体跳过
-        // (反馈17:CNY→JPY 后旧交易折算不动)。extraQuotes 带上账本实际涉及
-        // 的全部外币(无账户币种不在 usedCurrencies 里)。拉取失败也继续——
-        // 缺汇率的笔退化 =amount,由 L11 横幅兜底,绝不保留旧口径错值。
+        // Force pull exchange rates with "new main currency as base" first.
         final foreign = await repo.getLedgerForeignCurrencies(ledger.id);
         if (!mounted) return;
         await refreshExchangeRatesFromUi(ref,
@@ -322,25 +314,21 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
       }
       if (!mounted) return;
 
-      // 刷新信号必须在 sync 之前发(反馈19):改主币种重算产生几百条 change,
-      // push 可能耗时数十秒甚至失败,原先信号排在 await sync 之后导致首页/
-      // 账本页统计长时间(或永远)显示旧数据。本地数据此刻已就绪,立即刷新。
+      // Refresh signal must be sent before sync.
       ref.read(ledgerListRefreshProvider.notifier).state++;
-      // currentLedgerProvider 已是 StreamProvider(Drift watch 自动推送),
-      // 此 invalidate 仅作防御性重订阅(如流曾进入 error 态),正常路径冗余无害。
+      // currentLedgerProvider is already a StreamProvider.
       ref.invalidate(currentLedgerProvider);
       ref.read(statsRefreshProvider.notifier).state++;
       ref.read(budgetRefreshProvider.notifier).state++;
 
-      // 修改账本元数据后,触发同步以更新云端(本地非 tx 写入不会自动 push)。
-      // 放刷新信号之后:UI 不等 push 完成;失败也不影响本地展示(下次同步兜底)。
+      // Trigger sync after modifying ledger metadata to update cloud.
       try {
         await PostProcessor.sync(ref, ledgerId: ledger.id);
       } catch (e) {
-        logger.warning('LedgersPage', '改账本元数据后同步失败(本地已生效,下次同步重试): $e');
+        logger.warning('LedgersPage', 'Sync failed after modifying ledger metadata: $e');
       }
 
-      // 起始日影响当前账本小组件的本月统计。
+      // Start day affects the current ledger widget's monthly stats.
       if (mounted && ledger.id == ref.read(currentLedgerIdProvider)) {
         await updateAppWidget(ref);
       }
@@ -351,10 +339,9 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     }
   }
 
-  /// 清空 / 删除账本后,精准清理该账本关联的附件物理文件(best-effort)。
-  /// 清空(clearLedgerTransactions)和删账本(deleteLedger)走批量 SQL 删行,
-  /// 只删 DB 行不删物理文件;调用方在删除前先收集该账本的 fileName 传入。
-  /// 按引用计数删除:其他账本/交易仍引用同一 fileName 的不会被误删。
+  /// Precisely clean up physical attachment files associated with the ledger after clearing/deleting (best-effort).
+  /// Clearing and deleting use batch SQL row deletion; caller collects and passes fileName before deletion.
+  /// Reference count deletion: other ledgers/transactions referencing the same fileName won't be deleted.
   Future<void> _cleanupLedgerAttachmentFiles(List<String> fileNames) async {
     if (fileNames.isEmpty) return;
     try {
@@ -362,11 +349,11 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
           .read(attachmentServiceProvider)
           .deletePhysicalFilesIfUnreferenced(fileNames);
     } catch (e) {
-      logger.warning('ledger', '清理账本附件文件失败（忽略）：$e');
+      logger.warning('ledger', 'Failed to clean up ledger attachment files (ignored): $e');
     }
   }
 
-  /// 清空账本（删除所有账单，保留账本）
+  /// Clear ledger (delete all transactions, keep ledger)
   Future<void> _handleClearLedger(
       BuildContext _, LedgerDisplayItem ledger) async {
     final l10n = AppLocalizations.of(context);
@@ -383,20 +370,20 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     try {
       final repo = ref.read(repositoryProvider);
 
-      // 删账单前先收集该账本附件 fileName(删行后就查不到了)
+      // Collect ledger attachment fileNames before deleting transactions
       final attachmentFiles =
           await repo.getAttachmentFileNamesByLedger(ledger.id);
-      // 删除该账本的所有账单(批量删行不删物理文件)
+      // Delete all transactions of this ledger
       await repo.clearLedgerTransactions(ledger.id);
-      // 删行后精准清理这些附件的物理文件(引用计数)
+      // Precisely clean up physical files of these attachments
       await _cleanupLedgerAttachmentFiles(attachmentFiles);
 
       if (!mounted) return;
 
-      // 清空缓存的交易数据（避免首页使用旧缓存）
+      // Clear cached transaction data
       ref.read(cachedTransactionsProvider.notifier).state = null;
 
-      // 触发同步状态刷新
+      // Trigger sync status refresh
       await PostProcessor.sync(ref, ledgerId: ledger.id);
       if (!mounted) return;
 
@@ -414,7 +401,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     }
   }
 
-  /// 仅删除本地账本（保留云端备份）
+  /// Delete local ledger only (keep cloud backup)
   Future<void> _handleDeleteLocalLedgerOnly(
       BuildContext _, LedgerDisplayItem ledger) async {
     final l10n = AppLocalizations.of(context);
@@ -436,9 +423,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     try {
       final current = ref.read(currentLedgerIdProvider);
 
-      // 如果删除的是当前账本,有其他账本就切一下;没有就让 currentLedger 落空
-      // (currentLedgerProvider 查不到 ledger 返 null,首页胶囊回到「+ 新建账本」
-      // 引导用户重新创建,符合"允许删完所有账本"的语义)。
+      // If deleting current ledger, switch to another if available; otherwise let currentLedger be null
       if (current == ledger.id) {
         final remainAfterDelete =
             allLedgers.where((l) => l.id != ledger.id).toList();
@@ -448,17 +433,16 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
         }
       }
 
-      // 删账本前先收集其附件 fileName(删行后查不到)
+      // Collect attachment fileNames before deleting ledger
       final attachmentFiles =
           await repo.getAttachmentFileNamesByLedger(ledger.id);
-      // 只删除本地账本，不删除云端备份
+      // Delete local ledger only, do not delete cloud backup
       await repo.deleteLedger(ledger.id);
       await _cleanupLedgerAttachmentFiles(attachmentFiles);
 
       if (!mounted) return;
 
-      // currentLedgerProvider 已是 StreamProvider(Drift watch 自动推送),
-      // 此 invalidate 仅作防御性重订阅(如流曾进入 error 态),正常路径冗余无害。
+      // currentLedgerProvider is already a StreamProvider.
       ref.invalidate(currentLedgerProvider);
       ref.read(ledgerListRefreshProvider.notifier).state++;
       ref.read(statsRefreshProvider.notifier).state++;
@@ -475,7 +459,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     }
   }
 
-  /// 删除本地账本
+  /// Delete local ledger
   Future<void> _handleDeleteLocalLedger(
       BuildContext _, LedgerDisplayItem ledger) async {
     final l10n = AppLocalizations.of(context);
@@ -498,8 +482,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
       final current = ref.read(currentLedgerIdProvider);
       final deletedLedgerId = ledger.id;
 
-      // 如果删除的是当前账本,有其他账本就切一下;没有就让 currentLedger 落空
-      // (首页胶囊会回到「+ 新建账本」引导,允许删完所有账本)
+      // If deleting current ledger, switch to another if available
       if (current == deletedLedgerId) {
         final remainAfterDelete =
             allLedgers.where((l) => l.id != deletedLedgerId).toList();
@@ -509,38 +492,27 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
         }
       }
 
-      // 先调 deleteRemoteBackup:此刻 ledger 行还在,deleteRemoteBackup 内部能
-      // 查到 syncId 构造正确的 storage path。如果放到 deleteLedger 之后,
-      // ledger 行已被删,fallback 到 ledger.id.toString() 对 UUID 账本会
-      // miss(404),storage 快照清不掉。
+      // Call deleteRemoteBackup first
       try {
         await sync.deleteRemoteBackup(ledgerId: deletedLedgerId);
       } catch (e) {
-        logger.warning('ledger', '删除云端备份失败（忽略）：$e');
+        logger.warning('ledger', 'Failed to delete cloud backup (ignored): $e');
       }
 
-      // 删除本地账本(repo.deleteLedger 内部会捕获 syncId,登记
-      // ledger_snapshot:delete + 级联 transaction:delete + budget:delete change)
-      // 删账本前先收集其附件 fileName(删行后查不到)
+      // Delete local ledger
+      // Collect attachment fileNames before deleting ledger
       final attachmentFiles =
           await repo.getAttachmentFileNamesByLedger(deletedLedgerId);
       await repo.deleteLedger(deletedLedgerId);
       await _cleanupLedgerAttachmentFiles(attachmentFiles);
 
-      // 显式触发对被删账本的 sync,把 delete change 推到 server 清掉 canonical
-      // state。SyncCoordinator 的 ledgerIdResolver 拿的是新切换的 currentLedger,
-      // 不会触发被删账本的 sync,不调这里 → delete change 永远 stranded → server
-      // 还保留账本和它的全部记录,remote ledgers 列表里还会显示。
-      // sync_engine.sync() 内部已对 ledgerRow==null 短路:跳过 hasRemote/fullPush/
-      // pull,只走 _push 把 delete change 推上去。
+      // Explicitly trigger sync for deleted ledger
       // ignore: unawaited_futures
       PostProcessor.sync(ref, ledgerId: deletedLedgerId);
 
       if (!mounted) return;
 
-      // 同 _handleDeleteLocalLedgerOnly:显式 invalidate currentLedgerProvider,
-      // 哪怕 ledgerId 没切(没其他账本可切),也得让首页胶囊重读 → 查不到行 →
-      // 显示 "+ 新建账本"。
+      // Explicitly invalidate currentLedgerProvider
       ref.invalidate(currentLedgerProvider);
       ref.read(ledgerListRefreshProvider.notifier).state++;
       ref.read(statsRefreshProvider.notifier).state++;
@@ -557,7 +529,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     }
   }
 
-  /// 删除远程账本
+  /// Delete remote ledger
   Future<void> _handleDeleteRemoteLedger(
       BuildContext _, LedgerDisplayItem ledger) async {
     final confirmed = await _confirmLedger(
@@ -599,9 +571,9 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     }
   }
 
-  /// 批量恢复所有远程账本
+  /// Batch restore all remote ledgers
   Future<void> _handleBatchRestore(BuildContext _) async {
-    // 获取远程账本数量
+    // Get remote ledger count
     final remoteLedgersAsync = ref.read(remoteLedgersProvider);
     final remoteLedgers = remoteLedgersAsync.value ?? [];
 
@@ -624,17 +596,13 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
       int success = 0;
       int failed = 0;
       if (syncService is SyncEngine) {
-        // BeeCount Cloud 批量（sync_changes 日志模型）：
-        // 1) syncLedgersFromServer 把所有 remote-only ledger 插到本地
-        // 2) replayAllChanges 一次性从 cursor=0 重拉历史 sync_changes，apply
-        //    按 entity_sync_id 幂等 upsert，把所有账本的历史统一刷回来
-        // 不走 `_fullPull` 的 JSON snapshot 下载 —— 那是 S3/WebDAV 的模型。
+        // BeeCount Cloud batch (sync_changes log model):
         await syncService.syncLedgersFromServer();
         try {
           await syncService.replayAllChanges();
           success = remoteLedgers.length;
         } catch (e, st) {
-          logger.warning('LedgersPage', '批量恢复远程账本失败: $e', st);
+          logger.warning('LedgersPage', 'Failed to batch restore remote ledgers: $e', st);
           failed = remoteLedgers.length;
         }
       } else if (syncService is TransactionsSyncManager) {
@@ -649,12 +617,12 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
 
       setState(() => _isRestoring = false);
 
-      // 刷新列表和同步状态
+      // Refresh list and sync status
       ref.read(ledgerListRefreshProvider.notifier).state++;
       ref.read(statsRefreshProvider.notifier).state++;
       ref.read(syncStatusRefreshProvider.notifier).state++;
 
-      // 显示结果
+      // Show result
       await _ledgerInfo(
         context,
         title: AppLocalizations.of(context).ledgersRestoreComplete,
@@ -675,7 +643,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
     }
   }
 
-  /// 显示创建账本对话框
+  /// Show create ledger dialog
   Future<void> _showCreateLedgerDialog(BuildContext _) async {
     final result = await _showLedgerEditorDialog(
       context,
@@ -696,10 +664,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
         return id;
       });
 
-      // 空账本场景(welcome 未勾默认账本 / 老用户导入配置不含账本)进入此页
-      // 创建第一个账本时,currentLedgerIdProvider 还指向默认值 1(无效),
-      // 必须切到新账本 id 否则首页 header 胶囊继续显示「新建账本」、列表为
-      // 空。已有账本时不动 currentLedger,保留用户当前所在账本。
+      // Empty ledger scenario
       if (!mounted) return;
       final currentLedger = await ref.read(currentLedgerProvider.future);
       if (currentLedger == null) {
@@ -709,20 +674,15 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
 
       ref.read(ledgerListRefreshProvider.notifier).state++;
 
-      // 显式触发新账本的同步。createLedger 不会切换 currentLedger,所以
-      // SyncCoordinator 的 ledgerIdResolver 拿的还是旧账本,新账本的同步永
-      // 远不会被自动触发。这里直接对 newLedgerId 调一次 sync,让 server 立
-      // 即创建对应账本(走 sync 内的 !hasRemote → fullPush 路径)。
-      // 不调的话,要等到用户切到新账本并加第一笔交易才会被动同步,违反"创
-      // 建后立即可见"预期。
+      // Explicitly trigger sync for new ledger
       // ignore: unawaited_futures
       PostProcessor.sync(ref, ledgerId: newLedgerId);
 
       if (!mounted) return;
-      showBeeToast(context, '账本创建成功', tone: BeeTone.success);
+      showBeeToast(context, 'Ledger created successfully', tone: BeeTone.success);
     } catch (e) {
       if (!mounted) return;
-      showBeeToast(context, '创建失败: ${e.toString()}', tone: BeeTone.error);
+      showBeeToast(context, 'Creation failed: ${e.toString()}', tone: BeeTone.error);
     }
   }
 
@@ -743,13 +703,13 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
             day: initialMonthStartDay ?? 1));
   }
 
-  /// 显示冲突解决对话框
+  /// Show conflict resolution dialog
   Future<void> _showConflictResolutionDialog(
       BuildContext _, LedgerDisplayItem ledger) async {
     final l10n = AppLocalizations.of(context);
     final syncService = ref.read(syncServiceProvider);
 
-    // 获取同步状态详情
+    // Get sync status details
     final syncStatus = await syncService.getStatus(ledgerId: ledger.id);
 
     if (!mounted) return;
@@ -784,7 +744,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
                     ),
                     const SizedBox(height: 16),
 
-                    // 本地信息
+                    // Local info
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -817,7 +777,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
 
                     const SizedBox(height: 12),
 
-                    // 云端信息
+                    // Cloud info
                     if (syncStatus.cloudFingerprint != null &&
                         syncStatus.cloudExportedAt != null)
                       Container(
@@ -935,7 +895,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
 
                         if (!mounted) return;
 
-                        // 刷新列表和同步状态
+                        // Refresh list and sync status
                         ref.read(ledgerListRefreshProvider.notifier).state++;
                         ref.read(syncStatusRefreshProvider.notifier).state++;
 

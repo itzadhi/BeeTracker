@@ -7,16 +7,16 @@ import '../ai/providers/ai_constants.dart';
 import '../ai/providers/ai_provider_manager.dart';
 import '../services/system/logger_service.dart';
 
-/// 语音记账触发方式
+/// Voice billing trigger mode
 enum VoiceTriggerMode {
-  /// 自动检测：录音后靠静音检测自动判定说完
+  /// Auto detection: automatically determine completion via silence detection after recording
   auto,
 
-  /// 按住说话：长按录音、松手结束（类似微信发语音）
+  /// Hold to talk: long press to record, release to end (similar to WeChat voice messages)
   holdToTalk,
 }
 
-/// 触发方式与字符串互转（用于持久化与多设备同步）
+/// Trigger mode and string interconversion (used for persistence and multi-device sync)
 extension VoiceTriggerModeCodec on VoiceTriggerMode {
   String get storageValue {
     switch (this) {
@@ -38,12 +38,12 @@ extension VoiceTriggerModeCodec on VoiceTriggerMode {
   }
 }
 
-/// 语音记账设置数据
+/// Voice billing settings data
 class VoiceBillingSettings {
-  /// 触发方式
+  /// Trigger mode
   final VoiceTriggerMode triggerMode;
 
-  /// 自动检测模式下的静音判定阈值（毫秒）
+  /// Silence judgment threshold in auto-detection mode (milliseconds)
   final int silenceTimeoutMs;
 
   const VoiceBillingSettings({
@@ -51,13 +51,13 @@ class VoiceBillingSettings {
     this.silenceTimeoutMs = defaultSilenceTimeoutMs,
   });
 
-  /// 默认静音阈值（毫秒）：从历史的 800ms 放宽到 1500ms，对自然停顿更友好
+  /// Default silence threshold (milliseconds): relaxed from historical 800ms to 1500ms, more friendly to natural pauses
   static const int defaultSilenceTimeoutMs = 1500;
 
-  /// 静音阈值可调下限（毫秒）
+  /// Adjustable lower bound of silence threshold (milliseconds)
   static const int minSilenceTimeoutMs = 500;
 
-  /// 静音阈值可调上限（毫秒）
+  /// Adjustable upper bound of silence threshold (milliseconds)
   static const int maxSilenceTimeoutMs = 4000;
 
   VoiceBillingSettings copyWith({
@@ -71,7 +71,7 @@ class VoiceBillingSettings {
   }
 }
 
-/// 语音记账设置 Notifier
+/// Voice billing settings Notifier
 class VoiceBillingSettingsNotifier extends StateNotifier<VoiceBillingSettings> {
   final Completer<void> _loadCompleter = Completer<void>();
 
@@ -91,8 +91,8 @@ class VoiceBillingSettingsNotifier extends StateNotifier<VoiceBillingSettings> {
           VoiceBillingSettings.defaultSilenceTimeoutMs,
     );
 
-    // 先完成 Completer,再做 mounted 检查：否则 notifier 若在加载完成前被 dispose,
-    // 早退会跳过 complete,导致 ensureLoaded() 的 future 永不完成、调用方永久挂起。
+    // Complete the Completer first, then do the mounted check: otherwise, if the notifier is disposed before loading completes,
+    // early return would skip complete, causing ensureLoaded()'s future to never complete and callers to hang permanently.
     if (!_loadCompleter.isCompleted) {
       _loadCompleter.complete();
     }
@@ -105,7 +105,7 @@ class VoiceBillingSettingsNotifier extends StateNotifier<VoiceBillingSettings> {
         VoiceBillingSettings.maxSilenceTimeoutMs,
       );
 
-  /// 设置触发方式
+  /// Set trigger mode
   Future<void> setTriggerMode(VoiceTriggerMode mode) async {
     state = state.copyWith(triggerMode: mode);
     final prefs = await SharedPreferences.getInstance();
@@ -114,7 +114,7 @@ class VoiceBillingSettingsNotifier extends StateNotifier<VoiceBillingSettings> {
     _notifyConfigChanged();
   }
 
-  /// 设置静音判定阈值（毫秒），自动夹取到合法区间
+  /// Set silence judgment threshold (milliseconds), automatically clamped to legal range
   Future<void> setSilenceTimeoutMs(int value) async {
     final clamped = _clampTimeout(value);
     state = state.copyWith(silenceTimeoutMs: clamped);
@@ -129,7 +129,7 @@ class VoiceBillingSettingsNotifier extends StateNotifier<VoiceBillingSettings> {
     try {
       AIProviderManager.onConfigChanged?.call();
     } catch (e, st) {
-      logger.warning('VoiceBillingSettings', 'onConfigChanged 触发失败: $e', st);
+      logger.warning('VoiceBillingSettings', 'onConfigChanged trigger failed: $e', st);
     }
   }
 }

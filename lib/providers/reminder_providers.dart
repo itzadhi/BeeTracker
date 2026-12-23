@@ -25,7 +25,7 @@ class ReminderSettings {
   factory ReminderSettings.defaultSettings() {
     return const ReminderSettings(
       isEnabled: false,
-      hour: 21, // 默认晚上9点
+      hour: 21, // Default 9 PM
       minute: 0,
     );
   }
@@ -70,7 +70,7 @@ class ReminderSettingsNotifier extends StateNotifier<ReminderSettings> {
 
   final Ref _ref;
 
-  /// 通知文案按应用内语言设置取(ref 由 provider 注入);见 resolveAppLocalizations。
+  /// Notification copy is fetched according to in-app language settings (ref injected by provider); see resolveAppLocalizations.
   AppLocalizations get _l10n =>
       resolveAppLocalizations(_ref.read(languageProvider));
 
@@ -78,7 +78,7 @@ class ReminderSettingsNotifier extends StateNotifier<ReminderSettings> {
   static const String _keyHour = 'reminder_hour';
   static const String _keyMinute = 'reminder_minute';
 
-  /// 加载设置
+  /// Load settings
   Future<void> _loadSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -92,11 +92,11 @@ class ReminderSettingsNotifier extends StateNotifier<ReminderSettings> {
         minute: minute,
       );
     } catch (e) {
-      // 保持默认设置
+      // Keep default settings
     }
   }
 
-  /// 保存设置
+  /// Save settings
   Future<void> _saveSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -104,11 +104,11 @@ class ReminderSettingsNotifier extends StateNotifier<ReminderSettings> {
       await prefs.setInt(_keyHour, state.hour);
       await prefs.setInt(_keyMinute, state.minute);
     } catch (e) {
-      // 忽略保存错误
+      // Ignore save error
     }
   }
 
-  /// 更新启用状态
+  /// Update enabled state
   Future<void> updateEnabled(bool enabled) async {
     state = state.copyWith(isEnabled: enabled);
     await _saveSettings();
@@ -127,12 +127,12 @@ class ReminderSettingsNotifier extends StateNotifier<ReminderSettings> {
     }
   }
 
-  /// 更新提醒时间
+  /// Update reminder time
   Future<void> updateTime(int hour, int minute) async {
     state = state.copyWith(hour: hour, minute: minute);
     await _saveSettings();
 
-    // 如果提醒已启用，重新设置通知
+    // If reminders are enabled, reset notifications
     if (state.isEnabled) {
       final notificationUtil = _ref.read(reminderNotificationsProvider);
       await notificationUtil.scheduleDailyReminder(
@@ -145,7 +145,7 @@ class ReminderSettingsNotifier extends StateNotifier<ReminderSettings> {
     }
   }
 
-  /// 更新完整设置
+  /// Update full settings
   Future<void> updateSettings(ReminderSettings settings) async {
     state = settings;
     await _saveSettings();

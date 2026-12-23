@@ -4,9 +4,7 @@ import 'package:beetracker/l10n/app_localizations_en.dart';
 import 'package:beetracker/pages/auth/login_page.dart';
 import 'package:beetracker/pages/cloud/cloud_service_page.dart';
 import 'package:beetracker/pages/cloud/configuration/bindings/cloud_configuration_controls.dart';
-import 'package:beetracker/dev/component_gallery/bindings/cloud_configuration_preview.dart';
 import 'package:beetracker/pages/cloud/configuration/bindings/cloud_login_controls.dart';
-import 'package:beetracker/dev/component_gallery/cloud_configuration_sample.dart';
 import 'package:beetracker/providers.dart';
 import 'package:beetracker/cloud/sync_service.dart' as local;
 import 'package:beecount_business_ui/cloud_configuration.dart';
@@ -242,29 +240,6 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-  scenario('画廊本地编辑和登录回调均不初始化认证服务', (t) async {
-    await t.pumpWidget(host(const Scaffold(
-        body: SingleChildScrollView(child: CloudConfigurationSample()))));
-    await settle(t);
-    await t.tap(find.text(l.commonConfigure));
-    await settle(t);
-    expect(find.byType(BeeCloudConfigurationDialog), findsOneWidget);
-    await t.tap(find.text(l.commonCancel));
-    await settle(t);
-    await t.ensureVisible(find.text(l.authLogin));
-    await t.tap(find.text(l.authLogin));
-    await settle(t);
-    expect(auth.logins, 0);
-    expect(runtime.saves, isEmpty);
-  });
-  scenario('真实只读画廊绑定仅展示脱敏端点，不调用认证', (t) async {
-    active = config(CloudBackendType.webdav);
-    await t.pumpWidget(
-        host(const Scaffold(body: LiveCloudConfigurationPreview())));
-    await settle(t);
-    expect(find.text('dav.example.invalid'), findsOneWidget);
-    expect(auth.logins, 0);
-  });
   for (final type in CloudBackendType.values) {
     scenario('六类服务保留原初始栏目 $type', (t) async {
       active = config(type);
@@ -690,11 +665,4 @@ void main() {
       expect(runtime.saves, isEmpty);
     });
   }
-  test('注册指引仍按Supabase/BeeCount/其它选择原文档主题', () {
-    expect(cloudLoginRegisterDocTopic(CloudBackendType.supabase), 'supabase');
-    expect(cloudLoginRegisterDocTopic(CloudBackendType.beecountCloud),
-        'beecount-cloud');
-    expect(cloudLoginRegisterDocTopic(null), 'overview');
-    expect(cloudLoginRegisterDocTopic(CloudBackendType.local), 'overview');
-  });
 }

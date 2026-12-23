@@ -63,7 +63,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
 
-      // 仅在多设备同步开关开启时，清除状态缓存并强制刷新
+      // Clear state cache and force refresh only when multi-device sync toggle is enabled
       final prefs = await SharedPreferences.getInstance();
       final multiDevice = prefs.getBool('multi_device_sync') ?? false;
       if (!multiDevice || !mounted) return;
@@ -79,7 +79,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
     final ledgerId = ref.read(currentLedgerIdProvider);
     sync.clearStatusCache(ledgerId: ledgerId);
     ref.read(syncStatusRefreshProvider.notifier).state++;
-    // 等待状态刷新完成
+    // Wait for state refresh to complete
     try {
       await ref.read(syncStatusProvider(ledgerId).future);
     } catch (_) {
@@ -380,7 +380,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
     final container = ProviderScope.containerOf(context, listen: false);
 
     setState(() => uploadBusy = true);
-    // 标记为上传中
+    // Mark as uploading
     final uploadingIds = container.read(uploadingLedgerIdsProvider);
     container.read(uploadingLedgerIdsProvider.notifier).state = {
       ...uploadingIds,
@@ -391,7 +391,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
       await sync.uploadCurrentLedger(ledgerId: ledgerId);
       if (!mounted) return;
 
-      // 刷新账本列表
+      // Refresh ledger list
       container.read(ledgerListRefreshProvider.notifier).state++;
 
       await AppDialog.info(context,
@@ -417,7 +417,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
             }
           }
           container.read(syncStatusRefreshProvider.notifier).state++;
-          // 再次刷新账本列表确保状态更新
+          // Refresh ledger list again to ensure state update
           container.read(ledgerListRefreshProvider.notifier).state++;
         } catch (_) {}
       });
@@ -427,7 +427,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
           title: AppLocalizations.of(context).commonFailed, message: '$e');
     } finally {
       if (mounted) setState(() => uploadBusy = false);
-      // 移除上传中标记
+      // Remove uploading flag
       final uploadingIds = container.read(uploadingLedgerIdsProvider);
       container.read(uploadingLedgerIdsProvider.notifier).state =
           uploadingIds.where((id) => id != ledgerId).toSet();
@@ -439,7 +439,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
 
     setState(() => downloadBusy = true);
     try {
-      // 尝试使用 diff 预览模式
+      // Try using diff preview mode
       final syncManager = sync is TransactionsSyncManager ? sync : null;
 
       if (syncManager != null) {
@@ -450,12 +450,12 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
         if (!mounted) return;
 
         if (previewResult == null) {
-          // 云端无数据
+          // No data on cloud
           await AppDialog.info(context,
               title: AppLocalizations.of(context).mineDownloadComplete,
               message: AppLocalizations.of(context).mineDownloadResult(0));
         } else if (previewResult.preview != null) {
-          // v6+ 格式，有 diff 预览
+          // v6+ format, with diff preview
           final preview = previewResult.preview!;
           if (preview.isEmpty) {
             await AppDialog.info(context,
@@ -486,7 +486,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
             }
           }
         } else {
-          // 旧格式（v5 及以下），全量替换
+          // Old format (v5 and below), full replacement
           final confirmed = await AppDialog.confirm<bool>(
                 context,
                 title: AppLocalizations.of(context).syncPreviewOldFormat,
@@ -507,7 +507,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
           }
         }
       } else {
-        // 非 TransactionsSyncManager，走原逻辑
+        // Non-TransactionsSyncManager, follow original logic
         final res =
             await sync.downloadAndRestoreToCurrentLedger(ledgerId: ledgerId);
         if (!mounted) return;
@@ -554,7 +554,7 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
         final authService = await container.read(authServiceProvider.future);
         await authService.signOut();
 
-        // 刷新认证服务和同步服务以触发状态更新
+        // Refresh auth service and sync service to trigger state update
         container.invalidate(authServiceProvider);
 
         container.read(syncStatusRefreshProvider.notifier).state++;

@@ -19,25 +19,25 @@ import '../../pages/shared/sharing/bindings/month_summary_poster.dart';
 import '../../pages/shared/sharing/bindings/ledger_summary_poster.dart';
 import 'share_poster_data_service.dart';
 
-/// 保存海报结果
+/// Save poster result
 enum SavePosterResult {
   success,
   failed,
   accessDenied,
 }
 
-/// 分享海报生成服务
+/// Share poster generation service
 class SharePosterService {
-  /// 生成分享海报图片数据
+  /// Generate share poster image data
   static Future<Uint8List?> generatePoster(
       BuildContext context, Color primaryColor) async {
     try {
       final l10n = AppLocalizations.of(context);
 
-      // 创建海报Widget的GlobalKey
+      // Create GlobalKey for poster Widget
       final GlobalKey posterKey = GlobalKey();
 
-      // 构建海报Widget
+      // Build poster Widget
       final posterWidget = RepaintBoundary(
         key: posterKey,
         child: AppPromoPoster(
@@ -46,12 +46,12 @@ class SharePosterService {
         ),
       );
 
-      // 使用OverlayEntry来渲染Widget
+      // Use OverlayEntry to render Widget
       final overlay = Overlay.of(context);
       late OverlayEntry overlayEntry;
       overlayEntry = OverlayEntry(
         builder: (context) => Positioned(
-          left: -10000, // 移出屏幕外
+          left: -10000, // Move off-screen
           top: -10000,
           child: Material(
             color: Colors.transparent,
@@ -62,20 +62,20 @@ class SharePosterService {
 
       overlay.insert(overlayEntry);
 
-      // 等待Widget渲染完成
+      // Wait for Widget rendering to complete
       await Future.delayed(const Duration(milliseconds: 500));
 
-      // 获取RenderRepaintBoundary
+      // Get RenderRepaintBoundary
       final RenderRepaintBoundary boundary =
           posterKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
 
-      // 转换为图片
+      // Convert to image
       final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
       final ByteData? byteData =
           await image.toByteData(format: ui.ImageByteFormat.png);
       final Uint8List pngBytes = byteData!.buffer.asUint8List();
 
-      // 移除OverlayEntry
+      // Remove OverlayEntry
       overlayEntry.remove();
 
       return pngBytes;
@@ -84,15 +84,15 @@ class SharePosterService {
     }
   }
 
-  /// 保存海报到相册
+  /// Save poster to gallery
   static Future<SavePosterResult> savePosterToGallery(
       Uint8List imageBytes) async {
     try {
-      // 使用 Gal 保存图片，会自动处理权限
+      // Use Gal to save image, automatically handles permissions
       await Gal.putImageBytes(imageBytes);
       return SavePosterResult.success;
     } on GalException catch (e) {
-      // 处理 Gal 特定异常
+      // Handle Gal specific exceptions
       if (e.type == GalExceptionType.accessDenied) {
         return SavePosterResult.accessDenied;
       }
@@ -102,7 +102,7 @@ class SharePosterService {
     }
   }
 
-  /// 分享海报
+  /// Share poster
   static Future<void> sharePoster(
     Uint8List imageBytes, {
     void Function(Object error)? onError,
@@ -110,15 +110,15 @@ class SharePosterService {
     Rect? sharePositionOrigin,
   }) async {
     try {
-      // 获取临时目录
+      // Get temporary directory
       final tempDir = await getTemporaryDirectory();
       final file = File(
           '${tempDir.path}/beecount_share_${DateTime.now().millisecondsSinceEpoch}.png');
 
-      // 写入文件
+      // Write to file
       await file.writeAsBytes(imageBytes);
 
-      // 分享文件
+      // Share file
       // Keep the original system-share invocation for existing callers.
       // ignore: deprecated_member_use
       final result = await Share.shareXFiles(
@@ -133,7 +133,7 @@ class SharePosterService {
     }
   }
 
-  /// 生成年度总结海报（静态方法）
+  /// Generate annual summary poster (static method)
   static Future<Uint8List?> generateYearSummaryPoster(
     BuildContext context,
     WidgetRef ref, {
@@ -167,7 +167,7 @@ class SharePosterService {
     }
   }
 
-  /// 生成月度总结海报（静态方法）
+  /// Generate monthly summary poster (static method)
   static Future<Uint8List?> generateMonthSummaryPoster(
     BuildContext context,
     WidgetRef ref, {
@@ -203,7 +203,7 @@ class SharePosterService {
     }
   }
 
-  /// 生成账本总结海报（静态方法）
+  /// Generate ledger summary poster (static method)
   static Future<Uint8List?> generateLedgerSummaryPoster(
     BuildContext context,
     WidgetRef ref, {
@@ -235,7 +235,7 @@ class SharePosterService {
     }
   }
 
-  /// 从Widget生成海报图片（静态辅助方法）
+  /// Generate poster image from Widget (static helper method)
   static Future<Uint8List?> _generatePosterFromWidgetStatic(
     BuildContext context,
     Widget posterWidget,
@@ -286,7 +286,7 @@ class SharePosterService {
     }
   }
 
-  /// 显示海报轮播预览对话框
+  /// Show poster carousel preview dialog
   ///
   /// [year] 和 [month] 用于指定时间范围，默认为当前年月
   /// 如果不传参数，默认显示当前年月的海报
@@ -304,7 +304,7 @@ class SharePosterService {
     );
   }
 
-  /// 显示海报预览对话框
+  /// Show poster preview dialog
   static Future<void> showPosterPreview(
       BuildContext context, Uint8List imageBytes) async {
     await showDialog(
@@ -313,7 +313,7 @@ class SharePosterService {
     );
   }
 
-  /// 显示可动态生成的海报预览对话框（支持隐藏收入）
+  /// Show dynamically generated poster preview dialog (supports hiding income)
   static Future<void> showDynamicPosterPreview(
     BuildContext context,
     WidgetRef ref, {

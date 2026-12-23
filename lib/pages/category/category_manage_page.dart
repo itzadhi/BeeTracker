@@ -23,7 +23,7 @@ part 'manage/bindings/category_management_actions.dart';
 part 'manage/bindings/category_management_bindings.dart';
 
 class CategoryManagePage extends ConsumerStatefulWidget {
-  final int initialTabIndex; // 0: 支出, 1: 收入
+  final int initialTabIndex; // 0: expense, 1: income
 
   const CategoryManagePage({
     super.key,
@@ -52,7 +52,7 @@ class _CategoryManagePageState extends ConsumerState<CategoryManagePage>
       initialIndex: widget.initialTabIndex,
     );
     _tabController.addListener(() {
-      setState(() {}); // 重新构建以更新按钮状态
+      setState(() {}); // Rebuild to update button state
     });
   }
 

@@ -47,13 +47,13 @@
 # Keep method channel related classes
 -keep class io.flutter.plugin.common.** { *; }
 
-# Keep dialog and UI related classes (防止APK安装器闪退)
+# Keep dialog and UI related classes (prevent APK installer crash)
 -keep class android.app.AlertDialog { *; }
 -keep class android.app.Dialog { *; }
 -keep class android.content.DialogInterface { *; }
 -keep class androidx.appcompat.app.AlertDialog { *; }
 
-# Keep file provider classes (APK安装相关)
+# Keep file provider classes (related to APK installation)
 -keep class androidx.core.content.FileProvider { *; }
 -keep class android.support.v4.content.FileProvider { *; }
 
@@ -65,10 +65,10 @@
 -keep class android.content.Intent { *; }
 -keep class android.net.Uri { *; }
 
-# Keep OpenFilex plugin classes (用于APK安装)
+# Keep OpenFilex plugin classes (used for APK installation)
 -keep class com.crazecoder.openfile.** { *; }
 
-# Keep all FileProvider related classes and methods (防止混淆影响APK安装)
+# Keep all FileProvider related classes and methods (prevent obfuscation from affecting APK installation)
 -keep class androidx.core.content.FileProvider { *; }
 -keep class androidx.core.content.FileProvider$** { *; }
 -keepclassmembers class androidx.core.content.FileProvider {
@@ -76,7 +76,7 @@
     private *;
 }
 
-# Keep XML parser related classes (修复IncompatibleClassChangeError)
+# Keep XML parser related classes (fix IncompatibleClassChangeError)
 -keep class android.content.res.XmlBlock { *; }
 -keep class android.content.res.XmlBlock$Parser { *; }
 -keep interface android.content.res.XmlResourceParser { *; }
@@ -95,7 +95,7 @@
     @androidx.core.content.FileProvider$* <fields>;
 }
 
-# 保护Android系统XML接口不被混淆 (关键修复)
+# Protect Android system XML interfaces from obfuscation (critical fix)
 -keep interface android.content.res.** { *; }
 -keep class android.content.res.** { *; }
 
@@ -115,11 +115,11 @@
 -dontwarn io.flutter.app.FlutterPlayStoreSplitApplication
 -dontwarn io.flutter.embedding.engine.deferredcomponents.PlayStoreDeferredComponentManager**
 
-# v3.2.1 删 OCR(google_mlkit_text_recognition + GoogleMLKit/TextRecognitionChinese
-# Android/iOS 端依赖)后,这里原本的 mlkit keep / dontwarn 规则全部不再需要,
-# R8 shrinker 也不会再 hit mlkit 类。
+# After v3.2.1 removed OCR (google_mlkit_text_recognition + GoogleMLKit/TextRecognitionChinese
+# Android/iOS side dependencies), the original mlkit keep / dontwarn rules here are no longer needed,
+# and the R8 shrinker will no longer hit mlkit classes.
 
-# TensorFlow Lite - 暂时注释掉本地模型依赖，只使用云端API
+# TensorFlow Lite - temporarily commented out local model dependency, use cloud API only
 -dontwarn org.tensorflow.lite.**
 -dontwarn org.tensorflow.lite.gpu.**
 

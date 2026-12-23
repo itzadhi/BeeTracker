@@ -29,13 +29,13 @@ import '../../../../utils/month_range.dart';
 import '../../../shared/transactions/bindings/transaction_list_metadata.dart';
 import '../../../../models/home_transaction_preview.dart';
 
-/// 可复用的交易列表组件
-/// 支持显示分组的交易列表，包含日期头部和交易项
+/// Reusable transaction list component
+/// Supports displaying grouped transaction lists with date headers and transaction items
 class TransactionList extends ConsumerStatefulWidget {
-  /// 完整交易数据（含标签、附件、账户，无需二次加载）
+  /// Complete transaction data (including tags, attachments, accounts, no secondary loading needed)
   final List<TransactionDisplayItem>? transactionsWithDetails;
 
-  /// 交易数据（仅含分类，需二次加载标签和附件）
+  /// Transaction data (categories only, requires secondary loading for tags and attachments)
   final List<
       ({
         Transaction t,
@@ -44,13 +44,13 @@ class TransactionList extends ConsumerStatefulWidget {
         Account? toAccount
       })>? transactions;
 
-  /// 是否隐藏金额
+  /// Whether to hide amounts
   final bool hideAmounts;
 
-  /// 是否启用可见性检测用于月份跳转（主要用于首页）
+  /// Whether to enable visibility detection for month jumps (mainly used on the home page)
   final bool enableVisibilityTracking;
 
-  /// 月份变化回调（用于首页月份跳转逻辑）
+  /// Month change callback (used for home page month jump logic)
   final Function(String dateKey, bool isVisible)? onDateVisibilityChanged;
 
   /// 自定义空状态显示
@@ -94,14 +94,14 @@ class TransactionList extends ConsumerStatefulWidget {
 
 class TransactionListState extends ConsumerState<TransactionList> {
   late FlutterListViewController _controller;
-  List<dynamic> _flatItems = []; // 扁平化的项目列表
-  final Map<String, int> _dateIndexMap = {}; // 日期到列表索引的映射
+  List<dynamic> _flatItems = []; // Flattened item list
+  final Map<String, int> _dateIndexMap = {}; // Map from date to list index
 
-  // 缓存标签数据（仅用于非预加载模式）
+  // Cache tag data (only for non-preload mode)
   Map<int, List<Tag>> _cachedTagsMap = {};
   int _lastTagRefreshVersion = 0;
 
-  // 缓存附件数量（仅用于非预加载模式）
+  // Cache attachment counts (only for non-preload mode)
   Map<int, int> _cachedAttachmentCounts = {};
   int _lastAttachmentRefreshVersion = 0;
   List<
@@ -130,16 +130,16 @@ class TransactionListState extends ConsumerState<TransactionList> {
   bool get showingPreview => _publishedIsPreview;
   int get loadedTransactionCount => _publishedTransactions.length;
 
-  // D 方案后:不再需要 _cachedAccountNames / _cachedToAccountNames /
-  // _lastSharedResourceRefreshVersion — 账户对象由 watchTransactionsWith*
-  // 的 LEFT JOIN 直接挂在 tx 记录,Drift 自然响应主表变化 + SharedLedger*
-  // 镜像变化。
+  // After scheme D: no longer need _cachedAccountNames / _cachedToAccountNames /
+  // _lastSharedResourceRefreshVersion — account objects are attached directly
+  // to tx records via LEFT JOIN in watchTransactionsWith*, and Drift naturally
+  // responds to main table changes + SharedLedger mirror changes.
 
-  // 标记是否应使用预加载数据（当 Stream 数据与预加载数据不同时切换）
+  // Flag whether preloaded data should be used (switches when Stream data differs from preloaded data)
   bool _usePreloadedData = true;
 
-  /// 获取统一格式的交易列表（用于内部处理）
-  /// 始终使用 transactions 作为列表数据源，预加载数据只用于详情（标签、附件、账户）
+  /// Get a uniformly formatted transaction list (for internal processing)
+  /// Always uses transactions as the list data source, with preloaded data used only for details (tags, attachments, accounts)
   List<
       ({
         Transaction t,
@@ -178,7 +178,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
         await TransactionReceiptDialog.open(context, ref, transaction);
       }
     } catch (error, stack) {
-      logger.error('TransactionList', '打开交易操作失败', error, stack);
+      logger.error('TransactionList', 'Failed to open transaction action', error, stack);
       if (mounted) {
         showBeeToast(
             context, AppLocalizations.of(context).transactionCopyUnavailable,
@@ -336,7 +336,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
       }
     } catch (error, stack) {
       if (!mounted || generation != _detailsGeneration) return;
-      logger.error('TransactionList', '加载完整交易信息失败', error, stack);
+      logger.error('TransactionList', 'Failed to load complete transaction info', error, stack);
       setState(() {
         _loadingDetails = false;
         _detailsError = error;
@@ -353,12 +353,12 @@ class TransactionListState extends ConsumerState<TransactionList> {
   @override
   void dispose() {
     if (widget.controller == null) {
-      _controller.dispose(); // 只在我们创建的controller时才dispose
+      _controller.dispose(); // Only dispose if we created the controller ourselves
     }
     super.dispose();
   }
 
-  /// 跳转到列表顶部
+  /// Jump to the top of the list
   void jumpToTop() {
     if (_controller.hasClients) {
       _controller.jumpTo(_controller.position.minScrollExtent);
@@ -379,11 +379,11 @@ class TransactionListState extends ConsumerState<TransactionList> {
     _refreshDetails(force: true);
   }
 
-  /// 跳转到指定周期标签月(按账本起始日的周期范围匹配,而非 yyyy-MM 前缀)
+  /// Jump to the specified period label month (matching by ledger start day range, rather than yyyy-MM prefix)
   bool jumpToMonth(DateTime targetMonth, {int startDay = 1}) {
     final range = periodForLabel(targetMonth.year, targetMonth.month, startDay);
 
-    // 查找该周期内的任意一天
+    // Find any day within this period
     for (final entry in _dateIndexMap.entries) {
       final parts = entry.key.split('-');
       if (parts.length != 3) continue;
@@ -394,7 +394,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
           _controller.sliverController.jumpToIndex(entry.value);
           return true;
         } catch (e) {
-          // 跳转失败，返回false
+          // Jump failed, return false
           return false;
         }
       }
@@ -403,16 +403,16 @@ class TransactionListState extends ConsumerState<TransactionList> {
     if (_publishedIsPreview || !widget.sourceReady || _loadingDetails) {
       _pendingMonth = (month: targetMonth, startDay: startDay);
     }
-    return false; // 没有找到目标月份
+    return false; // Target month not found
   }
 
-  /// 构建扁平化的项目列表
+  /// Build flattened item list
   void _buildFlatItems() {
     final transactions = _transactionsList;
     if (identical(_flatSource, transactions)) return;
     _flatSource = transactions;
 
-    // 按天分组
+    // Group by day
     final dateFmt = DateFormat('yyyy-MM-dd');
     final groups = <String,
         List<
@@ -487,7 +487,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
           child: SizedBox.square(
               dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)));
     }
-    // 无数据时展示空状态
+    // Display empty state when there is no data
     if (_flatItems.isEmpty) {
       return widget.emptyWidget ??
           BeeEmptyState(
@@ -508,7 +508,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
           );
     }
 
-    // 使用FlutterListView渲染列表
+    // Render list using FlutterListView
     final list = FlutterListView(
       controller: _controller,
       physics: const BouncingScrollPhysics(),
@@ -526,7 +526,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
           }
 
           if (type == 'header') {
-            // 渲染日期头部
+            // Render date header
             final dateKey = item.$2 as String;
             final list = item.$3 as List<
                 ({
@@ -537,7 +537,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
                 })>;
             double dayIncome = 0, dayExpense = 0;
             for (final it in list) {
-              // 转账不计入收支统计
+              // Transfers are not included in income/expense statistics
               if (it.t.type == 'income') {
                 dayIncome += it.t.nativeAmount ?? it.t.amount;
               }
@@ -565,7 +565,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
               ],
             );
 
-            // 如果启用可见性跟踪，则包装VisibilityDetector
+            // Wrap with VisibilityDetector if visibility tracking is enabled
             if (widget.enableVisibilityTracking &&
                 widget.onDateVisibilityChanged != null) {
               header = VisibilityDetector(
@@ -581,7 +581,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
 
             return header;
           } else {
-            // 渲染交易项
+            // Render transaction item
             final it = item.$2 as ({
               Transaction t,
               Category? category,
@@ -598,20 +598,20 @@ class TransactionListState extends ConsumerState<TransactionList> {
             final isTransfer = it.t.type == 'transfer';
             final isExpense = it.t.type == 'expense';
 
-            // 获取分类显示名称
+            // Get category display name
             final categoryName =
                 CategoryUtils.getDisplayName(it.category?.name, context);
 
             final subtitle = it.t.note ?? '';
 
-            // 检查是否是当天最后一项
+            // Check if it's the last item of the day
             final isLastInGroup = allItemsInDay.last.t.id == it.t.id;
 
-            // 账户名 — D 方案:account / toAccount 已经由 watchTransactionsWith*
-            // 的 LEFT JOIN(+ SharedLedger* hydration)直接挂在 tx 记录上,
-            // 跟 category 同款。UI 只读 it.account?.name,Drift 自动响应主表
-            // accounts 行变化 + 镜像表 sharedLedgerAccounts 变化,无需任何
-            // 命令式 cache / setState / provider fallback。
+            // Account name — Scheme D: account / toAccount are already attached directly
+            // to tx records via LEFT JOIN (+ SharedLedger* hydration), same as category.
+            // UI reads it.account?.name directly, Drift automatically responds to main table
+            // accounts changes + sharedLedgerAccounts mirror table changes, requiring no
+            // imperative cache / setState / provider fallback.
             final accountFeatureEnabled =
                 ref.watch(accountFeatureEnabledProvider).valueOrNull ?? true;
             String? accountName;
@@ -643,19 +643,19 @@ class TransactionListState extends ConsumerState<TransactionList> {
                 children: [
                   Builder(
                     builder: (context) {
-                      // 获取该交易的标签（优先使用预加载数据）
+                      // Get tags for this transaction (prefer preloaded data)
                       final transactionTags = _getTagsForTransaction(it.t.id);
                       final tagsList = transactionTags
                           .map((t) => (id: t.id, name: t.name, color: t.color))
                           .toList();
 
-                      // 转账账户信息
+                      // Transfer account information
                       final transferAccountInfo =
                           (accountName != null && toAccountName != null)
                               ? '$accountName → $toAccountName'
                               : null;
 
-                      // 获取附件数量（优先使用预加载数据）
+                      // Get attachment count (prefer preloaded data)
                       final attachmentCount =
                           _getAttachmentCountForTransaction(it.t.id);
 
@@ -697,7 +697,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
                         hide: widget.hideAmounts,
                         happenedAt: it.t.happenedAt,
                         accountName: isTransfer
-                            ? transferAccountInfo // 转账始终在第三行显示账户信息
+                            ? transferAccountInfo // Transfers always show account info on the third line
                             : accountName,
                         tags: tagsList.isNotEmpty ? tagsList : null,
                         attachmentCount: attachmentCount,

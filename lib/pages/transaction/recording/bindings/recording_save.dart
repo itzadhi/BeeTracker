@@ -38,17 +38,17 @@ Future<void> persistRecordingDraft(
   }
   final repo = ref.read(repositoryProvider);
   int transactionId;
-  // §7 v25:Category 是来自 SharedLedger* 的 synthetic (id<0)时,
-  // categoryId 留 null,override 走 syncId。同理对 account/toAccount。
-  // res.accountId 可能也是 synthetic(Account picker 用同一规则)。
+  // §7 v25: When Category is synthetic (id<0) from SharedLedger*,
+  // categoryId is left null, override goes via syncId. Same for account/toAccount.
+  // res.accountId might also be synthetic (Account picker uses the same rule).
   final isSyntheticCategory = c.id < 0;
   final isSyntheticAccount = res.accountId != null && res.accountId! < 0;
   final categoryIdForWrite = isSyntheticCategory ? null : c.id;
-  // synthetic / picker 返 null 时账户 id 写 null。
-  // addTransaction 的 accountId 是 int?(直接传 null 即写 null);
-  // updateTransaction 的 accountId 是 dynamic,dart null 被解释成
-  // Value.absent(=不更新该字段) → 用户选"不选择账户"无效;必须显式
-  // 传 d.Value<int?>(null) 才会真清空旧 accountId。
+  // When synthetic / picker returns null, account ID is written as null.
+  // addTransaction's accountId is int? (passing null directly writes null);
+  // updateTransaction's accountId is dynamic, dart null is interpreted as
+  // Value.absent (= do not update this field) -> user selecting "no account" is invalid; must explicitly
+  // pass d.Value<int?>(null) to actually clear the old accountId.
   final accountIdForAdd = isSyntheticAccount ? null : res.accountId;
   final accountIdForUpdate = d.Value<int?>(accountIdForAdd);
   final categoryOverride = isSyntheticCategory ? c.syncId : null;
