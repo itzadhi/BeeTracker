@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../data/db.dart';
 import '../../../../data/repositories/base_repository.dart';
 import '../../../../providers/auth_flow_provider.dart';
 import '../../../../providers/auth_state_machine.dart';
@@ -65,6 +66,11 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
     int generation, {
     required bool runCloudSync,
   }) async {
+    // Defer state/provider mutations until after the current build frame.
+    await Future<void>.microtask(() {});
+    if (!mounted || generation != _generation) return;
+
+    var activeLedgerId = ledger;
     try {
       if (runCloudSync) {
         if (mounted) setState(() => _syncing = true);
@@ -87,6 +93,7 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
             if (!mounted || generation != _generation || !machine.isSessionActive(sid)) {
               return;
             }
+            activeLedgerId = await _ensureValidActiveLedger(db, activeLedgerId);
             ref.read(lastSyncedUserIdProvider.notifier).state = uid;
             ref.read(lastSyncErrorProvider.notifier).state = null;
             machine.setReady(sid);
@@ -105,14 +112,26 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
           }
         }
         if (mounted) setState(() => _syncing = false);
+      } else {
+        activeLedgerId = await _ensureValidActiveLedger(
+          ref.read(databaseProvider),
+          activeLedgerId,
+        );
       }
 
       final handoff = ref.read(homeStartupPreviewHandoffProvider);
       while (mounted && generation == _generation) {
-        await handoff.prepare(repository, ledger, ref.read(databaseProvider));
+        await handoff.prepare(
+          repository,
+          activeLedgerId,
+          ref.read(databaseProvider),
+        );
         if (!mounted || generation != _generation) return;
-        if (handoff.peek(repository, ledger) == null) continue;
-        setState(() => _ready = true);
+        if (handoff.peek(repository, activeLedgerId) == null) continue;
+        setState(() {
+          _ledger = activeLedgerId;
+          _ready = true;
+        });
         return;
       }
     } catch (error) {
@@ -122,6 +141,26 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
         _error = error;
       });
     }
+  }
+
+  /// Automatically selects a valid local ledger if [currentId] does not exist
+  /// (e.g., after switching accounts when SQLite autoincrement assigns a new ID).
+  Future<int> _ensureValidActiveLedger(BeeDatabase db, int currentId) async {
+    final ledgers = await db.select(db.ledgers).get();
+    if (ledgers.isEmpty) return currentId;
+    final exists = ledgers.any((l) => l.id == currentId);
+    if (exists) return currentId;
+    final targetId = ledgers.first.id;
+    logger.info(
+      'HomeStartupGate',
+      'Auto-selecting ledger $targetId (previous $currentId not found)',
+    );
+    if (mounted) {
+      ref.read(currentLedgerIdProvider.notifier).state = targetId;
+      ref.invalidate(currentLedgerProvider);
+      ref.invalidate(ledgersStreamProvider);
+    }
+    return targetId;
   }
 
   @override

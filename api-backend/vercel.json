@@ -1,6 +1,12 @@
 {
   "version": 2,
   "regions": ["bom1"],
+  "crons": [
+    {
+      "path": "/api/cron/keepalive",
+      "schedule": "0 0 * * *"
+    }
+  ],
   "rewrites": [
     { "source": "/", "destination": "/api/status" },
     { "source": "/health", "destination": "/api/health" },

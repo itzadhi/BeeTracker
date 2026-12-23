@@ -762,6 +762,13 @@ class TransactionsSyncManager implements SyncService {
 
       logger.info('CloudSync', '获取同步状态: $ledgerId');
 
+      if (config.type == fcs.CloudBackendType.supabase) {
+        final status = await _computePostgresSyncStatus(ledgerId);
+        _statusCache[ledgerId] = status;
+        logger.info('CloudSync', '同步状态: $ledgerId -> ${status.diff}');
+        return status;
+      }
+
       // 调用包的 getStatus，传入时间戳用于方向判断
       final fcsStatus = await _syncManager!.getStatus(
           data: ledgerId,
@@ -770,13 +777,7 @@ class TransactionsSyncManager implements SyncService {
           forceRefresh: true);
 
       // 转换包的 SyncStatus 为 BeeCount 的 SyncStatus
-      var status = _convertSyncStatus(fcsStatus);
-
-      if (status.diff == SyncDiff.error &&
-          config.type == fcs.CloudBackendType.supabase &&
-          (status.message ?? '').toLowerCase().contains('not found')) {
-        status = await _computePostgresSyncStatus(ledgerId);
-      }
+      final status = _convertSyncStatus(fcsStatus);
 
       _statusCache[ledgerId] = status;
       logger.info('CloudSync', '同步状态: $ledgerId -> ${status.diff}');

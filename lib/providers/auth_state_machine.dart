@@ -200,11 +200,14 @@ Future<SignOutOutcome> performOrderedSignOut(
   ref.read(syncErrorProvider.notifier).state = null;
   ref.read(pendingSyncCountProvider.notifier).state = 0;
   ref.read(lastSyncedUserIdProvider.notifier).state = null;
+  ref.read(currentLedgerIdProvider.notifier).state = 1;
   ref.read(displayNameProvider.notifier).state = '';
   ref.read(avatarRefreshProvider.notifier).state++;
   ref.read(syncStatusRefreshProvider.notifier).state++;
   ref.read(ledgerListRefreshProvider.notifier).state++;
   ref.read(statsRefreshProvider.notifier).state++;
+  ref.invalidate(currentLedgerProvider);
+  ref.invalidate(ledgersStreamProvider);
   ref.invalidate(authProfileBootstrapProvider);
 
   // Step 7: Transition to signedOut.
