@@ -203,7 +203,7 @@
         </receiver>
 
         <!-- Desktop widget: Size-split entry points (empty subclasses reuse parent logic, see
-             BeeCountSizedWidgetProviders.kt comments -- Android selector does not tier by size,
+             BeeCountSizedWidgetProviders.kt comments: Android selector does not tier by size,
              not splitting medium/large provider tiers is effectively non-existent to users) -->
         <receiver android:name=".BeeCountNetWorthMediumWidgetProvider"
             android:label="@string/widget_networth_medium_name"
