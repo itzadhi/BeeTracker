@@ -459,7 +459,7 @@ class _SummaryCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '- ${InrFormat.format(summary.todayExpense)}',
+                        InrFormat.formatExpense(summary.todayExpense),
                         style: TextStyle(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w600,
@@ -482,7 +482,7 @@ class _SummaryCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '- ${InrFormat.format(summary.weeklyExpense)}',
+                        InrFormat.formatExpense(summary.weeklyExpense),
                         style: TextStyle(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w600,
@@ -882,7 +882,9 @@ class _TransactionTile extends StatelessWidget {
               ),
             ),
             Text(
-              '${isExpense ? '-' : '+'} ${InrFormat.format(tx.amount)}',
+              isExpense
+                  ? InrFormat.formatExpense(tx.amount)
+                  : InrFormat.format(tx.amount, showSign: true),
               style: TextStyle(
                 color: isExpense ? colors.textPrimary : colors.accentGreen,
                 fontWeight: FontWeight.w600,

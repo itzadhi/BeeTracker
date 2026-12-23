@@ -125,7 +125,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           style: TextStyle(color: colors.textPrimary),
                         ),
                         trailing: Text(
-                          '${isExpense ? '-' : '+'} ${InrFormat.format(tx.amount)}',
+                          isExpense
+                              ? InrFormat.formatExpense(tx.amount)
+                              : InrFormat.format(tx.amount, showSign: true),
                           style: TextStyle(
                             color: isExpense
                                 ? colors.textPrimary
