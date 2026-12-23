@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/inr_format.dart';
+import '../../../shared/widgets/bee_pulse_loader.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../sync/domain/sync_state.dart';
 import '../../transactions/domain/models.dart';
@@ -162,9 +163,8 @@ class HomePage extends ConsumerWidget {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: _TransactionTile(
                             tx: tx,
-                            onTap: () => context.push(
-                              '/editor?type=${tx.type.name}&id=${tx.id}',
-                            ),
+                            onTap: () =>
+                                context.push('/bill-details?id=${tx.id}'),
                           ),
                         );
                       },
@@ -175,7 +175,7 @@ class HomePage extends ConsumerWidget {
                   child: Center(
                     child: Padding(
                       padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(),
+                      child: BeePulseLoader(label: 'Loading transactions...'),
                     ),
                   ),
                 ),
@@ -222,6 +222,14 @@ class HomePage extends ConsumerWidget {
                   },
                 ),
                 _MenuItem(
+                  icon: Icons.auto_stories_outlined,
+                  label: 'Annual Report',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push('/annual-report');
+                  },
+                ),
+                _MenuItem(
                   icon: Icons.donut_large_outlined,
                   label: 'Budgets',
                   onTap: () {
@@ -238,11 +246,11 @@ class HomePage extends ConsumerWidget {
                   },
                 ),
                 _MenuItem(
-                  icon: Icons.import_export_rounded,
-                  label: 'Import & Export',
+                  icon: Icons.storage_outlined,
+                  label: 'Data Management',
                   onTap: () {
                     Navigator.pop(ctx);
-                    context.push('/import-export');
+                    context.push('/data-management');
                   },
                 ),
                 _MenuItem(
@@ -506,14 +514,7 @@ class _SummarySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.beeColors;
-    return Container(
-      height: 170,
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-      ),
-    );
+    return const BeeSkeletonBox(height: 170, radius: AppTokens.radiusLg);
   }
 }
 

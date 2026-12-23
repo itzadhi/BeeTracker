@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/analytics/presentation/analytics_page.dart';
+import '../features/analytics/presentation/annual_report_page.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_page.dart';
@@ -13,8 +14,10 @@ import '../features/home/presentation/home_page.dart';
 import '../features/import_export/presentation/import_export_page.dart';
 import '../features/ledgers/presentation/ledgers_page.dart';
 import '../features/recurring/presentation/recurring_page.dart';
+import '../features/settings/presentation/data_management_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/transactions/presentation/search_page.dart';
+import '../features/transactions/presentation/transaction_detail_page.dart';
 import '../features/transactions/presentation/transaction_editor_page.dart';
 
 final class _AuthRouterNotifier extends ChangeNotifier {
@@ -78,9 +81,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/search', builder: (_, _) => const SearchPage()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+      GoRoute(
+        path: '/data-management',
+        builder: (_, _) => const DataManagementPage(),
+      ),
       GoRoute(path: '/ledgers', builder: (_, _) => const LedgersPage()),
       GoRoute(path: '/budgets', builder: (_, _) => const BudgetsPage()),
       GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsPage()),
+      GoRoute(
+        path: '/annual-report',
+        builder: (_, _) => const AnnualReportPage(),
+      ),
+      GoRoute(
+        path: '/bill-details',
+        builder: (_, state) => TransactionDetailPage(
+          transactionId: state.uri.queryParameters['id'] ?? '',
+        ),
+      ),
       GoRoute(path: '/recurring', builder: (_, _) => const RecurringPage()),
       GoRoute(
         path: '/import-export',

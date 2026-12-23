@@ -42,10 +42,8 @@ typedef MigrationProgressCallback = void Function(
 /// Non-destructive, batched, idempotent migrator from the legacy Drift SQLite
 /// database (`bee_count.db` / `beecount.db`) into a user-scoped `UserDatabaseManager`.
 final class LegacyMigrationService {
-  LegacyMigrationService({
-    required this.dbManager,
-    DatabaseFactory? factory,
-  }) : _factory = factory ?? databaseFactory;
+  LegacyMigrationService({required this.dbManager, DatabaseFactory? factory})
+    : _factory = factory ?? databaseFactory;
 
   final UserDatabaseManager dbManager;
   final DatabaseFactory _factory;
@@ -120,25 +118,21 @@ final class LegacyMigrationService {
               ? syncId
               : deterministicId(userId, 'ledgers', rawId);
           ledgerIdMap[rawId] = newId;
-          batch.insert(
-            'ledgers',
-            {
-              'id': newId,
-              'user_id': userId,
-              'name': (row['name']?.toString().trim().isNotEmpty ?? false)
-                  ? row['name'].toString().trim()
-                  : 'Personal',
-              'currency': 'INR',
-              'is_shared': (row['is_shared'] == 1 || row['is_shared'] == true)
-                  ? 1
-                  : 0,
-              'month_start_day': (row['month_start_day'] as int?) ?? 1,
-              'is_deleted': 0,
-              'created_at': _toIso(row['created_at'], nowIso),
-              'updated_at': nowIso,
-            },
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
+          batch.insert('ledgers', {
+            'id': newId,
+            'user_id': userId,
+            'name': (row['name']?.toString().trim().isNotEmpty ?? false)
+                ? row['name'].toString().trim()
+                : 'Personal',
+            'currency': 'INR',
+            'is_shared': (row['is_shared'] == 1 || row['is_shared'] == true)
+                ? 1
+                : 0,
+            'month_start_day': (row['month_start_day'] as int?) ?? 1,
+            'is_deleted': 0,
+            'created_at': _toIso(row['created_at'], nowIso),
+            'updated_at': nowIso,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
         }
         await batch.commit(noResult: true);
       });
@@ -158,33 +152,30 @@ final class LegacyMigrationService {
               ? syncId
               : deterministicId(userId, 'accounts', rawId);
           accountIdMap[rawId] = newId;
-          final mappedLedgerId = ledgerIdMap[row['ledger_id']] ??
+          final mappedLedgerId =
+              ledgerIdMap[row['ledger_id']] ??
               (ledgerIdMap.values.isNotEmpty ? ledgerIdMap.values.first : '');
           if (mappedLedgerId.isEmpty) {
             skippedCorrupted++;
             continue;
           }
-          batch.insert(
-            'accounts',
-            {
-              'id': newId,
-              'user_id': userId,
-              'ledger_id': mappedLedgerId,
-              'name': (row['name']?.toString().trim().isNotEmpty ?? false)
-                  ? row['name'].toString().trim()
-                  : 'Account',
-              'type': row['type']?.toString() ?? 'cash',
-              'balance': (row['initial_balance'] as num?)?.toDouble() ?? 0.0,
-              'currency': 'INR',
-              'include_in_net_worth': 1,
-              'hidden': (row['hidden'] == 1) ? 1 : 0,
-              'sort_order': (row['sort_order'] as int?) ?? 0,
-              'is_deleted': 0,
-              'created_at': _toIso(row['created_at'], nowIso),
-              'updated_at': _toIso(row['updated_at'], nowIso),
-            },
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
+          batch.insert('accounts', {
+            'id': newId,
+            'user_id': userId,
+            'ledger_id': mappedLedgerId,
+            'name': (row['name']?.toString().trim().isNotEmpty ?? false)
+                ? row['name'].toString().trim()
+                : 'Account',
+            'type': row['type']?.toString() ?? 'cash',
+            'balance': (row['initial_balance'] as num?)?.toDouble() ?? 0.0,
+            'currency': 'INR',
+            'include_in_net_worth': 1,
+            'hidden': (row['hidden'] == 1) ? 1 : 0,
+            'sort_order': (row['sort_order'] as int?) ?? 0,
+            'is_deleted': 0,
+            'created_at': _toIso(row['created_at'], nowIso),
+            'updated_at': _toIso(row['updated_at'], nowIso),
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
         }
         await batch.commit(noResult: true);
       });
@@ -204,24 +195,20 @@ final class LegacyMigrationService {
               ? syncId
               : deterministicId(userId, 'categories', rawId);
           categoryIdMap[rawId] = newId;
-          batch.insert(
-            'categories',
-            {
-              'id': newId,
-              'user_id': userId,
-              'ledger_id': ledgerIdMap.values.firstOrNull,
-              'name': (row['name']?.toString().trim().isNotEmpty ?? false)
-                  ? row['name'].toString().trim()
-                  : 'General',
-              'kind': row['kind']?.toString() ?? 'expense',
-              'icon': row['icon']?.toString(),
-              'sort_order': (row['sort_order'] as int?) ?? 0,
-              'is_deleted': 0,
-              'created_at': nowIso,
-              'updated_at': nowIso,
-            },
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
+          batch.insert('categories', {
+            'id': newId,
+            'user_id': userId,
+            'ledger_id': ledgerIdMap.values.firstOrNull,
+            'name': (row['name']?.toString().trim().isNotEmpty ?? false)
+                ? row['name'].toString().trim()
+                : 'General',
+            'kind': row['kind']?.toString() ?? 'expense',
+            'icon': row['icon']?.toString(),
+            'sort_order': (row['sort_order'] as int?) ?? 0,
+            'is_deleted': 0,
+            'created_at': nowIso,
+            'updated_at': nowIso,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
         }
         await batch.commit(noResult: true);
       });
@@ -293,34 +280,30 @@ final class LegacyMigrationService {
               txRow,
               conflictAlgorithm: ConflictAlgorithm.ignore,
             );
-            batch.insert(
-              'sync_queue',
-              {
+            batch.insert('sync_queue', {
+              'user_id': userId,
+              'entity_type': 'transaction',
+              'entity_id': newId,
+              'operation': 'upsert',
+              'payload_json': jsonEncode({
+                'id': newId,
                 'user_id': userId,
-                'entity_type': 'transaction',
-                'entity_id': newId,
-                'operation': 'upsert',
-                'payload_json': jsonEncode({
-                  'id': newId,
-                  'user_id': userId,
-                  'ledger_id': mappedLedgerId,
-                  'account_id': txRow['account_id'],
-                  'target_account_id': txRow['target_account_id'],
-                  'category_id': txRow['category_id'],
-                  'type': typeStr,
-                  'amount': paise / 100.0,
-                  'currency': 'INR',
-                  'note': txRow['note'],
-                  'occurred_at': occurredIso,
-                  'is_deleted': false,
-                  'sync_id': newId,
-                  'updated_at': nowIso,
-                }),
-                'attempts': 0,
-                'created_at': nowIso,
-              },
-              conflictAlgorithm: ConflictAlgorithm.ignore,
-            );
+                'ledger_id': mappedLedgerId,
+                'account_id': txRow['account_id'],
+                'target_account_id': txRow['target_account_id'],
+                'category_id': txRow['category_id'],
+                'type': typeStr,
+                'amount': paise / 100.0,
+                'currency': 'INR',
+                'note': txRow['note'],
+                'occurred_at': occurredIso,
+                'is_deleted': false,
+                'sync_id': newId,
+                'updated_at': nowIso,
+              }),
+              'attempts': 0,
+              'created_at': nowIso,
+            }, conflictAlgorithm: ConflictAlgorithm.ignore);
             migratedTxCount++;
           }
           await batch.commit(noResult: true);
@@ -331,14 +314,17 @@ final class LegacyMigrationService {
       }
 
       // 6. Verify exact paise sums after migration.
-      final verifyRows = await dstDb.rawQuery('''
+      final verifyRows = await dstDb.rawQuery(
+        '''
         SELECT
           COUNT(*) AS cnt,
           COALESCE(SUM(CASE WHEN type = 'income' THEN CAST(ROUND(amount * 100) AS INTEGER) ELSE 0 END), 0) AS inc_paise,
           COALESCE(SUM(CASE WHEN type = 'expense' THEN CAST(ROUND(amount * 100) AS INTEGER) ELSE 0 END), 0) AS exp_paise
         FROM transactions
         WHERE user_id = ? AND is_deleted = 0
-      ''', [userId]);
+      ''',
+        [userId],
+      );
 
       final verifiedCount = (verifyRows.first['cnt'] as int?) ?? 0;
       final verifiedInc = (verifyRows.first['inc_paise'] as int?) ?? 0;
@@ -395,8 +381,10 @@ final class LegacyMigrationService {
   static String _toIso(Object? raw, String fallbackIso) {
     if (raw is int) {
       final ms = raw < 100000000000 ? raw * 1000 : raw;
-      return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true)
-          .toIso8601String();
+      return DateTime.fromMillisecondsSinceEpoch(
+        ms,
+        isUtc: true,
+      ).toIso8601String();
     }
     if (raw is String && raw.trim().isNotEmpty) {
       final parsed = DateTime.tryParse(raw.trim());

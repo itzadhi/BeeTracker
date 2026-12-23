@@ -543,6 +543,172 @@ final class FinanceRepository {
     });
   }
 
+  Future<TransactionModel?> fetchTransactionById(
+    String userId,
+    String txId,
+  ) async {
+    final db = await _db(userId);
+    final rows = await db.rawQuery(
+      '''
+      SELECT t.*, c.name AS category_name
+      FROM transactions t
+      LEFT JOIN categories c ON c.id = t.category_id
+      WHERE t.id = ? AND t.user_id = ? AND t.is_deleted = 0
+      LIMIT 1
+    ''',
+      [txId, userId],
+    );
+    if (rows.isEmpty) return null;
+    final r = rows.first;
+    return TransactionModel(
+      id: r['id'] as String,
+      ledgerId: r['ledger_id'] as String,
+      type: _parseTxType(r['type'] as String),
+      amount: (r['amount'] as num).toDouble(),
+      occurredAt: DateTime.parse(r['occurred_at'] as String).toLocal(),
+      accountId: r['account_id'] as String?,
+      targetAccountId: r['target_account_id'] as String?,
+      categoryId: r['category_id'] as String?,
+      categoryName: r['category_name'] as String?,
+      note: r['note'] as String?,
+      excludeFromStats: (r['exclude_from_stats'] as int? ?? 0) == 1,
+      excludeFromBudget: (r['exclude_from_budget'] as int? ?? 0) == 1,
+    );
+  }
+
+  Future<void> createCategory({
+    required String userId,
+    required String ledgerId,
+    required String name,
+    required TxType kind,
+    String icon = 'category',
+  }) async {
+    final db = await _db(userId);
+    final id = _uuid.v4();
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await db.transaction((txn) async {
+      await txn.insert('categories', {
+        'id': id,
+        'user_id': userId,
+        'ledger_id': ledgerId,
+        'name': name.trim(),
+        'kind': kind.name,
+        'icon': icon,
+        'sort_order': 99,
+        'is_deleted': 0,
+        'created_at': nowIso,
+        'updated_at': nowIso,
+      });
+      await txn.insert('sync_queue', {
+        'user_id': userId,
+        'entity_type': 'category',
+        'entity_id': id,
+        'operation': 'upsert',
+        'payload_json': jsonEncode({
+          'id': id,
+          'user_id': userId,
+          'ledger_id': ledgerId,
+          'name': name.trim(),
+          'kind': kind.name,
+          'icon': icon,
+          'sort_order': 99,
+          'is_deleted': false,
+          'sync_id': id,
+          'created_at': nowIso,
+          'updated_at': nowIso,
+        }),
+        'attempts': 0,
+        'created_at': nowIso,
+      });
+    });
+  }
+
+  Future<int> migrateCategoryTransactions({
+    required String userId,
+    required String fromCategoryId,
+    required String toCategoryId,
+  }) async {
+    final db = await _db(userId);
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    return db.update(
+      'transactions',
+      {'category_id': toCategoryId, 'updated_at': nowIso},
+      where: 'user_id = ? AND category_id = ? AND is_deleted = 0',
+      whereArgs: [userId, fromCategoryId],
+    );
+  }
+
+  Future<List<Map<String, Object?>>> fetchTags(String userId) async {
+    final db = await _db(userId);
+    return db.query(
+      'tags',
+      where: 'user_id = ? AND is_deleted = 0',
+      whereArgs: [userId],
+      orderBy: 'name ASC',
+    );
+  }
+
+  Future<void> createTag({
+    required String userId,
+    required String ledgerId,
+    required String name,
+  }) async {
+    final db = await _db(userId);
+    final id = _uuid.v4();
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await db.transaction((txn) async {
+      await txn.insert('tags', {
+        'id': id,
+        'user_id': userId,
+        'ledger_id': ledgerId,
+        'name': name.trim(),
+        'is_deleted': 0,
+        'created_at': nowIso,
+        'updated_at': nowIso,
+      });
+      await txn.insert('sync_queue', {
+        'user_id': userId,
+        'entity_type': 'tag',
+        'entity_id': id,
+        'operation': 'upsert',
+        'payload_json': jsonEncode({
+          'id': id,
+          'user_id': userId,
+          'ledger_id': ledgerId,
+          'name': name.trim(),
+          'is_deleted': false,
+          'created_at': nowIso,
+          'updated_at': nowIso,
+        }),
+        'attempts': 0,
+        'created_at': nowIso,
+      });
+    });
+  }
+
+  Future<void> deleteTag({
+    required String userId,
+    required String tagId,
+  }) async {
+    final db = await _db(userId);
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await db.update(
+      'tags',
+      {'is_deleted': 1, 'updated_at': nowIso},
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [tagId, userId],
+    );
+  }
+
+  Future<int> cleanupOrphanData(String userId) async {
+    final db = await _db(userId);
+    return db.delete(
+      'transactions',
+      where: 'user_id = ? AND is_deleted = 1',
+      whereArgs: [userId],
+    );
+  }
+
   static TxType _parseTxType(String raw) {
     return switch (raw) {
       'income' => TxType.income,

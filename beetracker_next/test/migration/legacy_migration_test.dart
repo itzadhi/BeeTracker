@@ -87,11 +87,7 @@ Future<String> _createLegacyDb(
       'type': 'bank',
       'initial_balance': 5000.0,
     });
-    await db.insert('categories', {
-      'id': 1,
-      'name': 'Food',
-      'kind': 'expense',
-    });
+    await db.insert('categories', {'id': 1, 'name': 'Food', 'kind': 'expense'});
 
     await db.transaction((txn) async {
       final batch = txn.batch();
@@ -125,45 +121,56 @@ Future<String> _createLegacyDb(
 void main() {
   sqfliteFfiInit();
 
-  test('migrates empty, corrupted, 10,000-row, and resumed DBs idempotently',
-      () async {
-    final tmp = await Directory.systemTemp.createTemp('bee_mig_');
-    addTearDown(() async {
-      if (await tmp.exists()) await tmp.delete(recursive: true);
-    });
+  test(
+    'migrates empty, corrupted, 10,000-row, and resumed DBs idempotently',
+    () async {
+      final tmp = await Directory.systemTemp.createTemp('bee_mig_');
+      addTearDown(() async {
+        if (await tmp.exists()) await tmp.delete(recursive: true);
+      });
 
-    final dbManager = UserDatabaseManager(
-      factory: databaseFactoryFfi,
-      baseDir: () async => tmp.path,
-    );
-    final svc = LegacyMigrationService(
-      dbManager: dbManager,
-      factory: databaseFactoryFfi,
-    );
+      final dbManager = UserDatabaseManager(
+        factory: databaseFactoryFfi,
+        baseDir: () async => tmp.path,
+      );
+      final svc = LegacyMigrationService(
+        dbManager: dbManager,
+        factory: databaseFactoryFfi,
+      );
 
-    // 1. Empty DB
-    final emptyPath = await _createLegacyDb(tmp.path, 'empty.db', txCount: 0);
-    final emptyStats = await svc.migrate(userId: 'u-empty', legacyDbPath: emptyPath);
-    expect(emptyStats.transactionsCount, 0);
-    expect(File(emptyStats.backupPath).existsSync(), isTrue);
+      // 1. Empty DB
+      final emptyPath = await _createLegacyDb(tmp.path, 'empty.db', txCount: 0);
+      final emptyStats = await svc.migrate(
+        userId: 'u-empty',
+        legacyDbPath: emptyPath,
+      );
+      expect(emptyStats.transactionsCount, 0);
+      expect(File(emptyStats.backupPath).existsSync(), isTrue);
 
-    // 2. 10,000 rows + 1 corrupted row + idempotent re-run
-    final bigPath = await _createLegacyDb(
-      tmp.path,
-      'big.db',
-      txCount: 10000,
-      includeCorrupted: true,
-    );
-    final bigStats1 = await svc.migrate(userId: 'u-big', legacyDbPath: bigPath);
-    expect(bigStats1.transactionsCount, 10000);
-    expect(bigStats1.skippedCorruptedRows, 1);
-    expect(bigStats1.totalIncomePaise, 2000 * 10050);
-    expect(bigStats1.totalExpensePaise, 8000 * 2025);
+      // 2. 10,000 rows + 1 corrupted row + idempotent re-run
+      final bigPath = await _createLegacyDb(
+        tmp.path,
+        'big.db',
+        txCount: 10000,
+        includeCorrupted: true,
+      );
+      final bigStats1 = await svc.migrate(
+        userId: 'u-big',
+        legacyDbPath: bigPath,
+      );
+      expect(bigStats1.transactionsCount, 10000);
+      expect(bigStats1.skippedCorruptedRows, 1);
+      expect(bigStats1.totalIncomePaise, 2000 * 10050);
+      expect(bigStats1.totalExpensePaise, 8000 * 2025);
 
-    // Re-run (simulates interrupted resume) -> must stay exactly 10000 with 0 duplicates
-    final bigStats2 = await svc.migrate(userId: 'u-big', legacyDbPath: bigPath);
-    expect(bigStats2.transactionsCount, 10000);
+      // Re-run (simulates interrupted resume) -> must stay exactly 10000 with 0 duplicates
+      final bigStats2 = await svc.migrate(
+        userId: 'u-big',
+        legacyDbPath: bigPath,
+      );
+      expect(bigStats2.transactionsCount, 10000);
 
-    await dbManager.close();
-  });
+      await dbManager.close();
+    },
+  );
 }

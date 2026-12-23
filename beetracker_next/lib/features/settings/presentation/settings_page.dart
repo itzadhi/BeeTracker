@@ -240,6 +240,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 children: [
                   ListTile(
                     leading: Icon(
+                      Icons.storage_outlined,
+                      color: colors.textPrimary,
+                    ),
+                    title: const Text('Data Management'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/data-management'),
+                  ),
+                  Divider(height: 1, color: colors.divider),
+                  ListTile(
+                    leading: Icon(
                       Icons.book_outlined,
                       color: colors.textPrimary,
                     ),
