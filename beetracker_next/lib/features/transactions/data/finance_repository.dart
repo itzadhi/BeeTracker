@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/storage/user_database.dart';
+import '../../../core/utils/inr_format.dart';
 import '../domain/models.dart';
 
 /// Reads and writes user-scoped SQLite rows and enqueues offline mutations
@@ -300,6 +301,59 @@ final class FinanceRepository {
           'id': transactionId,
           'user_id': userId,
           'is_deleted': true,
+          'updated_at': nowIso,
+        }),
+        'attempts': 0,
+        'created_at': nowIso,
+      });
+    });
+  }
+
+  Future<void> createAccount({
+    required String userId,
+    required String ledgerId,
+    required String name,
+    required String type,
+    required double openingBalance,
+  }) async {
+    final db = await _db(userId);
+    final id = _uuid.v4();
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final cleanBalance = InrFormat.toPaise(openingBalance) / 100.0;
+    await db.transaction((txn) async {
+      await txn.insert('accounts', {
+        'id': id,
+        'user_id': userId,
+        'ledger_id': ledgerId,
+        'name': name.trim(),
+        'type': type,
+        'balance': cleanBalance,
+        'currency': 'INR',
+        'include_in_net_worth': 1,
+        'hidden': 0,
+        'sort_order': 0,
+        'is_deleted': 0,
+        'created_at': nowIso,
+        'updated_at': nowIso,
+      });
+      await txn.insert('sync_queue', {
+        'user_id': userId,
+        'entity_type': 'account',
+        'entity_id': id,
+        'operation': 'upsert',
+        'payload_json': jsonEncode({
+          'id': id,
+          'user_id': userId,
+          'ledger_id': ledgerId,
+          'name': name.trim(),
+          'type': type,
+          'balance': cleanBalance,
+          'currency': 'INR',
+          'include_in_net_worth': true,
+          'sort_order': 0,
+          'is_deleted': false,
+          'sync_id': id,
+          'created_at': nowIso,
           'updated_at': nowIso,
         }),
         'attempts': 0,

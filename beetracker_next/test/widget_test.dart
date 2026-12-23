@@ -7,6 +7,7 @@ import 'package:beetracker_next/core/theme/theme_controller.dart';
 import 'package:beetracker_next/features/auth/domain/auth_gateway.dart';
 import 'package:beetracker_next/features/auth/domain/auth_state.dart';
 import 'package:beetracker_next/features/auth/presentation/auth_controller.dart';
+import 'package:beetracker_next/features/auth/presentation/onboarding_page.dart';
 import 'package:beetracker_next/features/transactions/domain/models.dart';
 import 'package:beetracker_next/features/transactions/presentation/finance_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -182,4 +183,50 @@ void main() {
     expect(find.text('Total Balance'), findsOneWidget);
     expect(find.text('Recent Transactions'), findsOneWidget);
   });
+
+  testWidgets(
+    'Onboarding enforces password strength, has no tag chips, and shows ₹0.00',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'beetracker_theme_mode': 'dark'});
+      final prefs = await SharedPreferences.getInstance();
+      final env = AppEnv.forTesting();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appEnvProvider.overrideWithValue(env),
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            authGatewayProvider.overrideWithValue(_FakeAuthGateway()),
+            authControllerProvider.overrideWith(_TestAuthController.new),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.dark(),
+            home: const OnboardingPage(initialEmail: 'new@example.com'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Adhi');
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      // Weak password blocked
+      await tester.enterText(find.byType(TextField), '12345678');
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a less common password.'), findsOneWidget);
+
+      // Strong password advances to Avatar (no ChoiceChip tags)
+      await tester.enterText(find.byType(TextField), 'BeeTracker#2026');
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text('Choose a profile icon'), findsOneWidget);
+
+      await tester.tap(find.text('Skip for now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Starting balance: ₹0.00'), findsOneWidget);
+    },
+  );
 }
