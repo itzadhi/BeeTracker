@@ -1,14 +1,21 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 import {
-  fetchWithTimeout,
+  applyNodeCors,
   handleNodePreflight,
   isAbortOrTimeoutError,
+  newRequestId,
+  nodeError,
   nodeJson,
   nodeMethodNotAllowed,
-} from '../../lib/http';
+  readApiEnv,
+} from '../../lib/http.js';
+import { createScopedUserClient } from '../../lib/supabase.js';
 
-const UPSTREAM_TIMEOUT_MS = 5_000;
+const querySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (handleNodePreflight(req, res, 'GET, OPTIONS')) {
@@ -18,69 +25,116 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return nodeMethodNotAllowed(res, 'GET, OPTIONS');
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL?.trim();
-  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY?.trim();
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return nodeJson(res, 503, { error: 'Server configuration missing' });
+  const reqId = newRequestId();
+  applyNodeCors(res, 'GET, OPTIONS', reqId, req.url ?? '');
+
+  const env = readApiEnv();
+  if (!env) {
+    return nodeError(
+      res,
+      503,
+      'CONFIG_MISSING',
+      'Server configuration missing.',
+      reqId,
+    );
+  }
+
+  const parsedQuery = querySchema.safeParse(req.query ?? {});
+  if (!parsedQuery.success) {
+    return nodeError(
+      res,
+      400,
+      'VALIDATION_ERROR',
+      'Invalid pagination parameters (limit 1..100, offset >= 0).',
+      reqId,
+    );
   }
 
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return nodeJson(res, 401, { error: 'Missing Authorization header' });
+    return nodeError(
+      res,
+      401,
+      'UNAUTHORIZED',
+      'Missing Authorization header.',
+      reqId,
+    );
   }
 
   const token = authHeader.slice('Bearer '.length).trim();
   if (token.length < 16) {
-    return nodeJson(res, 401, { error: 'Invalid access token' });
+    return nodeError(res, 401, 'UNAUTHORIZED', 'Invalid access token.', reqId);
   }
 
   try {
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: {
-        headers: { Authorization: `Bearer ${token}` },
-        fetch: (input, init) =>
-          fetchWithTimeout(
-            typeof input === 'string' ? input : input.toString(),
-            init ?? {},
-            UPSTREAM_TIMEOUT_MS,
-          ),
-      },
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+    const userClient = createScopedUserClient(
+      env.SUPABASE_URL,
+      env.SUPABASE_ANON_KEY,
+      token,
+      5_000,
+    );
 
     const { data: userData, error: userError } = await userClient.auth.getUser();
     if (userError || !userData.user) {
-      return nodeJson(res, 401, { error: 'Invalid or expired access token' });
+      return nodeError(
+        res,
+        401,
+        'UNAUTHORIZED',
+        'Invalid or expired access token.',
+        reqId,
+      );
     }
 
+    const { limit, offset } = parsedQuery.data;
     const [ledgersResult, transactionsResult] = await Promise.all([
       userClient
         .from('ledgers')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userData.user.id),
+        .select('id, name, updated_at', { count: 'exact' })
+        .eq('owner_id', userData.user.id)
+        .eq('is_deleted', false)
+        .order('updated_at', { ascending: false })
+        .range(offset, offset + limit - 1),
       userClient
         .from('transactions')
         .select('id', { count: 'exact', head: true })
-        .eq('user_id', userData.user.id),
+        .eq('user_id', userData.user.id)
+        .eq('is_deleted', false),
     ]);
 
     if (ledgersResult.error || transactionsResult.error) {
-      return nodeJson(res, 503, { error: 'Database temporarily unavailable' });
+      return nodeError(
+        res,
+        503,
+        'UPSTREAM_UNAVAILABLE',
+        'Database temporarily unavailable.',
+        reqId,
+      );
     }
 
-    return nodeJson(res, 200, {
-      userId: userData.user.id,
-      ledgersCount: ledgersResult.count ?? 0,
-      transactionsCount: transactionsResult.count ?? 0,
-      checkedAt: new Date().toISOString(),
-    });
+    return nodeJson(
+      res,
+      200,
+      {
+        userId: userData.user.id,
+        ledgersCount: ledgersResult.count ?? 0,
+        transactionsCount: transactionsResult.count ?? 0,
+        ledgers: ledgersResult.data ?? [],
+        pagination: { limit, offset },
+        checkedAt: new Date().toISOString(),
+        requestId: reqId,
+      },
+      reqId,
+    );
   } catch (error) {
     if (isAbortOrTimeoutError(error)) {
-      return nodeJson(res, 504, { error: 'Upstream request timed out' });
+      return nodeError(
+        res,
+        504,
+        'UPSTREAM_TIMEOUT',
+        'Upstream request timed out.',
+        reqId,
+      );
     }
-    return nodeJson(res, 500, { error: 'Internal server error' });
+    return nodeError(res, 500, 'INTERNAL_ERROR', 'Internal server error.', reqId);
   }
 }

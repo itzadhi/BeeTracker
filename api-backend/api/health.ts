@@ -1,7 +1,11 @@
 import {
+  API_VERSION,
+  edgeError,
   edgeJson,
   edgeMethodNotAllowed,
   edgeOptions,
+  legacyDeprecationHeaders,
+  newRequestId,
 } from '../lib/http';
 
 export const config = {
@@ -18,21 +22,37 @@ export default function handler(req: Request): Response {
     return edgeMethodNotAllowed('GET, OPTIONS');
   }
 
+  const reqId = newRequestId();
+  const depHeaders = legacyDeprecationHeaders(new URL(req.url).pathname);
+
   try {
     const now = new Date();
-    const uptimeSeconds = Math.max(0, Math.floor((now.getTime() - STARTED_AT_MS) / 1000));
+    const uptimeSeconds = Math.max(
+      0,
+      Math.floor((now.getTime() - STARTED_AT_MS) / 1000),
+    );
 
     return edgeJson(
       {
         status: 'ok',
         uptime: uptimeSeconds,
-        version: '1.0.0',
+        version: API_VERSION,
         time: now.toISOString(),
       },
       200,
-      { 'Cache-Control': 'no-store' },
+      {
+        ...depHeaders,
+        'Cache-Control': 'no-store',
+      },
+      reqId,
     );
   } catch {
-    return edgeJson({ status: 'error', error: 'Internal server error' }, 500);
+    return edgeError(
+      'INTERNAL_ERROR',
+      'Internal server error.',
+      500,
+      depHeaders,
+      reqId,
+    );
   }
 }

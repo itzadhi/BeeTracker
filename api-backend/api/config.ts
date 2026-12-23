@@ -1,7 +1,12 @@
 import {
+  API_VERSION,
+  edgeError,
   edgeJson,
   edgeMethodNotAllowed,
   edgeOptions,
+  legacyDeprecationHeaders,
+  newRequestId,
+  readApiEnv,
 } from '../lib/http';
 
 export const config = {
@@ -16,26 +21,43 @@ export default function handler(req: Request): Response {
     return edgeMethodNotAllowed('GET, OPTIONS');
   }
 
-  try {
-    const supabaseUrl = process.env.SUPABASE_URL?.trim();
-    const supabaseAnonKey = process.env.SUPABASE_ANON_KEY?.trim();
+  const reqId = newRequestId();
+  const depHeaders = legacyDeprecationHeaders(new URL(req.url).pathname);
 
-    if (!supabaseUrl || !supabaseAnonKey) {
-      return edgeJson({ error: 'Server configuration missing' }, 503);
+  try {
+    const env = readApiEnv();
+    if (!env) {
+      return edgeError(
+        'CONFIG_MISSING',
+        'Server configuration missing.',
+        503,
+        depHeaders,
+        reqId,
+      );
     }
 
     return edgeJson(
       {
-        supabaseUrl,
-        supabaseAnonKey,
-        storageBucket: process.env.SUPABASE_STORAGE_BUCKET?.trim() || 'beetracker-backups',
+        supabaseUrl: env.SUPABASE_URL,
+        supabaseAnonKey: env.SUPABASE_ANON_KEY,
+        storageBucket: env.SUPABASE_STORAGE_BUCKET,
         defaultCurrency: 'INR',
-        apiVersion: '1.0.0',
+        apiVersion: API_VERSION,
       },
       200,
-      { 'Cache-Control': 'public, max-age=300, s-maxage=300' },
+      {
+        ...depHeaders,
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
+      },
+      reqId,
     );
   } catch {
-    return edgeJson({ error: 'Internal server error' }, 500);
+    return edgeError(
+      'INTERNAL_ERROR',
+      'Internal server error.',
+      500,
+      depHeaders,
+      reqId,
+    );
   }
 }
