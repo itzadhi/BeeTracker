@@ -214,6 +214,22 @@ class HomePage extends ConsumerWidget {
                   },
                 ),
                 _MenuItem(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: 'Accounts & Net Worth',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push('/accounts');
+                  },
+                ),
+                _MenuItem(
+                  icon: Icons.calendar_month_outlined,
+                  label: 'Calendar',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push('/calendar');
+                  },
+                ),
+                _MenuItem(
                   icon: Icons.pie_chart_outline,
                   label: 'Analytics & Reports',
                   onTap: () {

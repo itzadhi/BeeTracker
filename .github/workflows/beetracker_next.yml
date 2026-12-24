@@ -8,12 +8,14 @@ on:
   pull_request:
     paths:
       - 'beetracker_next/**'
+  schedule:
+    - cron: '0 3 * * 1'
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  checks:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -24,9 +26,10 @@ jobs:
         with:
           flutter-version: '3.50.3'
           channel: stable
-      - name: Check for CJK text or filenames
-        run: python3 scripts/find_cjk.py
-      - name: Check for deprecated imports or ignore comments
+          cache: true
+      - name: English-only scan
+        run: python3 scripts/check_english.py
+      - name: Deprecated API & ignore comment scan
         run: |
           if grep -rnE "package:flutter/(material|cupertino)\.dart|//\s*ignore:" lib test; then
             exit 1
@@ -37,5 +40,21 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
         run: flutter analyze --no-pub
-      - name: Run tests
-        run: flutter test --no-pub
+      - name: Dependency check
+        run: flutter pub outdated
+
+  test:
+    runs-on: ubuntu-latest
+    needs: checks
+    defaults:
+      run:
+        working-directory: beetracker_next
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --no-pub --coverage

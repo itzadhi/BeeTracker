@@ -240,6 +240,46 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 children: [
                   ListTile(
                     leading: Icon(
+                      Icons.lock_outline_rounded,
+                      color: colors.textPrimary,
+                    ),
+                    title: const Text('App Lock'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/app-lock'),
+                  ),
+                  Divider(height: 1, color: colors.divider),
+                  ListTile(
+                    leading: Icon(
+                      Icons.notifications_none_rounded,
+                      color: colors.textPrimary,
+                    ),
+                    title: const Text('Reminders'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/reminders'),
+                  ),
+                  Divider(height: 1, color: colors.divider),
+                  ListTile(
+                    leading: Icon(
+                      Icons.bug_report_outlined,
+                      color: colors.textPrimary,
+                    ),
+                    title: const Text('Diagnostics Logs'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/logs'),
+                  ),
+                  Divider(height: 1, color: colors.divider),
+                  ListTile(
+                    leading: Icon(
+                      Icons.privacy_tip_outlined,
+                      color: colors.textPrimary,
+                    ),
+                    title: const Text('Privacy Policy'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/privacy'),
+                  ),
+                  Divider(height: 1, color: colors.divider),
+                  ListTile(
+                    leading: Icon(
                       Icons.storage_outlined,
                       color: colors.textPrimary,
                     ),
