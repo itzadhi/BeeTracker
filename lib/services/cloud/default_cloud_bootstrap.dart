@@ -60,7 +60,7 @@ class DefaultCloudBootstrap {
       _fetchConfigFromApi() async {
     if (!AppEnv.hasApiBaseUrl) return null;
     try {
-      final uri = Uri.parse('${AppEnv.apiBaseUrl}/api/config');
+      final uri = Uri.parse('${AppEnv.apiBaseUrl}/v1/config');
       final response =
           await http.get(uri).timeout(const Duration(seconds: 5));
       if (response.statusCode != 200) return null;
@@ -71,7 +71,8 @@ class DefaultCloudBootstrap {
           (data['storageBucket'] as String?)?.trim() ?? 'beetracker-backups';
       if (url.isEmpty || anonKey.isEmpty) return null;
       return (url: url, anonKey: anonKey, bucket: bucket);
-    } catch (_) {
+    } catch (e) {
+      logger.warning('CloudBootstrap', 'Remote config fetch failed: $e');
       return null;
     }
   }
