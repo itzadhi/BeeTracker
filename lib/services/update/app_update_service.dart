@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../config/app_env.dart';
 import 'app_update_manifest.dart';
 
 /// 拉取官网的版本清单。请求不带任何用户或设备标识，版本比对全部在本地完成。
@@ -19,11 +20,13 @@ class AppUpdateClient {
             )),
         manifestUrl = manifestUrl ?? AppUpdateClient.defaultManifestUrl;
 
-  /// 官网静态清单；隔离验收可用 `--dart-define=APP_LATEST_URL` 指向测试清单。
-  static const String defaultManifestUrl = String.fromEnvironment(
-    'APP_LATEST_URL',
-    defaultValue: 'https://count.beejz.com/app-latest.json',
-  );
+  /// API release endpoint; override with `--dart-define=APP_LATEST_URL` for QA.
+  static String get defaultManifestUrl {
+    const override = String.fromEnvironment('APP_LATEST_URL');
+    if (override.isNotEmpty) return override;
+    final base = AppEnv.apiBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    return '$base/v1/app/version';
+  }
 
   final Dio _dio;
   final String manifestUrl;
@@ -68,11 +71,11 @@ class AppUpdateStore {
   static const String lastCheckKey = 'app_update_last_check_ms_v1';
   static const String snoozeKey = 'app_update_snoozed_v1';
 
-  /// 回前台或冷启动时的最小检查间隔；失败同样计入，断网时不反复发请求。
-  static const Duration checkInterval = Duration(hours: 6);
+  /// Minimum interval between silent background checks.
+  static const Duration checkInterval = Duration(hours: 4);
 
-  /// 关闭提醒条后，同一版本在此期间不再出现；新版本发布自动重置。
-  static const Duration snoozeFor = Duration(days: 7);
+  /// Dismissing an optional update snoozes it for 24 hours per version.
+  static const Duration snoozeFor = Duration(hours: 24);
 
   AppUpdateManifest? readAvailable() {
     final raw = prefs.getString(availableKey);

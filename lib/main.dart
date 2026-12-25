@@ -62,44 +62,6 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
 
   // Initialize logging system (ensures native log bridging is ready)
   logger.info('App', 'App started, logging system initialized');
-  debugPrint('📱 LoggerService initialized');
-
-  // Initialize time zone (must be before notification service to fix iOS notification issues)
-  try {
-    NotificationFactory.initializeTimeZone();
-  } catch (e) {
-    debugPrint('⚠️  Time zone initialization failed (may be running on an unsupported platform): $e');
-  }
-
-  // Configure iOS App Group (required for sharing data between widget and main app)
-  try {
-    if (Platform.isIOS) {
-      await HomeWidget.setAppGroupId('group.com.beetracker.app');
-    }
-  } catch (e) {
-    debugPrint('⚠️  HomeWidget plugin initialization failed (may be running on an unsupported platform): $e');
-  }
-
-  // Initialize notification service
-  try {
-    final notificationUtil = NotificationFactory.getInstance();
-    await notificationUtil.initialize();
-  } catch (e) {
-    debugPrint('⚠️  Notification service initialization failed (may be running on an unsupported platform): $e');
-  }
-
-  // Restore user's bookkeeping reminder settings (critical fix: automatically restore reminders after app restart)
-  await _restoreUserReminder();
-
-  // Start reminder monitoring service (listens to app lifecycle and automatically recovers lost reminders)
-  try {
-    ReminderMonitorService().startMonitoring();
-  } catch (e) {
-    debugPrint('⚠️  Reminder monitoring service startup failed (may be running on an unsupported platform): $e');
-  }
-
-  // Ensure BeeTracker defaults to full Supabase cloud backed by Vercel API
-  await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
 
   // Pre-load saved theme mode and primary color before runApp so the first
   // frame never flashes the wrong theme on launch.
@@ -112,7 +74,6 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
           ? Color(savedPrimary)
           : BeeTheme.accentPurple;
 
-  // Create global ProviderContainer (needs to be created before recurring transaction generation because repositoryProvider is required)
   final container = ProviderContainer(
     overrides: [
       themeModeProvider.overrideWith((_) => initialThemeMode),
@@ -123,68 +84,85 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
   );
 
   listenForAppWidgetUpdates(container);
-
-  // Initialize app mode (must be done before generating recurring transactions to ensure the correct mode)
-  // Read directly from SharedPreferences and set to appModeProvider
   await _initializeAppMode(container);
 
-  // Note: No longer generating recurring transactions on startup
-  // Recurring transaction generation has been moved to appSplashInitProvider (executed after the database is fully initialized)
-  // await _generatePendingRecurringTransactions(container);
+  BeeCountCloudProvider.globalTwoFactorHandler = (request) async {
+    final ctx = globalNavigatorKey.currentContext;
+    if (ctx == null) {
+      return false;
+    }
+    return await Login2FAChallengeDialog.show(ctx, request);
+  };
 
-  // Restore credit card repayment reminders
+  // Defer all non-critical plugins, reminders, and cloud config fetches until
+  // after the first frame so cold launch never stalls on the native splash.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_initPostFrameServices(container));
+  });
+
+  runApp(UncontrolledProviderScope(
+    container: container,
+    child: const MainApp(),
+  ));
+}
+
+Future<void> _initPostFrameServices(ProviderContainer container) async {
+  try {
+    NotificationFactory.initializeTimeZone();
+  } catch (e) {
+    logger.warning('App', 'Time zone initialization failed: $e');
+  }
+
+  try {
+    if (Platform.isIOS) {
+      await HomeWidget.setAppGroupId('group.com.beetracker.app');
+    }
+  } catch (e) {
+    logger.warning('App', 'HomeWidget initialization failed: $e');
+  }
+
+  try {
+    final notificationUtil = NotificationFactory.getInstance();
+    await notificationUtil.initialize();
+  } catch (e) {
+    logger.warning('App', 'Notification service initialization failed: $e');
+  }
+
+  await _restoreUserReminder();
+
+  try {
+    ReminderMonitorService().startMonitoring();
+  } catch (e) {
+    logger.warning('App', 'Reminder monitoring startup failed: $e');
+  }
+
+  await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
+  container.invalidate(activeCloudConfigProvider);
+  container.invalidate(authServiceProvider);
+
   try {
     final repo = container.read(repositoryProvider);
     await CreditCardReminderService.restoreAllReminders(
       getCreditCardAccounts: () => repo.getCreditCardAccounts(),
     );
   } catch (e) {
-    // Fail silently, does not affect startup
+    logger.warning('App', 'Credit card reminder restore failed: $e');
   }
 
-  // [Deleted] v1.15.0 Account independent migration & v2.7.1 Transfer category migration
-  // All active users have completed it, Drift onUpgrade has covered relevant schema changes
-  // Hardcoding SQL to rebuild tables would cause new fields to be lost (such as sort_order), so it is removed
-
-  // Register widget interaction callback
   try {
     await WidgetManager.registerCallback();
   } catch (e) {
-    logger.warning('App', 'Widget callback registration failed (may be running on an unsupported platform): $e');
+    logger.warning('App', 'Widget callback registration failed: $e');
   }
 
-  // Restore screenshot automatic recognition settings (Android only), passing container
   await _restoreScreenshotMonitor(container);
 
-  // Initialize image sharing handler service (Android only)
   if (Platform.isAndroid) {
     _setupImageShareHandler(container);
   }
 
-  // Start URL listener (for shortcuts / AppLink automatic bookkeeping)
   _setupUrlListener(container);
-
-  // Register BeeCount Cloud 2FA challenge handler. When server returns requires_2fa=true,
-  // the service layer calls this handler to pop up Login2FAChallengeDialog for the user to enter the code.
-  // If verification fails, stay in the dialog to display the error locally; close only on successful verification / user cancellation. See .docs/2fa-design.md for details.
-  BeeCountCloudProvider.globalTwoFactorHandler = (request) async {
-    final ctx = globalNavigatorKey.currentContext;
-    if (ctx == null) {
-      // Extreme scenario: cloud auth triggered before navigator is attached, can only be considered canceled
-      return false;
-    }
-    return await Login2FAChallengeDialog.show(ctx, request);
-  };
-
-  // Start one-time disk orphan file GC (attachments / attachment_thumbs / custom_icons),
-  // cleaning up files left over from historical versions. SharedPreferences flag ensures it runs only once. Asynchronous in the background,
-  // failure is non-fatal.
   unawaited(_runOrphanFileGcOnce(container));
-
-  runApp(UncontrolledProviderScope(
-    container: container,
-    child: const MainApp(),
-  ));
 }
 
 /// Restore bookkeeping reminders previously set by the user

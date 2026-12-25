@@ -10,6 +10,7 @@ import {
   readApiEnv,
 } from '../lib/http';
 
+import { fetchLatestRelease } from '../lib/releases';
 export const config = {
   runtime: 'edge',
 };
@@ -150,15 +151,29 @@ async function runChecks(): Promise<StatusPayload> {
   } else {
     const base = env.SUPABASE_URL.replace(/\/+$/, '');
     const headers = { apikey: env.SUPABASE_ANON_KEY };
-    const [db, auth, sync, storage] = await Promise.all([
+    const releasesStart = Date.now();
+    const [db, auth, sync, storage, releaseRes] = await Promise.all([
       probe(`${base}/rest/v1/profiles?select=id&limit=1`, headers),
       probe(`${base}/auth/v1/health`, headers),
       probe(`${base}/rest/v1/ledgers?select=id&limit=1`, headers),
       probe(`${base}/storage/v1/bucket`, headers),
+      fetchLatestRelease({ origin: 'https://beetracker-api.vercel.app' }),
     ]);
+    const releasesLatency = Date.now() - releasesStart;
+    const releasesStatus: ServiceState =
+      releaseRes.ok || releaseRes.code === 'NO_RELEASE_FOUND'
+        ? releasesLatency > 2000
+          ? 'degraded'
+          : 'operational'
+        : 'degraded';
 
     const avgLatency = Math.round(
-      (db.latencyMs + auth.latencyMs + sync.latencyMs + storage.latencyMs) / 4,
+      (db.latencyMs +
+        auth.latencyMs +
+        sync.latencyMs +
+        storage.latencyMs +
+        releasesLatency) /
+        5,
     );
     latencyHistory.push(avgLatency);
     if (latencyHistory.length > 24) latencyHistory.shift();
@@ -169,6 +184,7 @@ async function runChecks(): Promise<StatusPayload> {
       { name: 'Auth', ...auth },
       { name: 'Cloud Sync', ...sync },
       { name: 'Storage', ...storage },
+      { name: 'Releases', status: releasesStatus, latencyMs: releasesLatency },
     ];
 
     deps = rawList.map((item) => {
@@ -227,9 +243,6 @@ function renderHtml(initial: StatusPayload): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BeeTracker System Status</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #0B0B0B; --card: #161616; --raised: #1C1C1C; --border: #262626;
@@ -242,7 +255,7 @@ function renderHtml(initial: StatusPayload): string {
     * { box-sizing: border-box; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
-      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       padding: 24px 16px 48px;
     }
     .wrap { max-width: 760px; margin: 0 auto; }

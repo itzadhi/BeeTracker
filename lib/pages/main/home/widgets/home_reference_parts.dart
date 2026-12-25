@@ -7,10 +7,17 @@ import '../../../../data/db.dart' as db;
 import '../../../../providers/cloud_heartbeat_provider.dart';
 import '../../../../theme.dart';
 
+import '../../../../utils/format_money.dart';
+
 String formatInr(double value, {bool compact = false}) {
-  final absVal = value.abs();
-  final fmt = NumberFormat('#,##0', 'en_IN');
-  return fmt.format(absVal.round());
+  return formatMoneyCompact(value.abs(), maxDecimals: 0, trimZeros: true);
+}
+
+String _formatInrWithSign(double value) {
+  final rounded = value.round();
+  if (rounded == 0) return '₹ 0';
+  final absText = formatMoneyCompact(rounded.abs().toDouble(), maxDecimals: 0);
+  return rounded < 0 ? '- ₹ $absText' : '₹ $absText';
 }
 
 class RefHeader extends StatelessWidget {
@@ -163,7 +170,8 @@ class RefSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = BeeTheme.tokensOf(context);
-    final pctSign = balanceDeltaPct >= 0 ? '+' : '';
+    final todayRounded = todayExpense.round();
+    final weeklyRounded = weeklyExpense.round();
     return Container(
       constraints: const BoxConstraints(minHeight: 204),
       decoration: BoxDecoration(
@@ -239,7 +247,7 @@ class RefSummaryCard extends StatelessWidget {
                         ),
                       )
                     : Text(
-                        '${totalBalance < 0 ? '- ' : ''}₹ ${formatInr(totalBalance)}',
+                        _formatInrWithSign(totalBalance),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -260,7 +268,7 @@ class RefSummaryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '$pctSign${balanceDeltaPct.toStringAsFixed(1)}%',
+                  formatSignedPercent(balanceDeltaPct),
                   style: TextStyle(
                     color: t.positive,
                     fontSize: 11,
@@ -282,8 +290,8 @@ class RefSummaryCard extends StatelessWidget {
                 Expanded(
                   child: _MiniStat(
                     label: "Today's Expense",
-                    amount: todayExpense > 0
-                        ? '- ₹ ${formatInr(todayExpense)}'
+                    amount: todayRounded > 0
+                        ? '- ₹ ${formatInr(todayRounded.toDouble())}'
                         : '₹ 0',
                     deltaPct: todayDeltaPct,
                   ),
@@ -292,8 +300,8 @@ class RefSummaryCard extends StatelessWidget {
                 Expanded(
                   child: _MiniStat(
                     label: 'Weekly Expense',
-                    amount: weeklyExpense > 0
-                        ? '- ₹ ${formatInr(weeklyExpense)}'
+                    amount: weeklyRounded > 0
+                        ? '- ₹ ${formatInr(weeklyRounded.toDouble())}'
                         : '₹ 0',
                     deltaPct: weeklyDeltaPct,
                   ),

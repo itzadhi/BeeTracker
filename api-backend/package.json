@@ -6,7 +6,7 @@
   "description": "BeeTracker API-only serverless runtime for Vercel",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/api.test.mjs"
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

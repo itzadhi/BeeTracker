@@ -43,16 +43,10 @@ class AmountText extends ConsumerWidget {
     }
 
     String? effectiveCurrency;
-    var isChinese = true;
+    const isChinese = false;
     if (showCurrency || useCompactFormat) {
       effectiveCurrency = currencyCode ??
           ref.watch(currentLedgerProvider).asData?.value?.currency;
-      if (effectiveCurrency != null) {
-        final selectedLocale = ref.watch(languageProvider);
-        isChinese = selectedLocale?.languageCode == 'zh' ||
-            (selectedLocale == null &&
-                Localizations.localeOf(context).languageCode == 'zh');
-      }
     }
     final displayText = formatDisplayAmount(value,
         currencyCode: effectiveCurrency,
