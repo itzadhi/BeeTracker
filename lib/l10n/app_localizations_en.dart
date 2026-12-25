@@ -297,7 +297,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutChangelog => 'Changelog';
 
   @override
-  String get appTitle => 'BeeTracker';
+  String get appTitle => 'Wave Tracker';
 
   @override
   String get tabHome => 'Home';
@@ -561,7 +561,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSelectDate => 'Select date';
 
   @override
-  String get homeAppTitle => 'BeeTracker';
+  String get homeAppTitle => 'Wave Tracker';
 
   @override
   String get homeSearch => 'Search';
@@ -867,7 +867,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analyticsToday => 'Today';
 
   @override
-  String get splashAppName => 'BeeTracker';
+  String get splashAppName => 'Wave Tracker';
 
   @override
   String get splashSlogan => 'Record Every Drop';
@@ -1708,7 +1708,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mineShareGenerating => 'Generating share poster...';
 
   @override
-  String get sharePosterAppName => 'BeeTracker';
+  String get sharePosterAppName => 'Wave Tracker';
 
   @override
   String get sharePosterSlogan => 'Smart Accounting, Beautiful Life';

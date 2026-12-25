@@ -48,7 +48,7 @@ class BeeBrandBackground extends StatelessWidget {
             ),
           ),
         ),
-        const ColoredBox(color: Color(0x280B0705)),
+        const ColoredBox(color: Color(0x660B0705)),
         child,
       ],
     );

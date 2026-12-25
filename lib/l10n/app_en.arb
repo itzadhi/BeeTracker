@@ -232,7 +232,7 @@
   "aiConsentAgree": "Agree & enable",
   "aboutPrivacyPolicy": "Privacy Policy",
   "aboutChangelog": "Changelog",
-  "appTitle": "BeeTracker",
+  "appTitle": "Wave Tracker",
   "@appTitle": {
     "description": "The application title"
   },
@@ -359,7 +359,7 @@
   "homeBalance": "Balance",
   "homeNoRecords": "No records yet",
   "homeSelectDate": "Select date",
-  "homeAppTitle": "BeeTracker",
+  "homeAppTitle": "Wave Tracker",
   "homeSearch": "Search",
   "homeYear": "{year}",
   "@homeYear": {
@@ -498,7 +498,7 @@
   "analyticsSwipeToSwitch": "Swipe to switch",
   "analyticsAllYears": "All Years",
   "analyticsToday": "Today",
-  "splashAppName": "BeeTracker",
+  "splashAppName": "Wave Tracker",
   "splashSlogan": "Record Every Drop",
   "splashSecurityTitle": "Open Source Data Security",
   "splashSecurityFeature1": "• Local data storage, complete privacy control",
@@ -899,7 +899,7 @@
   "mineCopyPromoText": "Copy Promo Text",
   "mineCopyPromoSubtitle": "Copy and share with friends",
   "mineShareGenerating": "Generating share poster...",
-  "sharePosterAppName": "BeeTracker",
+  "sharePosterAppName": "Wave Tracker",
   "sharePosterSlogan": "Smart Accounting, Beautiful Life",
   "sharePosterFeature1": "Data Security·You Control",
   "sharePosterFeature2": "Open Source·Auditable",

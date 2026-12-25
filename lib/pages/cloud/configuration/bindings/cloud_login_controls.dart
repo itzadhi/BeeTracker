@@ -285,7 +285,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
                     const AuthBackButton(),
                     const SizedBox(height: 24),
                     Text(
-                      'Log in to BeeTracker',
+                      'Log in to Wave Tracker',
                       style: TextStyle(
                         color: t.textPrimary,
                         fontSize: 32,

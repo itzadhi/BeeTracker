@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeeTracker</string>
-    <string name="app_name_test">BeeTracker Dev</string>
+    <string name="app_name">Wave Tracker</string>
+    <string name="app_name_test">Wave Tracker Dev</string>
 
     <!-- Widget names (android:label in the launcher picker) -->
     <string name="widget_name">Overview (Medium)</string>
