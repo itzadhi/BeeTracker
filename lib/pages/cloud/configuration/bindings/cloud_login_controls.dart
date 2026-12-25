@@ -1,4 +1,5 @@
 import 'package:beecount_ui/beecount_ui.dart';
+import 'package:flutter_cloud_sync/flutter_cloud_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cloud_sync_supabase/flutter_cloud_sync_supabase.dart';
@@ -52,16 +53,27 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _awaitingOAuthReturn) {
-      Future<void>.delayed(const Duration(milliseconds: 1800), () {
+      Future<void>.delayed(const Duration(milliseconds: 2000), () {
         if (!mounted || !_awaitingOAuthReturn) return;
         s.Session? session;
         try {
           session = s.Supabase.instance.client.auth.currentSession;
-        } catch (_) {}
+        } catch (e) {
+          logger.warning(
+            'auth',
+            'OAuth return session check failed (type=${e.runtimeType})',
+          );
+        }
         if (session == null) {
+          logger.warning(
+            'auth',
+            'Google OAuth resumed without session (deep link callback not received or cancelled)',
+          );
           setState(() {
             _awaitingOAuthReturn = false;
             _busy = false;
+            _formError =
+                'Google sign-in did not complete. Please try again.';
           });
         }
       });
@@ -108,7 +120,26 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
     return err == null;
   }
 
+  String _authErrorMeta(Object e) {
+    if (e is s.AuthApiException) {
+      return 'type=${e.runtimeType} status=${e.statusCode ?? 'none'} code=${e.code ?? 'none'}';
+    }
+    if (e is s.AuthRetryableFetchException) {
+      return 'type=${e.runtimeType} status=${e.statusCode ?? 'none'}';
+    }
+    if (e is s.AuthException) {
+      return 'type=${e.runtimeType} status=${e.statusCode ?? 'none'}';
+    }
+    if (e is PlatformException) {
+      return 'type=${e.runtimeType} code=${e.code}';
+    }
+    return 'type=${e.runtimeType}';
+  }
+
   String _friendlyAuthError(Object e) {
+    if (e is s.AuthRetryableFetchException) {
+      return 'Server is temporarily unavailable. Please try again shortly.';
+    }
     if (e is s.AuthApiException) {
       switch (e.code) {
         case 'invalid_credentials':
@@ -117,11 +148,19 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
         case 'email_not_confirmed':
           return 'Please verify your email address before logging in.';
         case 'over_email_send_rate_limit':
+        case 'over_request_rate_limit':
           return 'Too many requests. Please wait a moment and try again.';
         case 'user_already_exists':
           return 'An account with this email already exists.';
         case 'provider_disabled':
-          return 'Google sign-in is not enabled on the server yet.';
+          return 'Google sign-in is not configured on the server yet.';
+        case 'session_expired':
+        case 'refresh_token_not_found':
+          return 'Your session expired. Please sign in again.';
+      }
+      final status = int.tryParse(e.statusCode ?? '');
+      if (status != null && status >= 500) {
+        return 'Authentication server is unavailable. Please try again later.';
       }
     }
     final msg = e.toString().toLowerCase();
@@ -140,16 +179,41 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
             msg.contains('password'))) {
       return 'Invalid email or password.';
     }
-    if (msg.contains('auth is not configured')) {
+    if (msg.contains('session') && msg.contains('expired')) {
+      return 'Your session expired. Please sign in again.';
+    }
+    if (msg.contains('auth is not configured') ||
+        msg.contains('must initialize the supabase instance')) {
       return 'Cloud authentication is not configured yet. Please check your connection and try again.';
     }
+    if (msg.contains('handshakeexception') || msg.contains('certificate')) {
+      return 'Secure connection failed. Please check your device date/time and network.';
+    }
     if (msg.contains('socketexception') ||
-        msg.contains('network') ||
         msg.contains('failed host lookup') ||
-        msg.contains('timeout')) {
+        msg.contains('connection refused') ||
+        msg.contains('network')) {
       return 'No internet connection. Please check your network.';
     }
-    return 'Login failed. Please try again.';
+    if (msg.contains('timeout')) {
+      return 'Request timed out. Please check your connection and try again.';
+    }
+    return 'Unable to sign in right now. Please try again.';
+  }
+
+  Future<CloudAuthService> _ensureAuthReady() async {
+    final auth = await ref.read(authServiceProvider.future);
+    if (auth is NoopAuthService) {
+      logger.warning(
+        'auth',
+        'Auth service was unconfigured; retrying default cloud bootstrap',
+      );
+      await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
+      ref.invalidate(activeCloudConfigProvider);
+      ref.invalidate(authServiceProvider);
+      return await ref.read(authServiceProvider.future);
+    }
+    return auth;
   }
 
   Future<void> _submitLogin() async {
@@ -164,13 +228,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
     });
 
     try {
-      var auth = await ref.read(authServiceProvider.future);
-      if (auth.runtimeType.toString() == 'NoopAuthService') {
-        await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
-        ref.invalidate(activeCloudConfigProvider);
-        ref.invalidate(authServiceProvider);
-        auth = await ref.read(authServiceProvider.future);
-      }
+      final auth = await _ensureAuthReady();
       await auth.signInWithEmail(
         email: _emailCtrl.text.trim(),
         password: _pwdCtrl.text,
@@ -189,7 +247,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
     } catch (e, st) {
       if (!mounted) return;
       final msg = _friendlyAuthError(e);
-      logger.error('auth', 'Login failed for ${_emailCtrl.text.trim()}', e, st);
+      logger.error('auth', 'Email login failed (${_authErrorMeta(e)})', e, st);
       setState(() => _formError = msg);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -204,7 +262,10 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
       _formError = null;
     });
     try {
-      final auth = await ref.read(authServiceProvider.future);
+      final auth = await _ensureAuthReady();
+      if (auth is NoopAuthService) {
+        throw StateError('Auth is not configured');
+      }
       bool launched = true;
       if (auth is SupabaseAuthService) {
         launched = await auth.signInWithGoogle();
@@ -216,6 +277,10 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
         );
       }
       if (!launched && mounted) {
+        logger.warning(
+          'auth',
+          'Google OAuth browser launch returned false',
+        );
         setState(() {
           _awaitingOAuthReturn = false;
           _busy = false;
@@ -225,7 +290,12 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
       }
     } catch (e, st) {
       if (!mounted) return;
-      logger.error('auth', 'Google sign-in failed', e, st);
+      logger.error(
+        'auth',
+        'Google sign-in failed (${_authErrorMeta(e)})',
+        e,
+        st,
+      );
       setState(() {
         _awaitingOAuthReturn = false;
         _busy = false;
@@ -244,7 +314,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
       _formError = null;
     });
     try {
-      final auth = await ref.read(authServiceProvider.future);
+      final auth = await _ensureAuthReady();
       await auth.sendPasswordResetEmail(email: email);
       if (!mounted) return;
       showBeeToast(
@@ -254,7 +324,12 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
       );
     } catch (e, st) {
       if (!mounted) return;
-      logger.error('auth', 'Password reset failed', e, st);
+      logger.error(
+        'auth',
+        'Password reset failed (${_authErrorMeta(e)})',
+        e,
+        st,
+      );
       setState(() => _formError = _friendlyAuthError(e));
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -16,6 +16,14 @@ class DefaultCloudBootstrap {
 
   static Future<void> ensureDefaultCloudConfigured() async {
     try {
+      final configIssues = AppEnv.validateStartupConfig();
+      if (configIssues.isNotEmpty) {
+        logger.warning(
+          'CloudBootstrap',
+          'Startup config check: ${configIssues.join(' ')}',
+        );
+      }
+
       final prefs = await SharedPreferences.getInstance();
       final existingType = prefs.getString(_kActiveTypeKey);
       // Respect explicit user choice if already configured to a cloud backend.
@@ -39,6 +47,10 @@ class DefaultCloudBootstrap {
       }
 
       if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
+        logger.warning(
+          'CloudBootstrap',
+          'Supabase config unavailable after build-time and remote lookup (apiHost=${AppEnv.apiHost})',
+        );
         return;
       }
 
@@ -50,7 +62,11 @@ class DefaultCloudBootstrap {
         supabaseBucket: bucket,
       );
       await CloudServiceStore().saveAndActivate(config);
-      logger.info('CloudBootstrap', 'Default BeeTracker Supabase cloud activated');
+      final host = Uri.tryParse(supabaseUrl)?.host ?? 'unknown';
+      logger.info(
+        'CloudBootstrap',
+        'Default Wave Tracker Supabase cloud activated (host=$host)',
+      );
     } catch (e, st) {
       logger.warning('CloudBootstrap', 'Default cloud bootstrap skipped: $e', st);
     }

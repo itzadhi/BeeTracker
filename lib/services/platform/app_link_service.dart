@@ -318,9 +318,17 @@ class AppLinkService {
     }
   }
 
-  /// 处理 URL
+  static String _redactUri(Uri uri) {
+    if (parseAction(uri) == AppLinkAction.authCallback) {
+      final keys = uri.queryParameters.keys.toList()..sort();
+      return '${uri.scheme}://${uri.host}${uri.path}'
+          '${keys.isEmpty ? '' : ' (params: ${keys.join(',')})'}';
+    }
+    return uri.toString();
+  }
+
   Future<AppLinkResult> handleUrl(Uri uri) async {
-    logger.info('AppLink', '收到URL: $uri');
+    logger.info('AppLink', 'Handling URL: ${_redactUri(uri)}');
 
     final action = parseAction(uri);
     final queryParams = uri.queryParameters;

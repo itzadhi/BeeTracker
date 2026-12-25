@@ -382,11 +382,12 @@ void _setupUrlListener(ProviderContainer container) {
 
     // Listen to URLs (initial cold start links + subsequent links while app is in background all go here)
     appLinks.uriLinkStream.listen((uri) {
-      logger.info('AppLink', 'Received URL: $uri');
       if (AppLinkService.parseAction(uri) == AppLinkAction.authCallback) {
+        logger.info('AppLink', 'Received auth callback URL: ${uri.scheme}://${uri.host}');
         dispatch(uri);
         return;
       }
+      logger.info('AppLink', 'Received URL: $uri');
       if (isAppReady()) {
         dispatch(uri);
       } else {
