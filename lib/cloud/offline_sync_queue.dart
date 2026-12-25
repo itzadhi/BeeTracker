@@ -113,7 +113,7 @@ class OfflineSyncQueue {
             lastError = e;
             if (attempt < 2) {
               await Future<void>.delayed(
-                Duration(milliseconds: 500 * (attempt + 1)),
+                Duration(milliseconds: 500 * (1 << attempt)),
               );
             }
           }
