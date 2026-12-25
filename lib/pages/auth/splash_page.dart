@@ -30,11 +30,14 @@ class SplashPage extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset(
-                  'assets/brand/logo_mono.png',
-                  width: 84,
-                  height: 84,
-                  semanticLabel: 'BeeTracker logo',
+                ClipOval(
+                  child: Image.asset(
+                    'assets/brand/logo_mark.png',
+                    width: 96,
+                    height: 96,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'BeeTracker logo',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(

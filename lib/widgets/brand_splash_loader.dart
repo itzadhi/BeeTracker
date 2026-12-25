@@ -47,11 +47,14 @@ class _BeeBrandSplashLoaderState extends State<BeeBrandSplashLoader>
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final logo = Image.asset(
-      'assets/brand/logo_mono.png',
-      width: 96,
-      height: 96,
-      semanticLabel: 'BeeTracker logo',
+    final logo = ClipOval(
+      child: Image.asset(
+        'assets/brand/logo_mark.png',
+        width: 108,
+        height: 108,
+        fit: BoxFit.cover,
+        semanticLabel: 'BeeTracker logo',
+      ),
     );
 
     return Scaffold(

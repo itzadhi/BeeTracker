@@ -451,8 +451,8 @@ class _AppearanceSettingsPageState
                           const SizedBox(width: 8),
                           Expanded(
                             child: _AppearancePreviewTile(
-                              key: const ValueKey('theme-tile-bokeh'),
-                              label: 'Bokeh',
+                              key: const ValueKey('theme-tile-premium'),
+                              label: 'Premium',
                               mode: ThemeMode.dark,
                               selected: bokehEnabled,
                               isBokeh: true,
