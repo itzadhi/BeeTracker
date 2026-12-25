@@ -1,3 +1,4 @@
+import 'package:beecount_ui/beecount_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -8,8 +9,10 @@ import '../../../../providers.dart';
 import '../../../../providers/avatar_providers.dart';
 import '../../../../providers/budget_providers.dart';
 import '../../../../providers/cloud_heartbeat_provider.dart';
+import '../../../../services/billing/post_processor.dart';
 import '../../../../services/update/app_update_controller.dart';
 import '../../../../theme.dart';
+import '../../../../utils/transaction_edit_utils.dart';
 import '../../../account/account_edit_page.dart';
 import '../../../account/accounts_page.dart';
 import '../../../budget/budget_edit_page.dart';
@@ -484,6 +487,18 @@ class _HomeReferenceDashboardState
                                       ledgerId: row.t.ledgerId,
                                     ),
                                   ),
+                                  onEdit: () async {
+                                    await TransactionEditUtils.editTransaction(
+                                      context,
+                                      ref,
+                                      row.t,
+                                      row.category,
+                                    );
+                                    if (mounted) {
+                                      setState(() => _balanceCacheKey = null);
+                                    }
+                                  },
+                                  onDelete: () => _deleteTransaction(row.t),
                                 );
                               },
                             ),
@@ -498,6 +513,33 @@ class _HomeReferenceDashboardState
         ),
       ),
     );
+  }
+
+  Future<void> _deleteTransaction(db.Transaction tx) async {
+    final confirmed = await showBeeConfirm(
+      context,
+      title: 'Delete transaction',
+      message: 'Delete this transaction? This cannot be undone.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      danger: true,
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await ref.read(repositoryProvider).deleteTransaction(tx.id);
+      PostProcessor.sync(ref, ledgerId: tx.ledgerId);
+      ref.invalidate(countsForLedgerProvider(tx.ledgerId));
+      ref.read(statsRefreshProvider.notifier).state++;
+      ref.read(budgetRefreshProvider.notifier).state++;
+      updateAppWidget(ref);
+      if (!mounted) return;
+      setState(() => _balanceCacheKey = null);
+      showBeeToast(context, 'Transaction deleted', tone: BeeTone.success);
+    } catch (e) {
+      if (!mounted) return;
+      showBeeToast(context, 'Could not delete transaction',
+          tone: BeeTone.error);
+    }
   }
 
   Future<double> _computeBalance(

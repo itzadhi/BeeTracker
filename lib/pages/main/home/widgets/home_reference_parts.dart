@@ -10,13 +10,14 @@ import '../../../../theme.dart';
 import '../../../../utils/format_money.dart';
 
 String formatInr(double value, {bool compact = false}) {
-  return formatMoneyCompact(value.abs(), maxDecimals: 0, trimZeros: true);
+  return formatMoneyCompact(value.abs(), maxDecimals: 2, trimZeros: true);
 }
 
 String _formatInrWithSign(double value) {
-  final rounded = value.round();
+  final rounded = (value * 100).round() / 100;
   if (rounded == 0) return '₹ 0';
-  final absText = formatMoneyCompact(rounded.abs().toDouble(), maxDecimals: 0);
+  final absText =
+      formatMoneyCompact(rounded.abs(), maxDecimals: 2, trimZeros: true);
   return rounded < 0 ? '- ₹ $absText' : '₹ $absText';
 }
 
@@ -814,11 +815,15 @@ class RefTransactionTile extends StatelessWidget {
     required this.tx,
     required this.category,
     required this.onTap,
+    this.onEdit,
+    this.onDelete,
   });
 
   final db.Transaction tx;
   final db.Category? category;
   final VoidCallback onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -832,7 +837,11 @@ class RefTransactionTile extends StatelessWidget {
     final dateStr =
         DateFormat('d MMMM · hh:mm a').format(tx.happenedAt.toLocal());
     final sign = isIncome ? '+ ' : (isTransfer ? '' : '- ');
-    final amountColor = isIncome ? t.positive : t.textPrimary;
+    final amountColor = isIncome
+        ? t.positive
+        : isTransfer
+            ? t.textPrimary
+            : Theme.of(context).colorScheme.error;
 
     return Material(
       color: t.card,
@@ -845,7 +854,7 @@ class RefTransactionTile extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 74,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.only(left: 14, right: 6),
           child: Row(
             children: [
               Container(
@@ -862,7 +871,7 @@ class RefTransactionTile extends StatelessWidget {
                       : isTransfer
                           ? Icons.swap_horiz_rounded
                           : Icons.receipt_long_rounded,
-                  color: isIncome ? t.positive : t.textPrimary,
+                  color: amountColor,
                   size: 19,
                 ),
               ),
@@ -904,6 +913,52 @@ class RefTransactionTile extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (onEdit != null || onDelete != null)
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  iconSize: 20,
+                  icon: Icon(Icons.more_vert_rounded, color: t.textSecondary),
+                  color: t.card,
+                  onSelected: (value) {
+                    if (value == 'edit') onEdit?.call();
+                    if (value == 'delete') onDelete?.call();
+                  },
+                  itemBuilder: (_) => [
+                    if (onEdit != null)
+                      PopupMenuItem<String>(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit_outlined,
+                                size: 18, color: t.textPrimary),
+                            const SizedBox(width: 10),
+                            Text('Edit',
+                                style: TextStyle(color: t.textPrimary)),
+                          ],
+                        ),
+                      ),
+                    if (onDelete != null)
+                      PopupMenuItem<String>(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(Icons.delete_outline_rounded,
+                                size: 18,
+                                color: Theme.of(context).colorScheme.error),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Delete',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                )
+              else
+                const SizedBox(width: 8),
             ],
           ),
         ),
