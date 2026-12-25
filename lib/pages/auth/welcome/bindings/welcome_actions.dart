@@ -26,28 +26,6 @@ mixin _WelcomeActions on ConsumerState<WelcomePage> {
   String? get _configFileName;
   set _configFileName(String? value);
 
-  /// Open GitHub link
-  Future<void> _launchGitHub(BuildContext context) async {
-    final url = Uri.parse('https://github.com/itzadhi/BeeTracker');
-    try {
-      if (await canLaunchUrl(url)) {
-        await launchUrl(url, mode: LaunchMode.externalApplication);
-      } else {
-        if (context.mounted) {
-          showBeeToast(
-              context, AppLocalizations.of(context).privacyOpenSourceUrlError,
-              tone: BeeTone.error);
-        }
-      }
-    } catch (e) {
-      if (context.mounted) {
-        showBeeToast(
-            context, AppLocalizations.of(context).privacyOpenSourceUrlError,
-            tone: BeeTone.error);
-      }
-    }
-  }
-
   /// Seed rules are unchanged; a failed setup must remain retryable and must
   /// not leave a half-created default ledger behind.
   Future<void> _finishWelcome(BuildContext context) async {
