@@ -53,8 +53,9 @@ String groupIndianDigits(String intPart) {
 /// Zero always renders without `+` or `-` (e.g. `0.0%`).
 String formatSignedPercent(double pct, {int decimals = 1}) {
   final parts = _roundMoneyParts(pct, decimals, trimZeros: false);
-  final numStr =
-      parts.decPart.isEmpty ? parts.intPart : '${parts.intPart}.${parts.decPart}';
+  final numStr = parts.decPart.isEmpty
+      ? parts.intPart
+      : '${parts.intPart}.${parts.decPart}';
   if (parts.isZero) return '$numStr%';
   return '${parts.isNegative ? '-' : '+'}$numStr%';
 }

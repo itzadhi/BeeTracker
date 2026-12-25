@@ -22,10 +22,9 @@ String formatBalance(
     final million = absBalance / 1000000;
     final rounded1 = double.parse(million.toStringAsFixed(1));
     final error = (rounded1 * 1000000 - absBalance).abs();
-    final formattedMillion = (error > 1000
-            ? million.toStringAsFixed(2)
-            : million.toStringAsFixed(1))
-        .replaceAll(RegExp(r'\.0+$'), '');
+    final formattedMillion =
+        (error > 1000 ? million.toStringAsFixed(2) : million.toStringAsFixed(1))
+            .replaceAll(RegExp(r'\.0+$'), '');
     final sign = balance < 0 ? '-$currencySymbol' : currencySymbol;
     return '$sign${formattedMillion}M';
   }

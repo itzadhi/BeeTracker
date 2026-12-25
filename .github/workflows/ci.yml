@@ -5,13 +5,15 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: '0 6 * * 1' # Weekly dependency audit (Monday 06:00 UTC)
 
 permissions:
   contents: read
 
 jobs:
   analyze-and-test:
-    name: Analyze & Unit Tests
+    name: Analyze, Format, English Check & Unit Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,14 +36,24 @@ jobs:
             exit 1
           fi
 
+      - name: Format check (touched utils)
+        run: dart format --output=none --set-exit-if-changed lib/utils/format_money.dart lib/utils/format_utils.dart test/utils/display_amount_compact_test.dart
+
+      - name: English check (non-regression ratchet)
+        run: python3 scripts/check_english.py --max-hits 18015
+
       - name: Static analysis
         run: flutter analyze --no-pub lib/ test/
 
       - name: Run unit tests
-        run: flutter test test/security/ test/widget/widget_manager_test.dart test/widget/widget_spec_test.dart test/services/support_platform_contract_test.dart packages/flutter_cloud_sync_supabase/test/
+        run: flutter test test/utils/display_amount_compact_test.dart test/security/ test/widget/widget_manager_test.dart test/widget/widget_spec_test.dart test/services/support_platform_contract_test.dart packages/flutter_cloud_sync_supabase/test/
+
+      - name: Dependency audit (outdated report)
+        if: github.event_name == 'schedule'
+        run: flutter pub outdated --no-dev-dependencies
 
   android-build-and-lint:
-    name: Android Lint & Build
+    name: Android Lint & Release Build
     runs-on: ubuntu-latest
     needs: analyze-and-test
     steps:
@@ -71,3 +83,10 @@ jobs:
         env:
           BEETRACKER_APK_ABI: arm64-v8a
         run: flutter build apk --release --flavor prod --dart-define=APP_ENV=production
+
+      - name: Check APK size budget (<= 55 MB)
+        run: |
+          SIZE_BYTES=$(stat -c%s build/app/outputs/flutter-apk/app-prod-release.apk)
+          MAX_BYTES=$((55 * 1024 * 1024))
+          echo "Release APK size: $SIZE_BYTES bytes (budget: $MAX_BYTES bytes)"
+          test "$SIZE_BYTES" -le "$MAX_BYTES"
