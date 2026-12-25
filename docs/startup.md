@@ -12,6 +12,10 @@
 3. **Post-first-frame (`addPostFrameCallback`):** Initialize notifications, reminders, timezone, update check (`/v1/app/version`), and background cloud sync (`SupabaseDataSyncService.syncAll()`).
 4. **Home preload (user-scoped, parallel):** Current user profile, cached balance summary row, recent transactions (paginated 25 rows), accounts, categories, and settings. Wipe immediately on logout/user switch.
 
-## Baseline Metrics Status
-- No emulator system image or physical ADB device was attached during this run (`adb devices -l` empty; `emulator.exe` not yet installed).
-- Use `.\scripts\emulator\install-debug-build.ps1` or wireless ADB on your phone to capture `adb shell am start -W` before/after timings.
+## Baseline Metrics (Measured on `bee_test` Emulator)
+- **AVD:** `bee_test` (`system-images/android-35/google_apis_playstore/x86_64`, 2 GB RAM, 4 cores, pixel_6)
+- **Cold boot time:** `55s` (`BOOT_COMPLETED`)
+- **Installed package:** `com.beetracker.app.dev.debug/com.beetracker.app.MainActivity`
+- **Debug memory (`dumpsys meminfo`):** `TOTAL PSS: 347,906 KB (~339.8 MB)`, `TOTAL RSS: 438,372 KB`
+- **Screenshot:** `docs/emulator-tests/01_app_home.png` (BeeTracker splash screen rendered cleanly)
+- Note: Use a release/profile build on a real device via wireless ADB for final production frame/cold-start budgets.
