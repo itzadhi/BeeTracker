@@ -561,7 +561,24 @@ class MainApp extends ConsumerWidget {
         scrollBehavior: const NoGlowScrollBehavior(),
         debugShowCheckedModeBanner: false,
         theme: applyBeeCardTheme(theme),
-        darkTheme: applyBeeCardTheme(darkTheme),
+        darkTheme: useBokeh
+            ? applyBeeCardTheme(darkTheme).copyWith(
+                scaffoldBackgroundColor: Colors.transparent,
+                canvasColor: Colors.transparent,
+                extensions: [
+                  ...applyBeeCardTheme(darkTheme)
+                      .extensions
+                      .values
+                      .where((e) => e is! BeeThemeTokens),
+                  BeeThemeTokens.dark.copyWith(
+                    bg: Colors.transparent,
+                    card: const Color(0x73140E0B),
+                    raised: const Color(0x55221812),
+                    border: const Color(0x38FFFFFF),
+                  ),
+                ],
+              )
+            : applyBeeCardTheme(darkTheme),
         themeMode: ref.watch(themeModeProvider),
         localizationsDelegates: const [
           AppLocalizations.delegate,
