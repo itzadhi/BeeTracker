@@ -17,6 +17,8 @@ import '../../../tag/tag_detail_page.dart';
 import '../../category_detail_page.dart';
 import '../../transaction_move.dart';
 import '../../../../providers.dart';
+import '../../../../providers/budget_providers.dart';
+import '../../../../services/billing/post_processor.dart';
 import '../../../../utils/category_utils.dart';
 import '../../../../utils/transaction_edit_utils.dart';
 import '../../../../utils/format_money.dart';
@@ -95,6 +97,29 @@ class _TransactionDetailControlsState
           if (mounted && target != null) _movedLedgerId = target;
         case 'receipt':
           await TransactionReceiptDialog.open(context, ref, data.row.t);
+        case 'delete':
+          final confirmed = await showBeeConfirm(
+            context,
+            title: l.commonDelete,
+            message: 'Delete this transaction? This cannot be undone.',
+            confirmLabel: l.commonDelete,
+            cancelLabel: l.commonCancel,
+            danger: true,
+          );
+          if (!confirmed || !mounted) return;
+          final tx = data.row.t;
+          await ref.read(repositoryProvider).deleteTransaction(tx.id);
+          PostProcessor.sync(ref, ledgerId: tx.ledgerId);
+          ref.invalidate(countsForLedgerProvider(tx.ledgerId));
+          ref.read(statsRefreshProvider.notifier).state++;
+          ref.read(budgetRefreshProvider.notifier).state++;
+          updateAppWidget(ref);
+          if (!mounted) return;
+          showBeeToast(context, 'Transaction deleted', tone: BeeTone.success);
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(true);
+          }
+          return;
       }
     } catch (error) {
       if (mounted) {
@@ -130,6 +155,10 @@ class _TransactionDetailControlsState
           title: l.v4TransactionDetailTitle,
           leading: const BackButton(),
           actions: [
+            BeeIconButton(
+                label: l.commonDelete,
+                icon: const BeeLineIcon('Trash2'),
+                onPressed: _busy ? null : () => _action('delete')),
             BeeIconButton(
                 label: hidden ? l.v4AmountsShow : l.v4AmountsHide,
                 icon: BeeLineIcon(hidden ? 'EyeOff' : 'Eye'),

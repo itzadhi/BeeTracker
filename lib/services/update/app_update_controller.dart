@@ -1,18 +1,20 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../widgets/app_update_dialog.dart';
 import '../system/logger_service.dart';
 import 'app_update_verifier.dart';
+import 'update_installer.dart';
 
 /// Checks `/v1/app/version` once after the first frame and prompts with
-/// [AppUpdateDialog] whenever the server `version_code` exceeds the installed
-/// integer build number.
+/// [AppUpdateDialog]. Tapping "Update now" downloads, verifies SHA-256, and
+/// launches Android's package installer automatically.
 class AppUpdateController {
   AppUpdateController._();
 
@@ -52,15 +54,81 @@ class AppUpdateController {
                   jsonEncode({'code': info.versionCode, 'until': untilMs}),
                 );
               },
-        onUpdateNow: () async {
-          final uri = info.downloadUrl;
-          if (uri != null) {
-            await launchUrl(uri, mode: LaunchMode.externalApplication);
-          }
-        },
+        onDownloadAndInstall: (onProgress, onStatus) =>
+            _downloadVerifyAndInstall(info, onProgress, onStatus),
       );
     } catch (e) {
       logger.warning('AppUpdate', 'Silent update check failed: $e');
+    }
+  }
+
+  static Future<String?> _downloadVerifyAndInstall(
+    AppVersionInfo info,
+    void Function(double? progress, int received, int total) onProgress,
+    void Function(String status) onStatus,
+  ) async {
+    final uri = info.downloadUrl;
+    if (uri == null) {
+      return 'Update download link is unavailable.';
+    }
+
+    final tempDir = await getTemporaryDirectory();
+    final apkFile = File('${tempDir.path}/wave-tracker-update.apk');
+    final client = http.Client();
+    IOSink? sink;
+
+    try {
+      onStatus('Downloading update...');
+      onProgress(null, 0, info.apkSize);
+
+      final request = http.Request('GET', uri);
+      final response =
+          await client.send(request).timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200 && response.statusCode != 206) {
+        return 'Download failed (HTTP ${response.statusCode}). Please try again.';
+      }
+
+      final total = response.contentLength ?? info.apkSize;
+      if (await apkFile.exists()) {
+        await apkFile.delete();
+      }
+      sink = apkFile.openWrite();
+      var received = 0;
+
+      await for (final chunk in response.stream) {
+        sink.add(chunk);
+        received += chunk.length;
+        final ratio = total > 0 ? (received / total).clamp(0.0, 1.0) : null;
+        onProgress(ratio, received, total);
+      }
+      await sink.flush();
+      await sink.close();
+      sink = null;
+
+      if (info.sha256 != null) {
+        onStatus('Verifying package...');
+        onProgress(1.0, received, total);
+        final ok = await AppUpdateVerifier.verifyAndCleanupIfInvalid(
+          file: apkFile,
+          expectedSha256: info.sha256,
+        );
+        if (!ok) {
+          return 'Downloaded file failed integrity check. Please retry.';
+        }
+      }
+
+      onStatus('Starting installer...');
+      final launched = await UpdateInstaller.installApk(apkFile.path);
+      if (!launched) {
+        return 'Could not open installer. Please allow "Install unknown apps" and retry.';
+      }
+      return null;
+    } catch (e, st) {
+      logger.error('AppUpdate', 'Auto-update failed', e, st);
+      return 'Update failed. Check your connection and try again.';
+    } finally {
+      await sink?.close();
+      client.close();
     }
   }
 
