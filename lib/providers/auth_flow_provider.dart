@@ -72,18 +72,21 @@ final authProfileBootstrapProvider =
   String? profileName;
   String? profileAvatarUrl;
   String? profileThemeMode;
+  var completedOnServer = false;
 
   if (client != null && supaUser != null) {
     try {
       final row = await client
           .from('profiles')
-          .select('display_name, avatar_url, theme_mode')
+          .select('display_name, avatar_url, theme_mode, onboarding_completed, onboarding_completed_at')
           .eq('id', supaUser.id)
           .maybeSingle();
       if (row != null) {
         profileName = (row['display_name'] as String?)?.trim();
         profileAvatarUrl = (row['avatar_url'] as String?)?.trim();
         profileThemeMode = (row['theme_mode'] as String?)?.trim();
+        completedOnServer = row['onboarding_completed'] == true ||
+            (row['onboarding_completed_at'] as String?)?.isNotEmpty == true;
       } else {
         final fallbackName =
             (meta['display_name'] ?? meta['full_name'] ?? meta['name'])
@@ -163,7 +166,8 @@ final authProfileBootstrapProvider =
     }
   }
 
-  final isCompleted = alreadyCompletedLocally || completedInMeta;
+  final isCompleted =
+      completedOnServer || alreadyCompletedLocally || completedInMeta;
   final needsName = resolvedName.isEmpty;
   final needsAvatar = !isCompleted && !hasAvatar;
 
@@ -210,6 +214,8 @@ Future<void> markOnboardingProfileComplete(
       await client.from('profiles').upsert({
         'id': supaUser.id,
         if (trimmed.isNotEmpty) 'display_name': trimmed,
+        'onboarding_completed': true,
+        'onboarding_completed_at': DateTime.now().toUtc().toIso8601String(),
       });
     } catch (e) {
       logger.warning('AuthFlow', 'Failed to upsert profile row: $e');
