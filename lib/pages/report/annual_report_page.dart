@@ -1,6 +1,7 @@
 import 'package:beecount_business_ui/annual_report.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'annual/widgets/annual_report_sections.dart';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
@@ -506,7 +507,17 @@ class _AnnualReportPageState extends ConsumerState<AnnualReportPage> {
         throw Exception('Failed to find render boundary');
       }
 
-      final image = await boundary.toImage(pixelRatio: 2.0);
+      // Clamp raster dimensions so tall annual posters stay crisp instead of
+      // exceeding GPU texture limits or getting heavily downscaled on share.
+      final size = boundary.size;
+      final pixelRatio = math.min(
+        2.0,
+        math.min(
+          4096 / math.max(1.0, size.height),
+          math.sqrt(12000000 / math.max(1.0, size.width * size.height)),
+        ),
+      );
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
       try {
         final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
         return byteData!.buffer.asUint8List();
@@ -617,7 +628,17 @@ class _AnnualReportPosterPreviewState
         throw Exception('Failed to find render boundary');
       }
 
-      final image = await boundary.toImage(pixelRatio: 2.0);
+      // Clamp raster dimensions so tall annual posters stay crisp instead of
+      // exceeding GPU texture limits or getting heavily downscaled on share.
+      final size = boundary.size;
+      final pixelRatio = math.min(
+        2.0,
+        math.min(
+          4096 / math.max(1.0, size.height),
+          math.sqrt(12000000 / math.max(1.0, size.width * size.height)),
+        ),
+      );
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
       try {
         final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
         return byteData!.buffer.asUint8List();

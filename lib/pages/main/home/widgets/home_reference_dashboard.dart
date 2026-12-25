@@ -171,6 +171,11 @@ class _HomeReferenceDashboardState
                   _selectedAccountId,
                   accounts.length,
                   filteredRows.length,
+                  filteredRows.fold<double>(
+                      0.0,
+                      (acc, r) =>
+                          acc +
+                          (r.t.type == 'expense' ? -r.t.amount : r.t.amount)),
                 );
                 if (_balanceCacheKey != balKey || _balanceFuture == null) {
                   _balanceCacheKey = balKey;

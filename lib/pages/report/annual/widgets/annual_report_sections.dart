@@ -111,11 +111,11 @@ List<Widget> annualReportSections(BuildContext context, AnnualReportData data,
               facts: [
                 (
                   label: l.annualReportTotalDays,
-                  value: '${data.totalDays}${l.sharePosterUnitDay}'
+                  value: '${data.totalDays} ${l.sharePosterUnitDay}'
                 ),
                 (
                   label: l.annualReportTotalRecords,
-                  value: '${data.totalRecords}${l.sharePosterUnitCount}'
+                  value: '${data.totalRecords} ${l.sharePosterUnitCount}'
                 )
               ]),
         ])),

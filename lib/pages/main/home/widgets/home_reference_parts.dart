@@ -10,14 +10,14 @@ import '../../../../theme.dart';
 import '../../../../utils/format_money.dart';
 
 String formatInr(double value, {bool compact = false}) {
-  return formatMoneyCompact(value.abs(), maxDecimals: 2, trimZeros: true);
+  return formatMoneyCompact(value.abs(), maxDecimals: 0, trimZeros: true);
 }
 
 String _formatInrWithSign(double value) {
-  final rounded = (value * 100).round() / 100;
+  final rounded = value.round();
   if (rounded == 0) return '₹ 0';
-  final absText =
-      formatMoneyCompact(rounded.abs(), maxDecimals: 2, trimZeros: true);
+  final absText = formatMoneyCompact(rounded.abs().toDouble(),
+      maxDecimals: 0, trimZeros: true);
   return rounded < 0 ? '- ₹ $absText' : '₹ $absText';
 }
 

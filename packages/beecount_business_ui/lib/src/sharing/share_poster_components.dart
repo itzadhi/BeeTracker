@@ -52,7 +52,7 @@ class BeePosterBrand extends StatelessWidget {
       required this.name,
       this.size = 54,
       this.centered = false,
-      this.caption = 'BEECOUNT',
+      this.caption = 'WAVE TRACKER',
       this.nameSize,
       this.captionSize});
   final Widget logo;

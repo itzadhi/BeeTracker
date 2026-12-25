@@ -15,7 +15,7 @@ String posterMoney(double value, AppLocalizations l,
         {String currency = 'INR', bool hidden = false}) =>
     hidden
         ? '**'
-        : '${getCurrencySymbol(currency)}${formatMoneyCompact(value, maxDecimals: 2, trimZeros: true)}';
+        : '${getCurrencySymbol(currency)}${formatMoneyCompact(value, maxDecimals: 0, trimZeros: true)}';
 
 Widget posterQr({String? campaign}) => ColoredBox(
     color: Colors.white,
