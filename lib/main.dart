@@ -34,6 +34,7 @@ import 'services/platform/app_link_service.dart';
 import 'services/cloud/default_cloud_bootstrap.dart';
 import 'services/system/logger_service.dart';
 import 'l10n/app_localizations.dart';
+import 'widgets/brand_background.dart';
 import 'widget/widget_manager.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:app_links/app_links.dart';
@@ -523,7 +524,12 @@ class MainApp extends ConsumerWidget {
     final primary = ref.watch(displaySkinPrimaryColorProvider);
     final platform = Theme.of(context).platform;
     final theme = BeeTheme.lightTheme(platform: platform, primary: primary);
-    final darkTheme = BeeTheme.darkTheme(platform: platform, primary: primary);
+    final useBokeh = ref.watch(bokehThemeProvider);
+    final baseDarkTheme =
+        BeeTheme.darkTheme(platform: platform, primary: primary);
+    final darkTheme = useBokeh
+        ? baseDarkTheme.copyWith(scaffoldBackgroundColor: Colors.transparent)
+        : baseDarkTheme;
     // Clamp system font scaling to prevent UI overflow on devices with 15%+ settings
     final media = MediaQuery.of(context);
     // init font scale persistence
@@ -558,25 +564,28 @@ class MainApp extends ConsumerWidget {
         builder: (context, child) {
           final showPrivacy = ref.watch(showPrivacyScreenProvider);
           return BeeSystemBars(
-              child: Stack(
-            children: [
-              child ?? const SizedBox.shrink(),
-              if (showPrivacy)
-                Positioned.fill(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                    child: Container(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.lock_outline_rounded,
-                        size: 64,
-                        color: Colors.white.withValues(alpha: 0.7),
+              child: BeeBrandBackground(
+            useBokeh: useBokeh,
+            child: Stack(
+              children: [
+                child ?? const SizedBox.shrink(),
+                if (showPrivacy)
+                  Positioned.fill(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+                      child: Container(
+                        color: Colors.black.withValues(alpha: 0.3),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.lock_outline_rounded,
+                          size: 64,
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ));
         },
         // Explicitly name the root route for precise route logging and popUntil recognition

@@ -55,8 +55,9 @@ class _BeeBrandSplashLoaderState extends State<BeeBrandSplashLoader>
     );
 
     return Scaffold(
-      backgroundColor: BeeBrandBackground.darkFallback,
+      backgroundColor: BeeBrandBackground.bokehBase,
       body: BeeBrandBackground(
+        useBokeh: true,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

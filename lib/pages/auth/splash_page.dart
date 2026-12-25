@@ -1,12 +1,13 @@
-import 'package:beecount_business_ui/beecount_business_ui.dart';
-import 'package:beecount_ui/beecount_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../../providers/ui_state_providers.dart';
-import '../shared/branding/bee_artwork.dart';
+import '../../widgets/brand_background.dart';
+import '../../widgets/brand_splash_loader.dart';
 
-/// Initialization and routing remain owned by the application root.
+/// In-app preloading screen using the new BeeTracker white script mark and
+/// dark bokeh background. Matches the native splash to avoid any flash.
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key, this.loadError = false, this.onRetry});
 
@@ -16,53 +17,50 @@ class SplashPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final compact = MediaQuery.sizeOf(context).height < 650;
-    String description(String value) =>
-        value.replaceFirst(RegExp(r'^\s*•\s*'), '');
+    if (!loadError) {
+      return const BeeBrandSplashLoader();
+    }
     return Scaffold(
-        backgroundColor: BeeCardTheme.of(context).canvas,
-        body: Stack(fit: StackFit.expand, children: [
-          BeeSplashLayout(
-              mark: BeeIcon(
-                  size: compact ? 72 : 82,
-                  color: Theme.of(context).colorScheme.primary),
-              appName: l.splashAppName,
-              slogan: l.splashSlogan,
-              initializing: loadError ? l.commonError : l.splashInitializing,
-              preparing: loadError ? l.commonError : l.splashPreparingRecords,
-              securitySummary: l.splashSecuritySummary,
-              securityCaption: l.splashSecurityCaption,
-              securityTitle: l.splashSecurityTitle,
-              securityFootnote: l.splashSecurityFootnote,
-              securityFeatures: [
-                BeeSplashSecurityFeature(
-                    title: l.splashSecurityLocalTitle,
-                    description: description(l.splashSecurityFeature1),
-                    icon: 'Database'),
-                BeeSplashSecurityFeature(
-                    title: l.splashSecurityOpenTitle,
-                    description: description(l.splashSecurityFeature2),
-                    icon: 'Code'),
-                BeeSplashSecurityFeature(
-                    title: l.splashSecuritySyncTitle,
-                    description: description(l.splashSecurityFeature3),
-                    icon: 'Cloud'),
-              ]),
-          if (loadError)
-            Align(
-                alignment: Alignment.bottomCenter,
-                child: SafeArea(
-                    child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: FilledButton(
-                            onPressed: onRetry,
-                            child: Text(l.v4RecordingRetry))))),
-        ]));
+      backgroundColor: BeeBrandBackground.bokehBase,
+      body: BeeBrandBackground(
+        useBokeh: true,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/brand/logo_mono.png',
+                  width: 84,
+                  height: 84,
+                  semanticLabel: 'BeeTracker logo',
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  l.commonError,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: onRetry,
+                  child: Text(l.v4RecordingRetry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
-/// The application stays on its startup surface until the prepared first
-/// screen is ready. SplashPage itself remains a side-effect-free presentation.
+/// Stays on the preloading surface until [appInitStateProvider] is ready.
 class AppStartupGate extends ConsumerWidget {
   const AppStartupGate({super.key, required this.child});
   final Widget child;
@@ -72,7 +70,8 @@ class AppStartupGate extends ConsumerWidget {
     if (ref.watch(appInitStateProvider) == AppInitState.ready) return child;
     final initialization = ref.watch(appSplashInitProvider);
     return SplashPage(
-        loadError: initialization.hasError,
-        onRetry: () => ref.invalidate(appSplashInitProvider));
+      loadError: initialization.hasError,
+      onRetry: () => ref.invalidate(appSplashInitProvider),
+    );
   }
 }
