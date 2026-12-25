@@ -63,6 +63,37 @@ paths:
           description: Account deleted
         '401':
           description: Missing or invalid Bearer token
+  /v1/app/version:
+    get:
+      summary: Latest app release metadata from GitHub Releases
+      responses:
+        '200':
+          description: Release metadata (latest_version, version_code, min_supported_version_code, release_notes, published_at, mandatory, apk_size, sha256, download_url)
+        '404':
+          description: No published release available
+        '429':
+          description: Rate limit exceeded
+        '503':
+          description: Release configuration missing or upstream unavailable
+  /v1/app/download:
+    get:
+      summary: Download latest release APK (proxied with Range support when repo is private)
+      parameters:
+        - in: header
+          name: Range
+          schema:
+            type: string
+      responses:
+        '200':
+          description: APK binary stream
+        '206':
+          description: Partial APK byte range
+        '302':
+          description: Redirect to public GitHub asset URL
+        '404':
+          description: No APK asset attached
+        '429':
+          description: Rate limit exceeded
 components:
   securitySchemes:
     bearerAuth:

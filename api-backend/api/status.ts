@@ -10,6 +10,7 @@ import {
   readApiEnv,
 } from '../lib/http';
 
+import { fetchLatestRelease } from '../lib/releases';
 export const config = {
   runtime: 'edge',
 };
@@ -150,15 +151,28 @@ async function runChecks(): Promise<StatusPayload> {
   } else {
     const base = env.SUPABASE_URL.replace(/\/+$/, '');
     const headers = { apikey: env.SUPABASE_ANON_KEY };
-    const [db, auth, sync, storage] = await Promise.all([
+    const releasesStart = Date.now();
+    const [db, auth, sync, storage, releaseRes] = await Promise.all([
       probe(`${base}/rest/v1/profiles?select=id&limit=1`, headers),
       probe(`${base}/auth/v1/health`, headers),
       probe(`${base}/rest/v1/ledgers?select=id&limit=1`, headers),
       probe(`${base}/storage/v1/bucket`, headers),
+      fetchLatestRelease({ origin: 'https://beetracker-api.vercel.app' }),
     ]);
+    const releasesLatency = Date.now() - releasesStart;
+    const releasesStatus: ServiceState = releaseRes.ok
+      ? releasesLatency > 2000
+        ? 'degraded'
+        : 'operational'
+      : 'degraded';
 
     const avgLatency = Math.round(
-      (db.latencyMs + auth.latencyMs + sync.latencyMs + storage.latencyMs) / 4,
+      (db.latencyMs +
+        auth.latencyMs +
+        sync.latencyMs +
+        storage.latencyMs +
+        releasesLatency) /
+        5,
     );
     latencyHistory.push(avgLatency);
     if (latencyHistory.length > 24) latencyHistory.shift();
@@ -169,6 +183,7 @@ async function runChecks(): Promise<StatusPayload> {
       { name: 'Auth', ...auth },
       { name: 'Cloud Sync', ...sync },
       { name: 'Storage', ...storage },
+      { name: 'Releases', status: releasesStatus, latencyMs: releasesLatency },
     ];
 
     deps = rawList.map((item) => {
