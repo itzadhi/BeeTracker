@@ -137,6 +137,8 @@ Future<void> _initPostFrameServices(ProviderContainer container) async {
   }
 
   await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
+  container.invalidate(activeCloudConfigProvider);
+  container.invalidate(authServiceProvider);
 
   try {
     final repo = container.read(repositoryProvider);

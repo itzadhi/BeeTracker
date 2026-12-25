@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as s;
 
 import '../../../../providers.dart';
+import '../../../../services/cloud/default_cloud_bootstrap.dart';
 import '../../../../services/system/logger_service.dart';
 import '../../../../theme.dart';
 import '../../../auth/auth_ui_parts.dart';
@@ -139,6 +140,9 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
             msg.contains('password'))) {
       return 'Invalid email or password.';
     }
+    if (msg.contains('auth is not configured')) {
+      return 'Cloud authentication is not configured yet. Please check your connection and try again.';
+    }
     if (msg.contains('socketexception') ||
         msg.contains('network') ||
         msg.contains('failed host lookup') ||
@@ -160,7 +164,13 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
     });
 
     try {
-      final auth = await ref.read(authServiceProvider.future);
+      var auth = await ref.read(authServiceProvider.future);
+      if (auth.runtimeType.toString() == 'NoopAuthService') {
+        await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
+        ref.invalidate(activeCloudConfigProvider);
+        ref.invalidate(authServiceProvider);
+        auth = await ref.read(authServiceProvider.future);
+      }
       await auth.signInWithEmail(
         email: _emailCtrl.text.trim(),
         password: _pwdCtrl.text,
