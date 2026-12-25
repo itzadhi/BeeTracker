@@ -732,7 +732,9 @@ void _pushAppearanceToCloud(Ref ref) {
 // Income/expense color scheme Provider (defaults to red income, green expense)
 // true = red income, green expense
 // false = red expense, green income
-final incomeExpenseColorSchemeProvider = StateProvider<bool>((ref) => true);
+// false = Green for income / Crimson for expense (default international/INR scheme).
+// true  = Red for income / Green for expense (legacy opt-in).
+final incomeExpenseColorSchemeProvider = StateProvider<bool>((ref) => false);
 
 // Income/expense color scheme persistence initialization
 final incomeExpenseColorSchemeInitProvider = FutureProvider<void>((ref) async {

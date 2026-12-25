@@ -432,20 +432,36 @@ class BeeTokens {
   /// - 暗黑模式：#60A5FA
   static Color chartTransfer(BuildContext context) => info(context);
 
-  /// 收入颜色（动态方案，根据用户设置）
-  /// - true：红色
-  /// - false：绿色
+  /// Semantic income color (money in = GREEN, WCAG AA on light & dark surfaces).
+  /// - Light: #1B873F (contrast ~4.6:1 on #FFFFFF)
+  /// - Dark:  #4ADE80 (contrast ~11.1:1 on #0B0B0B)
+  static Color incomeSemanticColor(BuildContext context) =>
+      isDark(context) ? const Color(0xFF4ADE80) : const Color(0xFF1B873F);
+
+  /// Semantic expense color (money out = CRIMSON, WCAG AA on light & dark surfaces).
+  /// - Light: #B3122E (contrast ~7.0:1 on #FFFFFF)
+  /// - Dark:  #E5484D (contrast ~5.1:1 on #0B0B0B)
+  static Color expenseSemanticColor(BuildContext context) =>
+      isDark(context) ? const Color(0xFFE5484D) : const Color(0xFFB3122E);
+
+  /// Semantic transfer color (neutral).
+  static Color transferSemanticColor(BuildContext context) =>
+      textSecondary(context);
+
+  /// Income color (defaults to green; respects user override if enabled).
   static Color incomeColor(BuildContext context, WidgetRef ref) {
     final redForIncome = ref.watch(incomeExpenseColorSchemeProvider);
-    return redForIncome ? error(context) : success(context);
+    return redForIncome
+        ? expenseSemanticColor(context)
+        : incomeSemanticColor(context);
   }
 
-  /// 支出颜色（动态方案，根据用户设置）
-  /// - true：绿色
-  /// - false：红色
+  /// Expense color (defaults to crimson; respects user override if enabled).
   static Color expenseColor(BuildContext context, WidgetRef ref) {
     final redForIncome = ref.watch(incomeExpenseColorSchemeProvider);
-    return redForIncome ? success(context) : error(context);
+    return redForIncome
+        ? incomeSemanticColor(context)
+        : expenseSemanticColor(context);
   }
 
   // ========== 遮罩层 Token (Overlay) ==========
