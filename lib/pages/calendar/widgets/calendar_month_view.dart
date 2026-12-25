@@ -7,12 +7,18 @@ import 'package:table_calendar/table_calendar.dart';
 String calendarDateKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-// Preserve the original integer/k/w labels; raw totals remain in semantics.
-String calendarCompactAmount(double amount, String sign) => amount >= 10000
-    ? '$sign${(amount / 10000).toStringAsFixed(1)}w'
-    : amount >= 1000
-        ? '$sign${(amount / 1000).toStringAsFixed(1)}k'
-        : '$sign${amount.toInt()}';
+// Compact calendar labels using English k/M suffixes; zero never shows a sign.
+String calendarCompactAmount(double amount, String sign) {
+  final abs = amount.isFinite ? amount.abs() : 0.0;
+  if (abs >= 1000000) {
+    return '$sign${(abs / 1000000).toStringAsFixed(1)}M';
+  }
+  if (abs >= 1000) {
+    return '$sign${(abs / 1000).toStringAsFixed(1)}k';
+  }
+  final rounded = abs.round();
+  return rounded == 0 ? '0' : '$sign$rounded';
+}
 
 class CalendarMonthView extends StatelessWidget {
   const CalendarMonthView(
