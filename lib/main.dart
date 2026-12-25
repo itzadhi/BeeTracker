@@ -528,7 +528,19 @@ class MainApp extends ConsumerWidget {
     final baseDarkTheme =
         BeeTheme.darkTheme(platform: platform, primary: primary);
     final darkTheme = useBokeh
-        ? baseDarkTheme.copyWith(scaffoldBackgroundColor: Colors.transparent)
+        ? baseDarkTheme.copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+            extensions: [
+              ...baseDarkTheme.extensions.values
+                  .where((e) => e is! BeeThemeTokens),
+              BeeThemeTokens.dark.copyWith(
+                bg: Colors.transparent,
+                card: const Color(0xCC16100C),
+                raised: const Color(0xCC1F1611),
+                border: const Color(0x33FFFFFF),
+              ),
+            ],
+          )
         : baseDarkTheme;
     // Clamp system font scaling to prevent UI overflow on devices with 15%+ settings
     final media = MediaQuery.of(context);

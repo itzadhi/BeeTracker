@@ -114,7 +114,8 @@ def main() -> None:
     play_512 = Image.alpha_composite(bg_sq, fg_512)
     play_512.convert("RGB").save(BRAND / "play_store_512.png", format="PNG", optimize=True)
 
-    # 5. Adaptive icon layers (432x432 = 108dp @ xxxhdpi)
+    # 5. Adaptive icon layers (generic drawable + ALL density-specific folders so
+    # Android never falls back to a stale density-qualified bee icon!)
     drawable_dir = RES / "drawable"
     drawable_dir.mkdir(parents=True, exist_ok=True)
     adaptive_bg = center_crop_square(bg).resize((432, 432), Image.Resampling.LANCZOS)
@@ -122,6 +123,20 @@ def main() -> None:
     adaptive_fg = place_in_safe_zone(white_mark, canvas_size=432, safe_ratio=0.38)
     adaptive_fg.save(drawable_dir / "ic_launcher_foreground.png", format="PNG", optimize=True)
     adaptive_fg.save(drawable_dir / "ic_launcher_monochrome.png", format="PNG", optimize=True)
+
+    density_fg_sizes = {
+        "mdpi": 108,
+        "hdpi": 162,
+        "xhdpi": 216,
+        "xxhdpi": 324,
+        "xxxhdpi": 432,
+    }
+    for density, fg_px in density_fg_sizes.items():
+        ddir = RES / f"drawable-{density}"
+        ddir.mkdir(parents=True, exist_ok=True)
+        fg_scaled = adaptive_fg.resize((fg_px, fg_px), Image.Resampling.LANCZOS)
+        fg_scaled.save(ddir / "ic_launcher_foreground.png", format="PNG", optimize=True)
+        fg_scaled.save(ddir / "ic_launcher_monochrome.png", format="PNG", optimize=True)
 
     # 6. Notification small icon (96x96 white-only silhouette)
     notif_icon = place_in_safe_zone(white_mark, canvas_size=96, safe_ratio=0.72)
