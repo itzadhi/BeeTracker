@@ -228,7 +228,7 @@
     }
   },
   "aiConsentTitle": "Before enabling AI features",
-  "aiConsentBody": "AI features need to send related data to the third-party AI provider you configure:\n\n• Who it goes to: by default Zhipu GLM (open.bigmodel.cn, operated by Zhipu); if you configure another third-party AI service, it goes to the provider you entered.\n• What is sent: the content you actively use for recognition/chat — receipt images, voice recordings, text you type, plus the category names, account names and relevant transaction records needed to complete recognition/analysis.\n• Purpose: only for bill recognition, bookkeeping and chats you initiate; BeeTracker itself does not collect or store this data.\n\nThe data is processed by that third-party provider under its own privacy policy. Enabling means you consent to the data sharing above.",
+  "aiConsentBody": "AI features need to send related data to the third-party AI provider you configure:\n\n• Who it goes to: by default Zhipu GLM (open.bigmodel.cn, operated by Zhipu); if you configure another third-party AI service, it goes to the provider you entered.\n• What is sent: the content you actively use for recognition/chat — receipt images, voice recordings, text you type, plus the category names, account names and relevant transaction records needed to complete recognition/analysis.\n• Purpose: only for bill recognition, bookkeeping and chats you initiate; Wave Tracker itself does not collect or store this data.\n\nThe data is processed by that third-party provider under its own privacy policy. Enabling means you consent to the data sharing above.",
   "aiConsentAgree": "Agree & enable",
   "aboutPrivacyPolicy": "Privacy Policy",
   "aboutChangelog": "Changelog",
@@ -279,7 +279,7 @@
   "voiceRecordingNoInfo": "No billing information recognized",
   "voiceRecordingPermissionDenied": "Microphone permission required",
   "voiceRecordingPermissionDeniedTitle": "Microphone Permission Required",
-  "voiceRecordingPermissionDeniedMessage": "Voice billing requires microphone permission. Please allow BeeTracker to access the microphone in System Settings.",
+  "voiceRecordingPermissionDeniedMessage": "Voice billing requires microphone permission. Please allow Wave Tracker to access the microphone in System Settings.",
   "voiceRecordingStartFailed": "Failed to start recording: {error}",
   "@voiceRecordingStartFailed": {
     "placeholders": {
@@ -500,15 +500,15 @@
   "analyticsToday": "Today",
   "splashAppName": "Wave Tracker",
   "splashSlogan": "Record Every Drop",
-  "splashSecurityTitle": "Open Source Data Security",
+  "splashSecurityTitle": "Private Data Security",
   "splashSecurityFeature1": "• Local data storage, complete privacy control",
-  "splashSecurityFeature2": "• Open source code transparency, trustworthy security",
+  "splashSecurityFeature2": "• Local-first storage with encrypted cloud sync",
   "splashSecurityFeature3": "• Optional cloud sync, consistent data across devices",
   "splashPreparingRecords": "Getting your records ready",
-  "splashSecuritySummary": "Local data · Open source",
+  "splashSecuritySummary": "Local data · Encrypted sync",
   "splashSecurityCaption": "Optional cloud sync. Your data, your choice.",
   "splashSecurityLocalTitle": "Local storage",
-  "splashSecurityOpenTitle": "Open source",
+  "splashSecurityOpenTitle": "Private & Secure",
   "splashSecuritySyncTitle": "Optional cloud sync",
   "splashSecurityFootnote": "Start without an account. Cloud sync is optional.",
   "splashInitializing": "Initializing data...",
@@ -756,7 +756,7 @@
   "languageSystemDefault": "Follow System",
   "deleteConfirmTitle": "Delete Confirmation",
   "deleteConfirmMessage": "Are you sure you want to delete this record?",
-  "mineSlogan": "BeeTracker, Every Penny Counts",
+  "mineSlogan": "Wave Tracker, Every Penny Counts",
   "mineDisplayNameEditTitle": "Set nickname",
   "mineDisplayNameHint": "Enter a nickname",
   "mineDisplayNameSaved": "Nickname updated",
@@ -895,22 +895,22 @@
   "annualReportGenerating": "Generating annual report...",
   "annualReportSaveSuccess": "Annual report poster saved",
   "mineShareApp": "Share App",
-  "mineShareWithFriends": "Share BeeTracker with friends",
+  "mineShareWithFriends": "Share Wave Tracker with friends",
   "mineCopyPromoText": "Copy Promo Text",
   "mineCopyPromoSubtitle": "Copy and share with friends",
   "mineShareGenerating": "Generating share poster...",
   "sharePosterAppName": "Wave Tracker",
   "sharePosterSlogan": "Smart Accounting, Beautiful Life",
   "sharePosterFeature1": "Data Security·You Control",
-  "sharePosterFeature2": "Open Source·Auditable",
+  "sharePosterFeature2": "Fast · Reliable",
   "sharePosterFeature3": "AI Smart·Photo & Voice",
   "sharePosterFeature4": "Photo Accounting·Auto Recognition",
   "sharePosterFeature5": "Multi Ledger·Dark Mode",
   "sharePosterFeature6": "Self-Hosted Cloud·Free Forever",
-  "sharePosterScanText": "Scan to visit open source project",
-  "appPromoTagOpenSource": "Open Source",
+  "sharePosterScanText": "Scan to get Wave Tracker",
+  "appPromoTagOpenSource": "Private",
   "appPromoTagFree": "Free",
-  "appPromoFooterText": "Track every penny, trace every moment",
+  "appPromoFooterText": "Track every rupee, trace every moment",
   "userProfileJourneyYears": "Bookkeeping Pro {years} Years",
   "@userProfileJourneyYears": {
     "placeholders": {
@@ -931,7 +931,7 @@
   "sharePosterHideIncome": "Hide Income",
   "sharePosterShowIncome": "Show Income",
   "sharePosterSaveSuccess": "Saved to gallery",
-  "shareGuidanceCopyText": "Track my expenses with BeeTracker - open source, free & ad-free! 🐝 Download: https://github.com/itzadhi/BeeTracker",
+  "shareGuidanceCopyText": "Track expenses with Wave Tracker — fast, clean, and ad-free.",
   "shareGuidanceCopied": "Text copied",
   "sharePosterSaveFailed": "Failed to save",
   "sharePosterPermissionDenied": "Gallery permission denied, please enable in settings",
@@ -1062,7 +1062,7 @@
   "helpCenterRetry": "Retry",
   "mineHelpSubtitle": "View documentation and FAQ",
   "mineSupportAuthor": "Star the Project ⭐️",
-  "mineSupportAuthorSubtitle": "Open source, {count} stars",
+  "mineSupportAuthorSubtitle": "Wave Tracker",
   "@mineSupportAuthorSubtitle": {
     "placeholders": {
       "count": {
@@ -1070,9 +1070,9 @@
       }
     }
   },
-  "githubStarGuideTitle": "How to Star the Project",
-  "githubStarGuideContent": "After tapping the button below to open GitHub, tap the area marked in the image to complete the Star",
-  "githubStarGuideButton": "Go to GitHub",
+  "githubStarGuideTitle": "Wave Tracker",
+  "githubStarGuideContent": "Thanks for using Wave Tracker.",
+  "githubStarGuideButton": "Close",
   "categoryEditTitle": "Edit Category",
   "categoryNewTitle": "New Category",
   "categoryDetailTooltip": "Category Details",
@@ -1147,7 +1147,7 @@
   "categoryShareScopeIncome": "Income categories only",
   "categoryShareScopeAll": "All categories",
   "categoryShareSuccess": "Saved to {path}",
-  "categoryShareSubject": "BeeTracker Category Configuration",
+  "categoryShareSubject": "Wave Tracker Category Configuration",
   "categoryShareFailed": "Share failed",
   "categoryImportInvalidFile": "Please select a category package file (.zip)",
   "categoryImportModeTitle": "Select Import Mode",
@@ -1345,8 +1345,8 @@
   "reminderOpenAppSettings": "Open App Settings",
   "reminderAppSettingsMessage": "Please allow notifications and disable battery optimization in settings",
   "reminderDescription": "Tip: When recording reminder is enabled, the system will send notifications at the specified time daily to remind you to record income and expenses.",
-  "reminderIOSInstructions": "🍎 iOS notification settings:\n• Settings > Notifications > BeeTracker\n• Enable \"Allow Notifications\"\n• Set notification style: Banner or Alert\n• Enable sound and vibration\n\n⚠️ Important Note:\n• iOS local notifications depend on app process\n• Do not force quit app from task manager\n• Notifications work when app is in background or foreground\n• Force quitting will disable notifications\n\n💡 Usage Tips:\n• Simply press Home button to exit app\n• iOS will manage background apps automatically\n• Keep app in background to receive reminders",
-  "reminderAndroidInstructions": "If notifications don't work properly, check:\n• App is allowed to send notifications\n• Disable battery optimization/power saving for app\n• Allow app to run in background and auto-start\n• Android 12+ needs exact alarm permission\n\n📱 Xiaomi phone special settings:\n• Settings > App Management > BeeTracker > Notification Management\n• Tap \"Recording Reminder\" channel\n• Set importance to \"Urgent\" or \"High\"\n• Enable \"Banner notifications\", \"Sound\", \"Vibration\"\n• Security Center > App Management > Permissions > Auto-start\n\n🔒 Lock background methods:\n• Find BeeTracker in recent tasks\n• Pull down app card to show lock icon\n• Tap lock icon to prevent cleanup",
+  "reminderIOSInstructions": "🍎 iOS notification settings:\n• Settings > Notifications > Wave Tracker\n• Enable \"Allow Notifications\"\n• Set notification style: Banner or Alert\n• Enable sound and vibration\n\n⚠️ Important Note:\n• iOS local notifications depend on app process\n• Do not force quit app from task manager\n• Notifications work when app is in background or foreground\n• Force quitting will disable notifications\n\n💡 Usage Tips:\n• Simply press Home button to exit app\n• iOS will manage background apps automatically\n• Keep app in background to receive reminders",
+  "reminderAndroidInstructions": "If notifications don't work properly, check:\n• App is allowed to send notifications\n• Disable battery optimization/power saving for app\n• Allow app to run in background and auto-start\n• Android 12+ needs exact alarm permission\n\n📱 Xiaomi phone special settings:\n• Settings > App Management > Wave Tracker > Notification Management\n• Tap \"Recording Reminder\" channel\n• Set importance to \"Urgent\" or \"High\"\n• Enable \"Banner notifications\", \"Sound\", \"Vibration\"\n• Security Center > App Management > Permissions > Auto-start\n\n🔒 Lock background methods:\n• Find Wave Tracker in recent tasks\n• Pull down app card to show lock icon\n• Tap lock icon to prevent cleanup",
   "categoryDetailLoadFailed": "Load failed",
   "categoryDetailSummaryTitle": "Category Summary",
   "categoryDetailTotalCount": "Total Count",
@@ -1392,7 +1392,7 @@
   "cloudWebdavUrlHint": "https://dav.jianguoyun.com/dav/",
   "cloudWebdavUsernameLabel": "Username",
   "cloudWebdavPasswordLabel": "Password",
-  "cloudWebdavPathHint": "/BeeTracker",
+  "cloudWebdavPathHint": "/Wave Tracker",
   "cloudS3EndpointLabel": "Endpoint",
   "cloudS3EndpointHint": "s3.amazonaws.com or custom endpoint",
   "cloudS3RegionLabel": "Region",
@@ -1402,12 +1402,12 @@
   "cloudS3SecretKeyLabel": "Secret Key",
   "cloudS3SecretKeyHint": "Your Secret Access Key",
   "cloudS3BucketLabel": "Bucket Name",
-  "cloudS3BucketHint": "beecount-data",
+  "cloudS3BucketHint": "wave-tracker-data",
   "cloudS3UseSSLLabel": "Use HTTPS",
   "cloudS3PortLabel": "Port (optional)",
   "cloudS3PortHint": "Leave blank for default",
   "cloudSupabaseBucketLabel": "Storage Bucket Name",
-  "cloudSupabaseBucketHint": "Leave blank for default: beecount-backups",
+  "cloudSupabaseBucketHint": "Leave blank for default: wave-tracker-backups",
   "authRememberAccount": "Remember account",
   "authRememberAccountHint": "Auto-fill on next login (Supabase only)",
   "cloudConfigSaved": "Configuration saved",
@@ -1472,7 +1472,7 @@
   "exportCsvHeaderTime": "Time",
   "exportCsvHeaderTags": "Tags",
   "exportCsvHeaderAttachments": "Attachments",
-  "exportShareText": "BeeTracker Export File",
+  "exportShareText": "Wave Tracker Export File",
   "exportSuccessTitle": "Export Successful",
   "exportSuccessMessageIOS": "Saved and available in share history:\n{path}",
   "exportSuccessMessageAndroid": "Saved to:\n{path}",
@@ -1605,9 +1605,9 @@
   "updateNotificationPermissionTitle": "Notification Permission Denied",
   "updateCheckFailedTitle": "Update Check Failed",
   "updateDownloadFailedTitle": "Download Failed",
-  "updateGoToGitHub": "Go to GitHub",
+  "updateGoToGitHub": "Download Update",
   "updateCannotOpenLink": "Cannot open link",
-  "updateManualVisit": "Please manually visit in browser:\\nhttps://github.com/itzadhi/BeeTracker/releases",
+  "updateManualVisit": "Open https://beetracker-api.vercel.app/releases in your browser.",
   "updateNoLocalApkTitle": "No Update Package Found",
   "updateInstallPackageTitle": "Install Update Package",
   "updateMultiplePackagesTitle": "Found Multiple Update Packages",
@@ -1734,7 +1734,7 @@
   "updateMirrorSettingTitle": "Download Accelerator",
   "updateNotificationPermissionGuideText": "Download progress notifications are disabled, but this doesn't affect download functionality. To view progress:",
   "updateNotificationGuideStep1": "Go to System Settings > App Management",
-  "updateNotificationGuideStep2": "Find \\\"BeeTracker\\\" app",
+  "updateNotificationGuideStep2": "Find \\\"Wave Tracker\\\" app",
   "updateNotificationGuideStep3": "Enable notification permissions",
   "updateNotificationGuideInfo": "Downloads will continue normally in the background even without notifications",
   "currencyCNY": "Chinese Yuan",
@@ -1851,9 +1851,9 @@
   "cloudCustomWebdavSubtitle": "Click to configure Nutstore/Nextcloud etc.",
   "cloudCustomS3Title": "S3 Protocol Storage",
   "cloudCustomS3Subtitle": "AWS S3 / Cloudflare R2 / MinIO",
-  "cloudBeeCountCloudTitle": "BeeTracker Cloud",
+  "cloudBeeCountCloudTitle": "Wave Tracker Cloud",
   "cloudBeeCountCloudSubtitle": "Self-hosted · Incremental sync · Multi-device",
-  "cloudConfigureBeeCountCloudTitle": "Configure BeeTracker Cloud",
+  "cloudConfigureBeeCountCloudTitle": "Configure Wave Tracker Cloud",
   "cloudBeeCountCloudUrlLabel": "Server URL",
   "cloudBeeCountCloudUrlHint": "https://your-server.com",
   "cloudBeeCountCloudApiPrefixLabel": "API Prefix",
@@ -2087,7 +2087,7 @@
   "privacyOpenSourceUrlError": "Cannot open link",
   "updateCorruptedFileTitle": "Corrupted Installation Package",
   "updateCorruptedFileMessage": "The previously downloaded installation package is incomplete or corrupted. Delete and re-download?",
-  "welcomeTitle": "Welcome to BeeTracker",
+  "welcomeTitle": "Welcome to Wave Tracker",
   "welcomeDescription": "An accounting app that truly respects your privacy",
   "welcomeCurrencyDescription": "Choose your preferred currency, you can change it anytime in settings",
   "welcomeCreateDefaultLedger": "Create a default ledger",
@@ -2097,9 +2097,9 @@
   "welcomeOpenSourceFeature1": "Active developer community, continuous improvement",
   "welcomeViewGitHub": "Visit GitHub Repository",
   "welcomeCloudSyncTitle": "Optional Cloud Sync",
-  "welcomeCloudSyncDescription": "BeeTracker supports multiple sync methods - your data, your control",
+  "welcomeCloudSyncDescription": "Wave Tracker supports multiple sync methods - your data, your control",
   "welcomeCloudSyncFeature1": "Completely offline usage, no cloud needed",
-  "welcomeCloudSyncFeature2": "BeeTracker Cloud self-hosted (real-time multi-device + Web UI)",
+  "welcomeCloudSyncFeature2": "Wave Tracker Cloud self-hosted (real-time multi-device + Web UI)",
   "welcomeCloudSyncFeature3": "Or pick iCloud / WebDAV / Supabase / S3",
   "widgetManagement": "Home Screen Widget",
   "widgetManagementDesc": "Quick view of income and expenses on home screen",
@@ -2125,17 +2125,17 @@
   "howToAddWidget": "How to Add Widget",
   "iosWidgetStep1": "Long press on home screen blank area to enter edit mode",
   "iosWidgetStep2": "Tap the \"+\" button in upper left corner",
-  "iosWidgetStep3": "Search and select \"BeeTracker\"",
+  "iosWidgetStep3": "Search and select \"Wave Tracker\"",
   "iosWidgetStep4": "Choose a size and add the widget to your Home Screen",
   "androidWidgetStep1": "Long press on home screen blank area",
   "androidWidgetStep2": "Select \"Widgets\"",
-  "androidWidgetStep3": "Find and long press \"BeeTracker\" widget",
+  "androidWidgetStep3": "Find and long press \"Wave Tracker\" widget",
   "androidWidgetStep4": "Drag to suitable position on home screen",
   "aboutWidget": "About Widget",
-  "widgetDescription": "Widgets show your latest ledger snapshot. When BeeTracker follows the system, the widget can switch its language and appearance on the Home Screen.",
+  "widgetDescription": "Widgets show your latest ledger snapshot. When Wave Tracker follows the system, the widget can switch its language and appearance on the Home Screen.",
   "widgetQuickEntryTitle": "Quick Entry",
   "widgetQuickEntryDesc": "On the medium Overview widget, tap the left side to add an expense or the right side to add income. Tap Quick Add to enter an expense. For a transfer, use beetracker://new?type=transfer in Shortcuts.",
-  "appName": "BeeTracker",
+  "appName": "Wave Tracker",
   "monthSuffix": "",
   "todayExpense": "Today's Expense",
   "todayIncome": "Today's Income",
@@ -2163,8 +2163,8 @@
   "iosAutoShortcutConfigTitle": "Configuration Steps:",
   "iosAutoShortcutStep1": "Open \"Shortcuts\" app, tap \"+\" in top right to create new shortcut",
   "iosAutoShortcutStep2": "Add \"Take Screenshot\" action",
-  "iosAutoShortcutStep3": "Search and add \"BeeTracker - Auto Billing\" action",
-  "iosAutoShortcutStep4": "Set the screenshot parameter of \"BeeTracker\" to the previous \"Screenshot\"",
+  "iosAutoShortcutStep3": "Search and add \"Wave Tracker - Auto Billing\" action",
+  "iosAutoShortcutStep4": "Set the screenshot parameter of \"Wave Tracker\" to the previous \"Screenshot\"",
   "iosAutoShortcutStep5": "(Optional) Go to Settings > Accessibility > Touch > Back Tap, bind this shortcut",
   "iosAutoShortcutStep6": "Done! Double tap phone back during payment for quick billing",
   "iosAutoShortcutRecommendedTip": "✅ Recommended: After binding the shortcut to \"Back Tap\", double tap phone back during payment to auto-screenshot and recognize billing, no manual screenshot needed.",
@@ -2334,13 +2334,13 @@
   "cloudSyncPageTitle": "Cloud Sync",
   "cloudSyncPageSubtitle": "Manual upload and download ledger data",
   "cloudTutorialTitle": "Getting Started",
-  "cloudTutorialIntro": "BeeTracker Cloud is a self-hosted sync server that supports real-time multi-device collaboration. The flow is simple:",
+  "cloudTutorialIntro": "Wave Tracker Cloud is a self-hosted sync server that supports real-time multi-device collaboration. The flow is simple:",
   "cloudTutorialStep1Title": "Step 1: Deploy or join a server",
-  "cloudTutorialStep1Desc": "Self-host with one Docker command (see the Docker guide in GitHub README). Or join an existing BeeTracker Cloud server run by a friend / team.",
+  "cloudTutorialStep1Desc": "Self-host with one Docker command (see the Docker guide in GitHub README). Or join an existing Wave Tracker Cloud server run by a friend / team.",
   "cloudTutorialStep2Title": "Step 2: Get an account",
-  "cloudTutorialStep2Desc": "BeeTracker Cloud does NOT offer self-registration (to prevent abuse on public servers). If you self-host: the first Docker boot prints a random admin email + password to the logs — use that. Joining someone else's server: ask the admin to create an account for you in Web → Users.",
+  "cloudTutorialStep2Desc": "Wave Tracker Cloud does NOT offer self-registration (to prevent abuse on public servers). If you self-host: the first Docker boot prints a random admin email + password to the logs — use that. Joining someone else's server: ask the admin to create an account for you in Web → Users.",
   "cloudTutorialStep3Title": "Step 3: Login + enable sync",
-  "cloudTutorialStep3Desc": "In the app, pick BeeTracker Cloud, enter the server URL and the account you got in step 2. First login uploads your entire local ledger; every subsequent edit is pushed in real time.",
+  "cloudTutorialStep3Desc": "In the app, pick Wave Tracker Cloud, enter the server URL and the account you got in step 2. First login uploads your entire local ledger; every subsequent edit is pushed in real time.",
   "cloudTutorialStep4Title": "Step 4: Login from other devices",
   "cloudTutorialStep4Desc": "Phone / tablet / Web — same account, instant shared state. Edits propagate within seconds.",
   "cloudTutorialTipTitle": "Tip",
@@ -2396,8 +2396,8 @@
   "autoScreenshotBillingIosDesc": "Auto-recognize payments via Shortcuts",
   "shareBilling": "Share to Bill",
   "shareBillingDesc": "Share a payment screenshot from your payment app to bill it",
-  "shareBillingGuide": "When you see a payment screenshot in your banking app, UPI app, or Photos, tap \"Share\" and choose \"BeeTracker\" to auto-recognize the amount, merchant, and time and create a transaction — no need to save the screenshot first.",
-  "shareBillingActionHint": "Recognized automatically in the background after sharing — no need to open BeeTracker",
+  "shareBillingGuide": "When you see a payment screenshot in your banking app, UPI app, or Photos, tap \"Share\" and choose \"Wave Tracker\" to auto-recognize the amount, merchant, and time and create a transaction — no need to save the screenshot first.",
+  "shareBillingActionHint": "Recognized automatically in the background after sharing — no need to open Wave Tracker",
   "automation": "Automation",
   "automationDesc": "Recurring transactions and reminders",
   "automationPageTitle": "Automation",
@@ -2421,11 +2421,11 @@
   "aboutSupportDevelopment": "Support Development",
   "aboutSupportDevelopmentSubtitle": "Buy me a coffee",
   "aboutDeveloperStoryTitle": "From the Developer",
-  "aboutDeveloperStory": "I started tracking my expenses in 2015 as an intern, and I've kept the habit for over a decade. Concerned about ads, paywalls, privacy risks, and apps shutting down, I decided to build my own — first as a small tool for myself and my family.\n\nIn September 2025, BeeTracker launched its first version. Honestly, I had no idea if anyone would use it. But gradually, feedback started coming in — someone said they finally found a clean budgeting app, others offered great suggestions, and some quietly left five-star reviews. Every single message reminded me this was worth continuing.\n\nBeeTracker is ad-free, subscription-free, and fully open source. All your data stays on your device and is never uploaded to any third-party server. But publishing and maintaining an app isn't free — developer accounts, servers, and other costs are currently covered by community donations, and every system update, bug fix, and new feature is built outside of my day job.\n\nIf BeeTracker has been helpful to you, a rating, a share, or a donation would help this little project go further. Thank you for your trust.",
+  "aboutDeveloperStory": "I started tracking my expenses in 2015 as an intern, and I've kept the habit for over a decade. Concerned about ads, paywalls, privacy risks, and apps shutting down, I decided to build my own — first as a small tool for myself and my family.\n\nIn September 2025, Wave Tracker launched its first version. Honestly, I had no idea if anyone would use it. But gradually, feedback started coming in — someone said they finally found a clean budgeting app, others offered great suggestions, and some quietly left five-star reviews. Every single message reminded me this was worth continuing.\n\nWave Tracker is ad-free, subscription-free, and fully open source. All your data stays on your device and is never uploaded to any third-party server. But publishing and maintaining an app isn't free — developer accounts, servers, and other costs are currently covered by community donations, and every system update, bug fix, and new feature is built outside of my day job.\n\nIf Wave Tracker has been helpful to you, a rating, a share, or a donation would help this little project go further. Thank you for your trust.",
   "aboutRelatedProducts": "More Products",
   "aboutBeeAssets": "BeeAssets",
   "aboutBeeAssetsSubtitle": "Visualize your full asset portfolio",
-  "aboutBeeAssetsIntro": "BeeTracker focuses on daily cash flow; BeeAssets is its sibling product, focused on asset portfolio visualization: net worth trends across accounts, property / investment / crypto classification, returns, holding period, and allocation breakdown.",
+  "aboutBeeAssetsIntro": "Wave Tracker focuses on daily cash flow; BeeAssets is its sibling product, focused on asset portfolio visualization: net worth trends across accounts, property / investment / crypto classification, returns, holding period, and allocation breakdown.",
   "aboutBeeDNS": "BeeDNS",
   "aboutBeeDNSSubtitle": "Simple and efficient DNS management tool",
   "aboutBeeDNSIntro": "Got domains across Cloudflare and Aliyun? BeeDNS unifies them in one place: batch edit records, A/AAAA toggles, resolution migration, subdomain bulk management — no more switching between provider consoles.",
@@ -2509,14 +2509,14 @@
   "logShareFailed": "Couldn’t open the share sheet. Retry or save this file.",
   "logShareSaveFile": "Save file",
   "logShareSaveFailed": "Couldn’t save the file. You can try again.",
-  "logShareSubject": "BeeTracker logs",
+  "logShareSubject": "Wave Tracker logs",
   "configImportExportTitle": "Config Import/Export",
   "configImportExportSubtitle": "Backup and restore app configurations",
   "configImportExportInfoTitle": "Feature Description",
   "configImportExportInfoMessage": "This feature is used to export and import app configurations, including cloud service settings, AI settings, etc. The config file uses YAML format for easy viewing and editing.\n\n⚠️ Config files contain sensitive information (such as API keys, passwords, etc.), please keep them safe.",
   "configExportTitle": "Export Config",
   "configExportSubtitle": "Export current config to YAML file",
-  "configExportShareSubject": "BeeTracker Config File",
+  "configExportShareSubject": "Wave Tracker Config File",
   "configExportSuccess": "Config exported successfully",
   "configExportFailed": "Config export failed",
   "configImportTitle": "Import Config",
@@ -2763,7 +2763,6 @@
   "agentNativeToolsUnsupported": "This model can chat normally, but it does not support the native tool calls required to read or change ledger data. Open Settings > AI Settings > Provider Management to test or switch models.",
   "agentTurnTimedOut": "The AI response timed out. Please try again shortly.",
   "agentRecordIncomplete": "The transaction details are incomplete. Please include an amount and purpose, then try again.",
-
   "agentRecordCreated": "Created {count, plural, =1{1 transaction} other{{count} transactions}}.",
   "@agentRecordCreated": {
     "placeholders": {
@@ -2876,11 +2875,11 @@
   "donationSubtitle": "Buy me a coffee",
   "donationEntrySubtitle": "Support continued development",
   "donationDescription": "Description",
-  "donationDescriptionDetail": "Thank you for using BeeTracker! If this app helps you, feel free to buy the developer a coffee as encouragement. Your support is my motivation to keep improving.",
+  "donationDescriptionDetail": "Thank you for using Wave Tracker! If this app helps you, feel free to buy the developer a coffee as encouragement. Your support is my motivation to keep improving.",
   "donationNoFeatures": "Note: Donations will not unlock any features. All features remain completely free.",
   "donationNoProducts": "No products available",
   "donationThankYouTitle": "Thank You!",
-  "donationThankYouMessage": "Thank you for purchasing {productName}! Your support means a lot to me. I will continue to improve BeeTracker to make it even better!",
+  "donationThankYouMessage": "Thank you for purchasing {productName}! Your support means a lot to me. I will continue to improve Wave Tracker to make it even better!",
   "@donationThankYouMessage": {
     "placeholders": {
       "productName": {
@@ -3031,7 +3030,7 @@
       }
     }
   },
-  "tagShareSubject": "BeeTracker Tags Configuration",
+  "tagShareSubject": "Wave Tracker Tags Configuration",
   "tagShareFailed": "Share failed",
   "tagImportInvalidFile": "Please select a YAML file",
   "tagImportNoTags": "No tags found in file",
@@ -3395,7 +3394,7 @@
   "appLockDisabled": "App Lock disabled",
   "appLockBiometric": "Biometric Unlock",
   "appLockBiometricDesc": "Use Face ID or fingerprint to unlock",
-  "appLockBiometricReason": "Verify identity to unlock BeeTracker",
+  "appLockBiometricReason": "Verify identity to unlock Wave Tracker",
   "appLockTimeout": "Auto-lock Timeout",
   "appLockTimeoutImmediate": "Immediately",
   "appLockTimeout1Min": "After 1 minute",
@@ -3497,9 +3496,21 @@
   "budgetSetupHint": "Set a budget to control monthly spending",
   "budgetSetupAction": "Set up",
   "cloudSyncPushConflicts": "Cloud retained its version for {count} conflicting edit(s).",
-  "@cloudSyncPushConflicts": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudSyncPushConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudSyncPushUnconfirmed": "{count} change(s) have not been confirmed and remain queued.",
-  "@cloudSyncPushUnconfirmed": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudSyncPushUnconfirmed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syncHealthTitle": "Sync status",
   "cloudSyncHelpTitle": "How sync works · Why it sometimes stalls",
   "cloudSyncHelpModesTitle": "Three sync modes",
@@ -3532,7 +3543,13 @@
   "syncHealthRowTag": "Tags",
   "syncHealthRowUnpushed": "Pending pushes",
   "syncHealthRecentConflicts": "{count, plural, =1{In the past 7 days, Cloud could not accept 1 local edit because of a version conflict.} other{In the past 7 days, Cloud could not accept {count} local edits because of version conflicts.}}",
-  "@syncHealthRecentConflicts": {"placeholders": {"count": {"type": "int"}}},
+  "@syncHealthRecentConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syncHealthValue": "Local {local} · Cloud {remote}",
   "@syncHealthValue": {
     "placeholders": {
@@ -3677,8 +3694,8 @@
     }
   },
   "sharedInviteWarning": "⚠️ Don't post invite codes to public groups / social. Anyone with the code can join. Revoke and regenerate from Members if leaked.",
-  "sharedInviteInstruction": "Send the code or short link to the other person. After they install BeeTracker, they can tap the link or enter the code from \"Me → Join shared ledger\".",
-  "sharedInviteShareText": "I'm inviting you to BeeTracker shared ledger \"{ledger}\".\n\nCode: {code}\nLink: {url}\n\nTap the link, or open BeeTracker → Me → Join shared ledger and enter this code.",
+  "sharedInviteInstruction": "Send the code or short link to the other person. After they install Wave Tracker, they can tap the link or enter the code from \"Me → Join shared ledger\".",
+  "sharedInviteShareText": "I'm inviting you to Wave Tracker shared ledger \"{ledger}\".\n\nCode: {code}\nLink: {url}\n\nTap the link, or open Wave Tracker → Me → Join shared ledger and enter this code.",
   "@sharedInviteShareText": {
     "placeholders": {
       "ledger": {
@@ -4179,7 +4196,7 @@
   "annualReportMonthlyExpenseTrend": "Monthly Spending Trend",
   "annualReportAchieved": "Achieved",
   "annualReportNotAchieved": "Not Achieved",
-  "annualReportDownloadHint": "Scan to download BeeTracker and start bookkeeping",
+  "annualReportDownloadHint": "Scan to download Wave Tracker and start bookkeeping",
   "attachmentKeepOriginal": "Keep Original Attachments",
   "attachmentKeepOriginalDesc": "Uses more storage and sync data",
   "transactionCopyAction": "Copy as new transaction",
@@ -4497,7 +4514,7 @@
       }
     }
   },
-  "sharePosterAppText": "BeeTracker - Simple Ledger",
+  "sharePosterAppText": "Wave Tracker - Simple Ledger",
   "sharePosterDefaultLedgerName": "Default Ledger",
   "aiProviderNotConfiguredText": "No text chat provider configured",
   "aiProviderMissingTextModelFor": "Provider {name} has no text model configured",
@@ -4596,7 +4613,7 @@
       }
     }
   },
-  "logExportTitle": "=== BeeTracker log export ===",
+  "logExportTitle": "=== Wave Tracker log export ===",
   "logExportTime": "Exported at: {time}",
   "@logExportTime": {
     "placeholders": {
@@ -4678,8 +4695,8 @@
   "v4HomeAllTransactions": "All transactions",
   "v4HomeBatch": "Batch",
   "v4HomeMonthShare": "Share monthly summary",
-  "v4HomeBrandShow": "Show BeeTracker branding",
-  "v4HomeBrandHide": "Hide BeeTracker branding",
+  "v4HomeBrandShow": "Show Wave Tracker branding",
+  "v4HomeBrandHide": "Hide Wave Tracker branding",
   "v4HomeMonthExpense": "Monthly expenses",
   "v4HomeMonthIncome": "Monthly income",
   "v4HomeMonthBalance": "Monthly balance",
@@ -4979,7 +4996,9 @@
   "v4HomeSummaryStyleOption": "{style} summary",
   "@v4HomeSummaryStyleOption": {
     "placeholders": {
-      "style": { "type": "String" }
+      "style": {
+        "type": "String"
+      }
     }
   },
   "v4HomeSummaryFullDescription": "Emphasizes spending above income, balance, and budget",
@@ -5244,7 +5263,9 @@
   "agentAnswerMonthBalance": "{month} balance",
   "@agentAnswerMonthBalance": {
     "placeholders": {
-      "month": { "type": "String" }
+      "month": {
+        "type": "String"
+      }
     }
   },
   "agentAnswerAccountBreakdown": "Spending by account",
@@ -5409,10 +5430,10 @@
   "skinPreviewMetro": "Subway",
   "skinPreviewCoffee": "Coffee",
   "skinPreviewIncome": "Freelance income",
-  "cloudVersionRecommendCloudTitle": "Upgrade BeeTracker Cloud",
-  "cloudVersionRequireCloudTitle": "BeeTracker Cloud Upgrade Required",
-  "cloudVersionRecommendAppTitle": "Update BeeTracker App",
-  "cloudVersionRequireAppTitle": "BeeTracker App Update Required",
+  "cloudVersionRecommendCloudTitle": "Upgrade Wave Tracker Cloud",
+  "cloudVersionRequireCloudTitle": "Wave Tracker Cloud Upgrade Required",
+  "cloudVersionRecommendAppTitle": "Update Wave Tracker App",
+  "cloudVersionRequireAppTitle": "Wave Tracker App Update Required",
   "cloudVersionHomePauseCloudTitle": "Sync Paused · Upgrade Cloud",
   "cloudVersionHomePauseAppTitle": "Sync Paused · Update App",
   "cloudVersionRecommendCloudDesc": "Your Cloud server is below the recommended v{target}+ for this App. Some new features or sync improvements may not work as expected.",
@@ -5431,7 +5452,7 @@
       }
     }
   },
-  "cloudVersionRecommendAppDesc": "Your Cloud server is running a newer version. Update BeeTracker App to v{target}+ for the best matched experience.",
+  "cloudVersionRecommendAppDesc": "Your Cloud server is running a newer version. Update Wave Tracker App to v{target}+ for the best matched experience.",
   "@cloudVersionRecommendAppDesc": {
     "placeholders": {
       "target": {
@@ -5439,7 +5460,7 @@
       }
     }
   },
-  "cloudVersionRequireAppDesc": "Cloud v{server} requires BeeTracker App v{target}+. Cloud sync is paused while local bookkeeping continues normally.",
+  "cloudVersionRequireAppDesc": "Cloud v{server} requires Wave Tracker App v{target}+. Cloud sync is paused while local bookkeeping continues normally.",
   "@cloudVersionRequireAppDesc": {
     "placeholders": {
       "server": {
@@ -5472,7 +5493,7 @@
       }
     }
   },
-  "cloudVersionHomeRecommendAppDesc": "Cloud is now v{server}. Update BeeTracker App to v{target}+ to stay matched.",
+  "cloudVersionHomeRecommendAppDesc": "Cloud is now v{server}. Update Wave Tracker App to v{target}+ to stay matched.",
   "@cloudVersionHomeRecommendAppDesc": {
     "placeholders": {
       "server": {
@@ -5548,7 +5569,7 @@
   },
   "cloudVersionRecheckStillMismatch": "Versions still mismatch. Please upgrade and try again.",
   "cloudVersionRecheckFailed": "Unable to reach server. Check your network and try again.",
-  "cloudTestSuccessVersionMatched": "Connected · BeeTracker Cloud v{version} (matched with current App)",
+  "cloudTestSuccessVersionMatched": "Connected · Wave Tracker Cloud v{version} (matched with current App)",
   "@cloudTestSuccessVersionMatched": {
     "placeholders": {
       "version": {
@@ -5556,7 +5577,7 @@
       }
     }
   },
-  "cloudTestVersionRecommendCloud": "Connected to BeeTracker Cloud v{version}, below recommended v{target}. Upgrading the server is advised, though you can still save and use it.",
+  "cloudTestVersionRecommendCloud": "Connected to Wave Tracker Cloud v{version}, below recommended v{target}. Upgrading the server is advised, though you can still save and use it.",
   "@cloudTestVersionRecommendCloud": {
     "placeholders": {
       "version": {
@@ -5567,7 +5588,7 @@
       }
     }
   },
-  "cloudTestVersionRequireCloud": "Reached BeeTracker Cloud v{version}, below minimum required v{target}. Please upgrade the server before syncing.",
+  "cloudTestVersionRequireCloud": "Reached Wave Tracker Cloud v{version}, below minimum required v{target}. Please upgrade the server before syncing.",
   "@cloudTestVersionRequireCloud": {
     "placeholders": {
       "version": {
@@ -5578,7 +5599,7 @@
       }
     }
   },
-  "cloudTestVersionRecommendApp": "Connected to BeeTracker Cloud v{version}. This server recommends BeeTracker App v{target}+.",
+  "cloudTestVersionRecommendApp": "Connected to Wave Tracker Cloud v{version}. This server recommends Wave Tracker App v{target}+.",
   "@cloudTestVersionRecommendApp": {
     "placeholders": {
       "version": {
@@ -5589,7 +5610,7 @@
       }
     }
   },
-  "cloudTestVersionRequireApp": "Reached BeeTracker Cloud v{version}, which requires BeeTracker App v{target}+. Please update the app before syncing.",
+  "cloudTestVersionRequireApp": "Reached Wave Tracker Cloud v{version}, which requires Wave Tracker App v{target}+. Please update the app before syncing.",
   "@cloudTestVersionRequireApp": {
     "placeholders": {
       "version": {
@@ -5618,8 +5639,8 @@
   "githubTokenExpiredTitle": "Token Expired",
   "githubTokenExpiredTag": "Needs update",
   "githubQuotaAnonTag": "Anon 60/h",
-  "githubTokenSetupDescWithUpdate": "Enter a zero-scope (public read-only) GitHub token to avoid 403 update rate limits and verify your contributions & donations across all BeeTracker repos.",
-  "githubTokenSetupDescCommunityOnly": "Enter a zero-scope (public read-only) GitHub token to verify your contributions across BeeTracker repositories and unlock community honors.",
+  "githubTokenSetupDescWithUpdate": "Enter a zero-scope (public read-only) GitHub token to avoid 403 update rate limits and verify your contributions & donations across all Wave Tracker repos.",
+  "githubTokenSetupDescCommunityOnly": "Enter a zero-scope (public read-only) GitHub token to verify your contributions across Wave Tracker repositories and unlock community honors.",
   "githubTokenExpiredDesc": "The saved token {token} has expired or been revoked. Replace or clear it below.",
   "@githubTokenExpiredDesc": {
     "placeholders": {
@@ -5647,7 +5668,7 @@
   "githubBenefitDonationValue": "Matched via supporters list",
   "githubBenefitRewardsTitle": "Community honors & skins",
   "githubBenefitRewardsValue": "Halo · Skins · Poster seal",
-  "githubStarredMain": "Starred BeeTracker",
+  "githubStarredMain": "Starred Wave Tracker",
   "githubNotStarredMain": "Not starred yet",
   "githubApiQuotaLabel": "API Rate Limit (resets hourly)",
   "githubContributionsTitle": "Ecosystem Contributions",
@@ -5665,10 +5686,10 @@
   "githubStatCommits": "Commits",
   "githubStatMergedPrs": "Merged PRs",
   "githubStatIssues": "Issues",
-  "githubContributionsEmpty": "No commits, PRs, or issues found yet across BeeTracker repositories.",
+  "githubContributionsEmpty": "No commits, PRs, or issues found yet across Wave Tracker repositories.",
   "githubDonationTitle": "Project Support",
   "githubDonationVerified": "Verified",
-  "githubDonationThanks": "Thank you for supporting BeeTracker — every contribution helps the project grow steadily.",
+  "githubDonationThanks": "Thank you for supporting Wave Tracker — every contribution helps the project grow steadily.",
   "githubMaintainerHonorNote": "Project maintainer privilege: full Hive Co-Creator honors and all community skins unlocked.",
   "githubDonationNotFound": "@{login} was not found in the supporters list yet.",
   "@githubDonationNotFound": {
@@ -5710,7 +5731,7 @@
   "githubTierGoldPatron": "Gold Patron",
   "githubTierSupporter": "Supporter",
   "githubTierStargazer": "Stargazer",
-  "githubGreetingMaintainer": "Creator of BeeTracker · @{login}",
+  "githubGreetingMaintainer": "Wave Tracker",
   "@githubGreetingMaintainer": {
     "placeholders": {
       "login": {
@@ -5718,7 +5739,7 @@
       }
     }
   },
-  "githubGreetingCoCreator": "Co-creating BeeTracker · {commits} commits · ¥{amount} supported",
+  "githubGreetingCoCreator": "Co-creating Wave Tracker · {commits} commits · ¥{amount} supported",
   "@githubGreetingCoCreator": {
     "placeholders": {
       "commits": {
@@ -5748,16 +5769,16 @@
       }
     }
   },
-  "githubGreetingStargazer": "Thanks for starring BeeTracker",
-  "mineProfileBindGitHub": "Link GitHub",
-  "mineProfileBindGitHubSubtitle": "Unlock open-source badges, halos & skins",
+  "githubGreetingStargazer": "Thanks for using Wave Tracker",
+  "mineProfileBindGitHub": "Account",
+  "mineProfileBindGitHubSubtitle": "Manage your Wave Tracker profile",
   "githubHonorTiersAction": "Honor Tiers",
   "githubHonorTiersTitle": "Community Honor Tiers",
   "githubHonorTiersSubtitle": "Earned through code contributions and project support; unlocks matching halos, badges, poster chops, and skins.",
   "githubHonorTierCurrentHighest": "Current · Highest Tier",
   "githubHonorTierCurrent": "Current Tier",
   "githubHonorTierUnlocked": "Unlocked",
-  "githubHonorRuleStargazer": "Star the main repo itzadhi/BeeTracker",
+  "githubHonorRuleStargazer": "Star the main repo itzadhi/Wave Tracker",
   "githubHonorRuleBuilder": "≥1 commit or ≥1 merged PR across the 6 ecosystem repos (Issues excluded)",
   "githubHonorRuleCoreContributor": "≥5 merged PRs, ≥20 commits, or code across ≥2 repos",
   "githubHonorRuleSupporter": "Total support > ¥0 (matched in supporters registry)",

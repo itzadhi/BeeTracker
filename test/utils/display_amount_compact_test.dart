@@ -59,9 +59,13 @@ void main() {
     expect(formatMoneyCompact(-1e9, signed: false), '-1,00,00,00,000');
     final sum = 0.1 + 0.2 - 0.3;
     expect(formatMoneyCompact(sum, signed: true), '0');
-    expect(formatSignedPercent(-0.04), '0.0%');
-    expect(formatSignedPercent(0.0), '0.0%');
+    expect(formatSignedPercent(-0.04), '0%');
+    expect(formatSignedPercent(0.0), '0%');
+    expect(formatSignedPercent(9.0), '+9%');
     expect(formatSignedPercent(1.2), '+1.2%');
     expect(formatSignedPercent(-1.2), '-1.2%');
+    expect(formatInrGrouped(9.0, showCurrency: true), '₹9');
+    expect(formatInrGrouped(9.50, showCurrency: true), '₹9.5');
+    expect(formatInrGrouped(9.25, showCurrency: true), '₹9.25');
   });
 }

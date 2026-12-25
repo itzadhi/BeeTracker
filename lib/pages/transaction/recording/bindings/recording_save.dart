@@ -28,15 +28,30 @@ Future<void> persistRecordingDraft(
 }) async {
   final c = category;
   final res = result;
-  if (ledgerId != ref.read(currentLedgerIdProvider)) {
-    throw StateError('Ledger context changed during recording');
-  }
-  final available = await ref.read(
-      recordingCategoriesProvider((ledgerId: ledgerId, kind: kind)).future);
-  if (!available.any((entry) => entry.id == c.id)) {
-    throw StateError('Selected category is no longer available');
-  }
   final repo = ref.read(repositoryProvider);
+  if (editingId == null) {
+    if (ledgerId != ref.read(currentLedgerIdProvider)) {
+      throw StateError('Ledger context changed during recording');
+    }
+    final available = await ref.read(
+        recordingCategoriesProvider((ledgerId: ledgerId, kind: kind)).future);
+    if (!available.any((entry) => entry.id == c.id)) {
+      throw StateError('Selected category is no longer available');
+    }
+  } else {
+    final existing = await repo.getTransactionById(editingId);
+    final keptSameCategory = existing != null &&
+        ((c.id >= 0 && existing.categoryId == c.id) ||
+            (c.id < 0 && existing.categorySyncIdOverride == c.syncId));
+    if (!keptSameCategory) {
+      final available = await ref.read(
+          recordingCategoriesProvider((ledgerId: ledgerId, kind: kind))
+              .future);
+      if (!available.any((entry) => entry.id == c.id)) {
+        throw StateError('Selected category is no longer available');
+      }
+    }
+  }
   int transactionId;
   // §7 v25: When Category is synthetic (id<0) from SharedLedger*,
   // categoryId is left null, override goes via syncId. Same for account/toAccount.
@@ -122,7 +137,7 @@ Future<void> persistTransferDraft(
   required ValueChanged<int> onCreated,
   Set<int> pinnedAccountIds = const {},
 }) async {
-  if (ledgerId != ref.read(currentLedgerIdProvider)) {
+  if (editingId == null && ledgerId != ref.read(currentLedgerIdProvider)) {
     throw StateError('Ledger context changed during transfer');
   }
   await validateTransferInlineWrite(ref,

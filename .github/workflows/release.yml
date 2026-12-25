@@ -51,8 +51,22 @@ jobs:
       - name: Build release APK (arm64-v8a)
         env:
           BEETRACKER_APK_ABI: arm64-v8a
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'https://beetracker-api.vercel.app' }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET || 'beetracker-backups' }}
+          DEFAULT_CURRENCY: ${{ vars.DEFAULT_CURRENCY || 'INR' }}
         run: |
-          flutter build apk --release --flavor prod --obfuscate --split-debug-info=build/debug-info --dart-define=APP_ENV=production
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::SUPABASE_URL or SUPABASE_ANON_KEY is not set in GitHub vars/secrets; build will fall back to /v1/config at runtime."
+          fi
+          flutter build apk --release --flavor prod --obfuscate --split-debug-info=build/debug-info \
+            --dart-define=APP_ENV=production \
+            --dart-define="API_BASE_URL=$API_BASE_URL" \
+            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+            --dart-define="SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" \
+            --dart-define="SUPABASE_STORAGE_BUCKET=$SUPABASE_STORAGE_BUCKET" \
+            --dart-define="DEFAULT_CURRENCY=$DEFAULT_CURRENCY"
 
       - name: Compute SHA-256 and write update.json
         run: |

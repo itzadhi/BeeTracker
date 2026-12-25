@@ -127,7 +127,7 @@ class _AccountSelectorState extends ConsumerState<AccountSelector> {
       final lruOrder = await _lruCache.getOrderedIds();
 
       logger.debug('AccountSelector',
-          '加载账户完成，初始选中: $_initialSelectedAccountId, LRU顺序: $lruOrder');
+          'Loaded accounts, initial=$_initialSelectedAccountId, lru=$lruOrder');
 
       if (mounted) {
         setState(() {

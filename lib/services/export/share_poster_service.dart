@@ -113,7 +113,7 @@ class SharePosterService {
       // Get temporary directory
       final tempDir = await getTemporaryDirectory();
       final file = File(
-          '${tempDir.path}/beecount_share_${DateTime.now().millisecondsSinceEpoch}.png');
+          '${tempDir.path}/wave_tracker_share_${DateTime.now().millisecondsSinceEpoch}.png');
 
       // Write to file
       await file.writeAsBytes(imageBytes);

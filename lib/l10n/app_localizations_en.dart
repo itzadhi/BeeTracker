@@ -285,7 +285,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiConsentBody =>
-      'AI features need to send related data to the third-party AI provider you configure:\n\n• Who it goes to: by default Zhipu GLM (open.bigmodel.cn, operated by Zhipu); if you configure another third-party AI service, it goes to the provider you entered.\n• What is sent: the content you actively use for recognition/chat — receipt images, voice recordings, text you type, plus the category names, account names and relevant transaction records needed to complete recognition/analysis.\n• Purpose: only for bill recognition, bookkeeping and chats you initiate; BeeTracker itself does not collect or store this data.\n\nThe data is processed by that third-party provider under its own privacy policy. Enabling means you consent to the data sharing above.';
+      'AI features need to send related data to the third-party AI provider you configure:\n\n• Who it goes to: by default Zhipu GLM (open.bigmodel.cn, operated by Zhipu); if you configure another third-party AI service, it goes to the provider you entered.\n• What is sent: the content you actively use for recognition/chat — receipt images, voice recordings, text you type, plus the category names, account names and relevant transaction records needed to complete recognition/analysis.\n• Purpose: only for bill recognition, bookkeeping and chats you initiate; Wave Tracker itself does not collect or store this data.\n\nThe data is processed by that third-party provider under its own privacy policy. Enabling means you consent to the data sharing above.';
 
   @override
   String get aiConsentAgree => 'Agree & enable';
@@ -413,7 +413,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceRecordingPermissionDeniedMessage =>
-      'Voice billing requires microphone permission. Please allow BeeTracker to access the microphone in System Settings.';
+      'Voice billing requires microphone permission. Please allow Wave Tracker to access the microphone in System Settings.';
 
   @override
   String voiceRecordingStartFailed(String error) {
@@ -873,7 +873,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splashSlogan => 'Record Every Drop';
 
   @override
-  String get splashSecurityTitle => 'Open Source Data Security';
+  String get splashSecurityTitle => 'Private Data Security';
 
   @override
   String get splashSecurityFeature1 =>
@@ -881,7 +881,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splashSecurityFeature2 =>
-      '• Open source code transparency, trustworthy security';
+      '• Local-first storage with encrypted cloud sync';
 
   @override
   String get splashSecurityFeature3 =>
@@ -891,7 +891,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splashPreparingRecords => 'Getting your records ready';
 
   @override
-  String get splashSecuritySummary => 'Local data · Open source';
+  String get splashSecuritySummary => 'Local data · Encrypted sync';
 
   @override
   String get splashSecurityCaption =>
@@ -901,7 +901,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splashSecurityLocalTitle => 'Local storage';
 
   @override
-  String get splashSecurityOpenTitle => 'Open source';
+  String get splashSecurityOpenTitle => 'Private & Secure';
 
   @override
   String get splashSecuritySyncTitle => 'Optional cloud sync';
@@ -1418,7 +1418,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Are you sure you want to delete this record?';
 
   @override
-  String get mineSlogan => 'BeeTracker, Every Penny Counts';
+  String get mineSlogan => 'Wave Tracker, Every Penny Counts';
 
   @override
   String get mineDisplayNameEditTitle => 'Set nickname';
@@ -1696,7 +1696,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mineShareApp => 'Share App';
 
   @override
-  String get mineShareWithFriends => 'Share BeeTracker with friends';
+  String get mineShareWithFriends => 'Share Wave Tracker with friends';
 
   @override
   String get mineCopyPromoText => 'Copy Promo Text';
@@ -1717,7 +1717,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharePosterFeature1 => 'Data Security·You Control';
 
   @override
-  String get sharePosterFeature2 => 'Open Source·Auditable';
+  String get sharePosterFeature2 => 'Fast · Reliable';
 
   @override
   String get sharePosterFeature3 => 'AI Smart·Photo & Voice';
@@ -1732,16 +1732,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharePosterFeature6 => 'Self-Hosted Cloud·Free Forever';
 
   @override
-  String get sharePosterScanText => 'Scan to visit open source project';
+  String get sharePosterScanText => 'Scan to get Wave Tracker';
 
   @override
-  String get appPromoTagOpenSource => 'Open Source';
+  String get appPromoTagOpenSource => 'Private';
 
   @override
   String get appPromoTagFree => 'Free';
 
   @override
-  String get appPromoFooterText => 'Track every penny, trace every moment';
+  String get appPromoFooterText => 'Track every rupee, trace every moment';
 
   @override
   String userProfileJourneyYears(int years) {
@@ -1786,7 +1786,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareGuidanceCopyText =>
-      'Track my expenses with BeeTracker - open source, free & ad-free! 🐝 Download: https://github.com/itzadhi/BeeTracker';
+      'Track expenses with Wave Tracker — fast, clean, and ad-free.';
 
   @override
   String get shareGuidanceCopied => 'Text copied';
@@ -2190,18 +2190,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mineSupportAuthorSubtitle(String count) {
-    return 'Open source, $count stars';
+    return 'Wave Tracker';
   }
 
   @override
-  String get githubStarGuideTitle => 'How to Star the Project';
+  String get githubStarGuideTitle => 'Wave Tracker';
 
   @override
-  String get githubStarGuideContent =>
-      'After tapping the button below to open GitHub, tap the area marked in the image to complete the Star';
+  String get githubStarGuideContent => 'Thanks for using Wave Tracker.';
 
   @override
-  String get githubStarGuideButton => 'Go to GitHub';
+  String get githubStarGuideButton => 'Close';
 
   @override
   String get categoryEditTitle => 'Edit Category';
@@ -2378,7 +2377,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get categoryShareSubject => 'BeeTracker Category Configuration';
+  String get categoryShareSubject => 'Wave Tracker Category Configuration';
 
   @override
   String get categoryShareFailed => 'Share failed';
@@ -3018,11 +3017,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderIOSInstructions =>
-      '🍎 iOS notification settings:\n• Settings > Notifications > BeeTracker\n• Enable \"Allow Notifications\"\n• Set notification style: Banner or Alert\n• Enable sound and vibration\n\n⚠️ Important Note:\n• iOS local notifications depend on app process\n• Do not force quit app from task manager\n• Notifications work when app is in background or foreground\n• Force quitting will disable notifications\n\n💡 Usage Tips:\n• Simply press Home button to exit app\n• iOS will manage background apps automatically\n• Keep app in background to receive reminders';
+      '🍎 iOS notification settings:\n• Settings > Notifications > Wave Tracker\n• Enable \"Allow Notifications\"\n• Set notification style: Banner or Alert\n• Enable sound and vibration\n\n⚠️ Important Note:\n• iOS local notifications depend on app process\n• Do not force quit app from task manager\n• Notifications work when app is in background or foreground\n• Force quitting will disable notifications\n\n💡 Usage Tips:\n• Simply press Home button to exit app\n• iOS will manage background apps automatically\n• Keep app in background to receive reminders';
 
   @override
   String get reminderAndroidInstructions =>
-      'If notifications don\'t work properly, check:\n• App is allowed to send notifications\n• Disable battery optimization/power saving for app\n• Allow app to run in background and auto-start\n• Android 12+ needs exact alarm permission\n\n📱 Xiaomi phone special settings:\n• Settings > App Management > BeeTracker > Notification Management\n• Tap \"Recording Reminder\" channel\n• Set importance to \"Urgent\" or \"High\"\n• Enable \"Banner notifications\", \"Sound\", \"Vibration\"\n• Security Center > App Management > Permissions > Auto-start\n\n🔒 Lock background methods:\n• Find BeeTracker in recent tasks\n• Pull down app card to show lock icon\n• Tap lock icon to prevent cleanup';
+      'If notifications don\'t work properly, check:\n• App is allowed to send notifications\n• Disable battery optimization/power saving for app\n• Allow app to run in background and auto-start\n• Android 12+ needs exact alarm permission\n\n📱 Xiaomi phone special settings:\n• Settings > App Management > Wave Tracker > Notification Management\n• Tap \"Recording Reminder\" channel\n• Set importance to \"Urgent\" or \"High\"\n• Enable \"Banner notifications\", \"Sound\", \"Vibration\"\n• Security Center > App Management > Permissions > Auto-start\n\n🔒 Lock background methods:\n• Find Wave Tracker in recent tasks\n• Pull down app card to show lock icon\n• Tap lock icon to prevent cleanup';
 
   @override
   String get categoryDetailLoadFailed => 'Load failed';
@@ -3151,7 +3150,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudWebdavPasswordLabel => 'Password';
 
   @override
-  String get cloudWebdavPathHint => '/BeeTracker';
+  String get cloudWebdavPathHint => '/Wave Tracker';
 
   @override
   String get cloudS3EndpointLabel => 'Endpoint';
@@ -3181,7 +3180,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudS3BucketLabel => 'Bucket Name';
 
   @override
-  String get cloudS3BucketHint => 'beecount-data';
+  String get cloudS3BucketHint => 'wave-tracker-data';
 
   @override
   String get cloudS3UseSSLLabel => 'Use HTTPS';
@@ -3197,7 +3196,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudSupabaseBucketHint =>
-      'Leave blank for default: beecount-backups';
+      'Leave blank for default: wave-tracker-backups';
 
   @override
   String get authRememberAccount => 'Remember account';
@@ -3379,7 +3378,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportCsvHeaderAttachments => 'Attachments';
 
   @override
-  String get exportShareText => 'BeeTracker Export File';
+  String get exportShareText => 'Wave Tracker Export File';
 
   @override
   String get exportSuccessTitle => 'Export Successful';
@@ -3607,14 +3606,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateDownloadFailedTitle => 'Download Failed';
 
   @override
-  String get updateGoToGitHub => 'Go to GitHub';
+  String get updateGoToGitHub => 'Download Update';
 
   @override
   String get updateCannotOpenLink => 'Cannot open link';
 
   @override
   String get updateManualVisit =>
-      'Please manually visit in browser:\\nhttps://github.com/itzadhi/BeeTracker/releases';
+      'Open https://beetracker-api.vercel.app/releases in your browser.';
 
   @override
   String get updateNoLocalApkTitle => 'No Update Package Found';
@@ -3790,7 +3789,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Go to System Settings > App Management';
 
   @override
-  String get updateNotificationGuideStep2 => 'Find \\\"BeeTracker\\\" app';
+  String get updateNotificationGuideStep2 => 'Find \\\"Wave Tracker\\\" app';
 
   @override
   String get updateNotificationGuideStep3 => 'Enable notification permissions';
@@ -4074,14 +4073,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudCustomS3Subtitle => 'AWS S3 / Cloudflare R2 / MinIO';
 
   @override
-  String get cloudBeeCountCloudTitle => 'BeeTracker Cloud';
+  String get cloudBeeCountCloudTitle => 'Wave Tracker Cloud';
 
   @override
   String get cloudBeeCountCloudSubtitle =>
       'Self-hosted · Incremental sync · Multi-device';
 
   @override
-  String get cloudConfigureBeeCountCloudTitle => 'Configure BeeTracker Cloud';
+  String get cloudConfigureBeeCountCloudTitle => 'Configure Wave Tracker Cloud';
 
   @override
   String get cloudBeeCountCloudUrlLabel => 'Server URL';
@@ -4681,7 +4680,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The previously downloaded installation package is incomplete or corrupted. Delete and re-download?';
 
   @override
-  String get welcomeTitle => 'Welcome to BeeTracker';
+  String get welcomeTitle => 'Welcome to Wave Tracker';
 
   @override
   String get welcomeDescription =>
@@ -4717,7 +4716,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeCloudSyncDescription =>
-      'BeeTracker supports multiple sync methods - your data, your control';
+      'Wave Tracker supports multiple sync methods - your data, your control';
 
   @override
   String get welcomeCloudSyncFeature1 =>
@@ -4725,7 +4724,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeCloudSyncFeature2 =>
-      'BeeTracker Cloud self-hosted (real-time multi-device + Web UI)';
+      'Wave Tracker Cloud self-hosted (real-time multi-device + Web UI)';
 
   @override
   String get welcomeCloudSyncFeature3 =>
@@ -4815,7 +4814,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get iosWidgetStep2 => 'Tap the \"+\" button in upper left corner';
 
   @override
-  String get iosWidgetStep3 => 'Search and select \"BeeTracker\"';
+  String get iosWidgetStep3 => 'Search and select \"Wave Tracker\"';
 
   @override
   String get iosWidgetStep4 =>
@@ -4828,7 +4827,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get androidWidgetStep2 => 'Select \"Widgets\"';
 
   @override
-  String get androidWidgetStep3 => 'Find and long press \"BeeTracker\" widget';
+  String get androidWidgetStep3 =>
+      'Find and long press \"Wave Tracker\" widget';
 
   @override
   String get androidWidgetStep4 => 'Drag to suitable position on home screen';
@@ -4838,7 +4838,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetDescription =>
-      'Widgets show your latest ledger snapshot. When BeeTracker follows the system, the widget can switch its language and appearance on the Home Screen.';
+      'Widgets show your latest ledger snapshot. When Wave Tracker follows the system, the widget can switch its language and appearance on the Home Screen.';
 
   @override
   String get widgetQuickEntryTitle => 'Quick Entry';
@@ -4848,7 +4848,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'On the medium Overview widget, tap the left side to add an expense or the right side to add income. Tap Quick Add to enter an expense. For a transfer, use beetracker://new?type=transfer in Shortcuts.';
 
   @override
-  String get appName => 'BeeTracker';
+  String get appName => 'Wave Tracker';
 
   @override
   String get monthSuffix => '';
@@ -4940,11 +4940,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iosAutoShortcutStep3 =>
-      'Search and add \"BeeTracker - Auto Billing\" action';
+      'Search and add \"Wave Tracker - Auto Billing\" action';
 
   @override
   String get iosAutoShortcutStep4 =>
-      'Set the screenshot parameter of \"BeeTracker\" to the previous \"Screenshot\"';
+      'Set the screenshot parameter of \"Wave Tracker\" to the previous \"Screenshot\"';
 
   @override
   String get iosAutoShortcutStep5 =>
@@ -5246,28 +5246,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudTutorialIntro =>
-      'BeeTracker Cloud is a self-hosted sync server that supports real-time multi-device collaboration. The flow is simple:';
+      'Wave Tracker Cloud is a self-hosted sync server that supports real-time multi-device collaboration. The flow is simple:';
 
   @override
   String get cloudTutorialStep1Title => 'Step 1: Deploy or join a server';
 
   @override
   String get cloudTutorialStep1Desc =>
-      'Self-host with one Docker command (see the Docker guide in GitHub README). Or join an existing BeeTracker Cloud server run by a friend / team.';
+      'Self-host with one Docker command (see the Docker guide in GitHub README). Or join an existing Wave Tracker Cloud server run by a friend / team.';
 
   @override
   String get cloudTutorialStep2Title => 'Step 2: Get an account';
 
   @override
   String get cloudTutorialStep2Desc =>
-      'BeeTracker Cloud does NOT offer self-registration (to prevent abuse on public servers). If you self-host: the first Docker boot prints a random admin email + password to the logs — use that. Joining someone else\'s server: ask the admin to create an account for you in Web → Users.';
+      'Wave Tracker Cloud does NOT offer self-registration (to prevent abuse on public servers). If you self-host: the first Docker boot prints a random admin email + password to the logs — use that. Joining someone else\'s server: ask the admin to create an account for you in Web → Users.';
 
   @override
   String get cloudTutorialStep3Title => 'Step 3: Login + enable sync';
 
   @override
   String get cloudTutorialStep3Desc =>
-      'In the app, pick BeeTracker Cloud, enter the server URL and the account you got in step 2. First login uploads your entire local ledger; every subsequent edit is pushed in real time.';
+      'In the app, pick Wave Tracker Cloud, enter the server URL and the account you got in step 2. First login uploads your entire local ledger; every subsequent edit is pushed in real time.';
 
   @override
   String get cloudTutorialStep4Title => 'Step 4: Login from other devices';
@@ -5431,11 +5431,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareBillingGuide =>
-      'When you see a payment screenshot in your banking app, UPI app, or Photos, tap \"Share\" and choose \"BeeTracker\" to auto-recognize the amount, merchant, and time and create a transaction — no need to save the screenshot first.';
+      'When you see a payment screenshot in your banking app, UPI app, or Photos, tap \"Share\" and choose \"Wave Tracker\" to auto-recognize the amount, merchant, and time and create a transaction — no need to save the screenshot first.';
 
   @override
   String get shareBillingActionHint =>
-      'Recognized automatically in the background after sharing — no need to open BeeTracker';
+      'Recognized automatically in the background after sharing — no need to open Wave Tracker';
 
   @override
   String get automation => 'Automation';
@@ -5511,7 +5511,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDeveloperStory =>
-      'I started tracking my expenses in 2015 as an intern, and I\'ve kept the habit for over a decade. Concerned about ads, paywalls, privacy risks, and apps shutting down, I decided to build my own — first as a small tool for myself and my family.\n\nIn September 2025, BeeTracker launched its first version. Honestly, I had no idea if anyone would use it. But gradually, feedback started coming in — someone said they finally found a clean budgeting app, others offered great suggestions, and some quietly left five-star reviews. Every single message reminded me this was worth continuing.\n\nBeeTracker is ad-free, subscription-free, and fully open source. All your data stays on your device and is never uploaded to any third-party server. But publishing and maintaining an app isn\'t free — developer accounts, servers, and other costs are currently covered by community donations, and every system update, bug fix, and new feature is built outside of my day job.\n\nIf BeeTracker has been helpful to you, a rating, a share, or a donation would help this little project go further. Thank you for your trust.';
+      'I started tracking my expenses in 2015 as an intern, and I\'ve kept the habit for over a decade. Concerned about ads, paywalls, privacy risks, and apps shutting down, I decided to build my own — first as a small tool for myself and my family.\n\nIn September 2025, Wave Tracker launched its first version. Honestly, I had no idea if anyone would use it. But gradually, feedback started coming in — someone said they finally found a clean budgeting app, others offered great suggestions, and some quietly left five-star reviews. Every single message reminded me this was worth continuing.\n\nWave Tracker is ad-free, subscription-free, and fully open source. All your data stays on your device and is never uploaded to any third-party server. But publishing and maintaining an app isn\'t free — developer accounts, servers, and other costs are currently covered by community donations, and every system update, bug fix, and new feature is built outside of my day job.\n\nIf Wave Tracker has been helpful to you, a rating, a share, or a donation would help this little project go further. Thank you for your trust.';
 
   @override
   String get aboutRelatedProducts => 'More Products';
@@ -5524,7 +5524,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutBeeAssetsIntro =>
-      'BeeTracker focuses on daily cash flow; BeeAssets is its sibling product, focused on asset portfolio visualization: net worth trends across accounts, property / investment / crypto classification, returns, holding period, and allocation breakdown.';
+      'Wave Tracker focuses on daily cash flow; BeeAssets is its sibling product, focused on asset portfolio visualization: net worth trends across accounts, property / investment / crypto classification, returns, holding period, and allocation breakdown.';
 
   @override
   String get aboutBeeDNS => 'BeeDNS';
@@ -5687,7 +5687,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logShareSaveFailed => 'Couldn’t save the file. You can try again.';
 
   @override
-  String get logShareSubject => 'BeeTracker logs';
+  String get logShareSubject => 'Wave Tracker logs';
 
   @override
   String get configImportExportTitle => 'Config Import/Export';
@@ -5710,7 +5710,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get configExportSubtitle => 'Export current config to YAML file';
 
   @override
-  String get configExportShareSubject => 'BeeTracker Config File';
+  String get configExportShareSubject => 'Wave Tracker Config File';
 
   @override
   String get configExportSuccess => 'Config exported successfully';
@@ -6480,7 +6480,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get donationDescriptionDetail =>
-      'Thank you for using BeeTracker! If this app helps you, feel free to buy the developer a coffee as encouragement. Your support is my motivation to keep improving.';
+      'Thank you for using Wave Tracker! If this app helps you, feel free to buy the developer a coffee as encouragement. Your support is my motivation to keep improving.';
 
   @override
   String get donationNoFeatures =>
@@ -6494,7 +6494,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String donationThankYouMessage(String productName) {
-    return 'Thank you for purchasing $productName! Your support means a lot to me. I will continue to improve BeeTracker to make it even better!';
+    return 'Thank you for purchasing $productName! Your support means a lot to me. I will continue to improve Wave Tracker to make it even better!';
   }
 
   @override
@@ -6871,7 +6871,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tagShareSubject => 'BeeTracker Tags Configuration';
+  String get tagShareSubject => 'Wave Tracker Tags Configuration';
 
   @override
   String get tagShareFailed => 'Share failed';
@@ -7575,7 +7575,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLockBiometricDesc => 'Use Face ID or fingerprint to unlock';
 
   @override
-  String get appLockBiometricReason => 'Verify identity to unlock BeeTracker';
+  String get appLockBiometricReason => 'Verify identity to unlock Wave Tracker';
 
   @override
   String get appLockTimeout => 'Auto-lock Timeout';
@@ -8062,11 +8062,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedInviteInstruction =>
-      'Send the code or short link to the other person. After they install BeeTracker, they can tap the link or enter the code from \"Me → Join shared ledger\".';
+      'Send the code or short link to the other person. After they install Wave Tracker, they can tap the link or enter the code from \"Me → Join shared ledger\".';
 
   @override
   String sharedInviteShareText(String ledger, String code, String url) {
-    return 'I\'m inviting you to BeeTracker shared ledger \"$ledger\".\n\nCode: $code\nLink: $url\n\nTap the link, or open BeeTracker → Me → Join shared ledger and enter this code.';
+    return 'I\'m inviting you to Wave Tracker shared ledger \"$ledger\".\n\nCode: $code\nLink: $url\n\nTap the link, or open Wave Tracker → Me → Join shared ledger and enter this code.';
   }
 
   @override
@@ -8997,7 +8997,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get annualReportDownloadHint =>
-      'Scan to download BeeTracker and start bookkeeping';
+      'Scan to download Wave Tracker and start bookkeeping';
 
   @override
   String get attachmentKeepOriginal => 'Keep Original Attachments';
@@ -9253,7 +9253,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sharePosterAppText => 'BeeTracker - Simple Ledger';
+  String get sharePosterAppText => 'Wave Tracker - Simple Ledger';
 
   @override
   String get sharePosterDefaultLedgerName => 'Default Ledger';
@@ -9387,7 +9387,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get logExportTitle => '=== BeeTracker log export ===';
+  String get logExportTitle => '=== Wave Tracker log export ===';
 
   @override
   String logExportTime(String time) {
@@ -9571,10 +9571,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get v4HomeMonthShare => 'Share monthly summary';
 
   @override
-  String get v4HomeBrandShow => 'Show BeeTracker branding';
+  String get v4HomeBrandShow => 'Show Wave Tracker branding';
 
   @override
-  String get v4HomeBrandHide => 'Hide BeeTracker branding';
+  String get v4HomeBrandHide => 'Hide Wave Tracker branding';
 
   @override
   String get v4HomeMonthExpense => 'Monthly expenses';
@@ -10851,17 +10851,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinPreviewIncome => 'Freelance income';
 
   @override
-  String get cloudVersionRecommendCloudTitle => 'Upgrade BeeTracker Cloud';
+  String get cloudVersionRecommendCloudTitle => 'Upgrade Wave Tracker Cloud';
 
   @override
   String get cloudVersionRequireCloudTitle =>
-      'BeeTracker Cloud Upgrade Required';
+      'Wave Tracker Cloud Upgrade Required';
 
   @override
-  String get cloudVersionRecommendAppTitle => 'Update BeeTracker App';
+  String get cloudVersionRecommendAppTitle => 'Update Wave Tracker App';
 
   @override
-  String get cloudVersionRequireAppTitle => 'BeeTracker App Update Required';
+  String get cloudVersionRequireAppTitle => 'Wave Tracker App Update Required';
 
   @override
   String get cloudVersionHomePauseCloudTitle => 'Sync Paused · Upgrade Cloud';
@@ -10881,12 +10881,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudVersionRecommendAppDesc(String target) {
-    return 'Your Cloud server is running a newer version. Update BeeTracker App to v$target+ for the best matched experience.';
+    return 'Your Cloud server is running a newer version. Update Wave Tracker App to v$target+ for the best matched experience.';
   }
 
   @override
   String cloudVersionRequireAppDesc(String server, String target) {
-    return 'Cloud v$server requires BeeTracker App v$target+. Cloud sync is paused while local bookkeeping continues normally.';
+    return 'Cloud v$server requires Wave Tracker App v$target+. Cloud sync is paused while local bookkeeping continues normally.';
   }
 
   @override
@@ -10901,7 +10901,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudVersionHomeRecommendAppDesc(String server, String target) {
-    return 'Cloud is now v$server. Update BeeTracker App to v$target+ to stay matched.';
+    return 'Cloud is now v$server. Update Wave Tracker App to v$target+ to stay matched.';
   }
 
   @override
@@ -10980,27 +10980,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudTestSuccessVersionMatched(String version) {
-    return 'Connected · BeeTracker Cloud v$version (matched with current App)';
+    return 'Connected · Wave Tracker Cloud v$version (matched with current App)';
   }
 
   @override
   String cloudTestVersionRecommendCloud(String version, String target) {
-    return 'Connected to BeeTracker Cloud v$version, below recommended v$target. Upgrading the server is advised, though you can still save and use it.';
+    return 'Connected to Wave Tracker Cloud v$version, below recommended v$target. Upgrading the server is advised, though you can still save and use it.';
   }
 
   @override
   String cloudTestVersionRequireCloud(String version, String target) {
-    return 'Reached BeeTracker Cloud v$version, below minimum required v$target. Please upgrade the server before syncing.';
+    return 'Reached Wave Tracker Cloud v$version, below minimum required v$target. Please upgrade the server before syncing.';
   }
 
   @override
   String cloudTestVersionRecommendApp(String version, String target) {
-    return 'Connected to BeeTracker Cloud v$version. This server recommends BeeTracker App v$target+.';
+    return 'Connected to Wave Tracker Cloud v$version. This server recommends Wave Tracker App v$target+.';
   }
 
   @override
   String cloudTestVersionRequireApp(String version, String target) {
-    return 'Reached BeeTracker Cloud v$version, which requires BeeTracker App v$target+. Please update the app before syncing.';
+    return 'Reached Wave Tracker Cloud v$version, which requires Wave Tracker App v$target+. Please update the app before syncing.';
   }
 
   @override
@@ -11064,11 +11064,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get githubTokenSetupDescWithUpdate =>
-      'Enter a zero-scope (public read-only) GitHub token to avoid 403 update rate limits and verify your contributions & donations across all BeeTracker repos.';
+      'Enter a zero-scope (public read-only) GitHub token to avoid 403 update rate limits and verify your contributions & donations across all Wave Tracker repos.';
 
   @override
   String get githubTokenSetupDescCommunityOnly =>
-      'Enter a zero-scope (public read-only) GitHub token to verify your contributions across BeeTracker repositories and unlock community honors.';
+      'Enter a zero-scope (public read-only) GitHub token to verify your contributions across Wave Tracker repositories and unlock community honors.';
 
   @override
   String githubTokenExpiredDesc(String token) {
@@ -11137,7 +11137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get githubBenefitRewardsValue => 'Halo · Skins · Poster seal';
 
   @override
-  String get githubStarredMain => 'Starred BeeTracker';
+  String get githubStarredMain => 'Starred Wave Tracker';
 
   @override
   String get githubNotStarredMain => 'Not starred yet';
@@ -11164,7 +11164,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get githubContributionsEmpty =>
-      'No commits, PRs, or issues found yet across BeeTracker repositories.';
+      'No commits, PRs, or issues found yet across Wave Tracker repositories.';
 
   @override
   String get githubDonationTitle => 'Project Support';
@@ -11174,7 +11174,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get githubDonationThanks =>
-      'Thank you for supporting BeeTracker — every contribution helps the project grow steadily.';
+      'Thank you for supporting Wave Tracker — every contribution helps the project grow steadily.';
 
   @override
   String get githubMaintainerHonorNote =>
@@ -11268,12 +11268,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String githubGreetingMaintainer(String login) {
-    return 'Creator of BeeTracker · @$login';
+    return 'Wave Tracker';
   }
 
   @override
   String githubGreetingCoCreator(int commits, String amount) {
-    return 'Co-creating BeeTracker · $commits commits · ¥$amount supported';
+    return 'Co-creating Wave Tracker · $commits commits · ¥$amount supported';
   }
 
   @override
@@ -11287,14 +11287,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get githubGreetingStargazer => 'Thanks for starring BeeTracker';
+  String get githubGreetingStargazer => 'Thanks for using Wave Tracker';
 
   @override
-  String get mineProfileBindGitHub => 'Link GitHub';
+  String get mineProfileBindGitHub => 'Account';
 
   @override
   String get mineProfileBindGitHubSubtitle =>
-      'Unlock open-source badges, halos & skins';
+      'Manage your Wave Tracker profile';
 
   @override
   String get githubHonorTiersAction => 'Honor Tiers';
@@ -11317,7 +11317,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get githubHonorRuleStargazer =>
-      'Star the main repo itzadhi/BeeTracker';
+      'Star the main repo itzadhi/Wave Tracker';
 
   @override
   String get githubHonorRuleBuilder =>

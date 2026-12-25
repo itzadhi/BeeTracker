@@ -50,9 +50,9 @@ String groupIndianDigits(String intPart) {
 }
 
 /// Formats a percentage with rounding BEFORE the sign decision.
-/// Zero always renders without `+` or `-` (e.g. `0.0%`).
+/// Trailing zeros are trimmed (`0.0%` -> `0%`, `9.0%` -> `9%`).
 String formatSignedPercent(double pct, {int decimals = 1}) {
-  final parts = _roundMoneyParts(pct, decimals, trimZeros: false);
+  final parts = _roundMoneyParts(pct, decimals, trimZeros: true);
   final numStr = parts.decPart.isEmpty
       ? parts.intPart
       : '${parts.intPart}.${parts.decPart}';
@@ -119,7 +119,7 @@ String formatMoneyCompact(
 String formatInrGrouped(
   double value, {
   int decimals = 2,
-  bool trimZeros = false,
+  bool trimZeros = true,
   bool signed = false,
   bool showCurrency = false,
 }) {

@@ -148,6 +148,7 @@ class TransactionEditUtils {
                   initialKind:
                       transaction.type, // 'expense', 'income', 或 'transfer'
                   quickAdd: true,
+                  initialLedgerId: transaction.ledgerId,
                   initialCategoryId: initialCategoryId,
                   initialAmount: transaction.amount,
                   initialDate: transaction.happenedAt,

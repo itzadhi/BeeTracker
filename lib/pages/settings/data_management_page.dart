@@ -64,7 +64,7 @@ class _DataManagementPageState extends ConsumerState<DataManagementPage>
         : allOk
             ? l.mineImportCompleteAllSuccess
             : complete
-                ? '${l.commonSuccess} ${p.ok}，${l.commonFailed} ${p.fail}'
+                ? '${l.commonSuccess} ${p.ok}, ${l.commonFailed} ${p.fail}'
                 : null;
     return V4PageScaffold(
         body: Column(children: [

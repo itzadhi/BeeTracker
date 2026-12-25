@@ -6,6 +6,7 @@ import '../../../../data/db.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../utils/category_utils.dart';
 import '../../../../utils/currencies.dart';
+import '../../../../utils/format_money.dart';
 import 'poster_projection.dart';
 
 /// A read-only snapshot. Receipt options never write back to the transaction.
@@ -44,9 +45,7 @@ class TransactionReceipt extends StatelessWidget {
     final currency =
         tx.currencyCode ?? data.account?.currency ?? data.ledger.currency;
     final amount =
-        NumberFormat.currency(locale: locale, name: currency, symbol: '')
-            .format(tx.amount.abs())
-            .trim();
+        formatMoneyCompact(tx.amount.abs(), maxDecimals: 2, trimZeros: true);
     final kind = switch (tx.type) {
       'income' => l.homeIncome,
       'transfer' => l.transferTitle,

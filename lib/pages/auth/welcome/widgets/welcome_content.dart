@@ -158,7 +158,7 @@ mixin _WelcomeContent on ConsumerState<WelcomePage>, _WelcomeActions {
         BeeSurface(
             child: Column(children: [
           BeeMenuRow(
-              title: 'BeeCount Cloud',
+              title: 'Wave Tracker Cloud',
               subtitle: l.welcomeCloudSyncFeature2,
               leading: const BeeLineIcon('Database', size: 21)),
           const Divider(height: 1),
@@ -182,23 +182,12 @@ mixin _WelcomeContent on ConsumerState<WelcomePage>, _WelcomeActions {
         BeeSurface(
             child: Column(children: [
           BeeMenuRow(
-              title: l.welcomePrivacyFeature1,
-              leading: const BeeLineIcon('Code', size: 21)),
-          BeeMenuRow(
               title: l.welcomePrivacyFeature2,
               leading: const BeeLineIcon('ShieldCheck', size: 21)),
-          BeeMenuRow(
-              title: l.welcomeOpenSourceFeature1,
-              leading: const BeeLineIcon('Users', size: 21)),
         ])),
         const SizedBox(height: 12),
         BeeSurface(
             child: Column(children: [
-          BeeMenuRow(
-              title: l.welcomeViewGitHub,
-              leading: const BeeLineIcon('ExternalLink', size: 20),
-              onTap: () => _launchGitHub(context)),
-          const Divider(height: 1),
           BeeMenuRow(
               title: l.aboutPrivacyPolicy,
               leading: const BeeLineIcon('FileText', size: 20),
