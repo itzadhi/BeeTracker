@@ -198,35 +198,37 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
   ref.onDispose(() => disposed = true);
 
   try {
-    // Ensure base providers are initialized
+    // Ensure base providers are initialized (bounded timeout prevents endless splash hangs).
     logger.info(tag, 'Initializing base configuration...');
-    await Future.wait([
-      ref.watch(primaryColorInitProvider.future),
-      ref.watch(themeModeInitProvider.future),
-      ref.watch(appInitProvider.future),
-      ref.watch(fontScaleInitProvider.future),
-      ref.watch(hideAmountsInitProvider.future),
-      ref.watch(compactAmountInitProvider.future),
-      ref.watch(homeSummaryPreferenceInitProvider.future),
-      ref.read(recordingCategoryColumnsProvider.future),
-      ref.read(recordingCategorySortProvider.future),
-      ref.watch(skinAnimationInitProvider.future),
-      ref.watch(skinCardMaterialInitProvider.future),
-      ref.watch(featureHighlightInitProvider.future),
-      ref.watch(showTransactionTimeInitProvider.future),
-      ref.watch(noteDisplayModeInitProvider.future),
-      ref.watch(noteHistoryPreferencesInitProvider.future),
-      ref.watch(smartBillingAutoTagsInitProvider.future),
-      ref.watch(smartBillingAutoAttachmentInitProvider.future),
-      ref.watch(incomeExpenseColorSchemeInitProvider.future),
-      ref.watch(displayNameInitProvider.future),
-      ref.watch(baseCurrencyInitProvider.future),
-      ref.watch(headerSkinInitProvider.future),
-      ref.watch(securityInitProvider.future),
-      // Upgrade reminders for APK distribution channels only restore local cache (no network), delivering results on the first frame of the home page.
-      // Delay starting by one event: Riverpod does not allow modifying other providers during provider initialization.
-      Future<void>(() => ref.read(appUpdateStateProvider.notifier).loadCached()),
-    ]);
+    try {
+      await Future.wait([
+        ref.watch(primaryColorInitProvider.future),
+        ref.watch(themeModeInitProvider.future),
+        ref.watch(appInitProvider.future),
+        ref.watch(fontScaleInitProvider.future),
+        ref.watch(hideAmountsInitProvider.future),
+        ref.watch(compactAmountInitProvider.future),
+        ref.watch(homeSummaryPreferenceInitProvider.future),
+        ref.read(recordingCategoryColumnsProvider.future),
+        ref.read(recordingCategorySortProvider.future),
+        ref.watch(skinAnimationInitProvider.future),
+        ref.watch(skinCardMaterialInitProvider.future),
+        ref.watch(featureHighlightInitProvider.future),
+        ref.watch(showTransactionTimeInitProvider.future),
+        ref.watch(noteDisplayModeInitProvider.future),
+        ref.watch(noteHistoryPreferencesInitProvider.future),
+        ref.watch(smartBillingAutoTagsInitProvider.future),
+        ref.watch(smartBillingAutoAttachmentInitProvider.future),
+        ref.watch(incomeExpenseColorSchemeInitProvider.future),
+        ref.watch(displayNameInitProvider.future),
+        ref.watch(baseCurrencyInitProvider.future),
+        ref.watch(headerSkinInitProvider.future),
+        ref.watch(securityInitProvider.future),
+        Future<void>(() => ref.read(appUpdateStateProvider.notifier).loadCached()),
+      ]).timeout(const Duration(seconds: 5));
+    } catch (e) {
+      logger.warning(tag, 'Base configuration timed out or failed, continuing: $e');
+    }
     logger.info(tag,
         'Base configuration initialization complete: ${DateTime.now().difference(stepTime).inMilliseconds}ms');
     stepTime = DateTime.now();
@@ -239,7 +241,9 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
     // repositoryProvider might not have ChangeTracker mounted because configuration is still being read asynchronously,
     // causing generated periodic transactions to miss local_changes, and the first cloud sync to be fast-skipped, dropping orders.
     try {
-      await ref.watch(activeCloudConfigProvider.future);
+      await ref
+          .watch(activeCloudConfigProvider.future)
+          .timeout(const Duration(seconds: 3));
     } catch (e) {
       logger.warning(tag, 'Failed to read cloud service configuration, continuing local periodic scan: $e');
     }
@@ -263,9 +267,8 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
     }
 
     if (disposed) return;
-    // Configuration can replace the repository or selected ledger while an
-    // async read is running. Only publish the final, still-current scope.
-    while (true) {
+    // Bound retries so a changing provider scope can never loop forever.
+    for (var attempt = 0; attempt < 3; attempt++) {
       final repo = ref.read(repositoryProvider);
 
       // Preload key data for the current ledger
@@ -302,7 +305,7 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
         // Preload budget overview to avoid home progress bar flashing
         timed('Budget Overview', ref.read(budgetOverviewProvider.future)),
         timed('Ledger Info', ref.read(currentLedgerProvider.future)),
-      ]);
+      ]).timeout(const Duration(seconds: 5));
 
       final monthlyResult = results[0] as (double, double);
       final preview = results[1] as HomeTransactionPreview;
@@ -335,10 +338,7 @@ final appSplashInitProvider = FutureProvider<void>((ref) async {
   } catch (e, stackTrace) {
     if (disposed) return;
     handoff.clear();
-    logger.error(tag, 'Failed to preload data', e, stackTrace);
-    // Keep the startup boundary retryable. A failed read must not become a
-    // "ready" Home with an empty list, a second spinner or stale cache.
-    rethrow;
+    logger.warning(tag, 'Preload incomplete, proceeding to app shell: $e', stackTrace);
   }
 
   // Calculate data preload duration
