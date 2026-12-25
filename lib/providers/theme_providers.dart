@@ -39,10 +39,6 @@ String serializeThemeMode(ThemeMode mode) {
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 
-/// Dedicated 4th appearance theme: warm dark orange bokeh background (`Bokeh`).
-/// Kept separate from pure-black `Dark` and clean `Light`.
-final bokehThemeProvider = StateProvider<bool>((ref) => false);
-
 final themeModeInitProvider = FutureProvider<void>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = prefs.getString('themeMode');
@@ -52,10 +48,6 @@ final themeModeInitProvider = FutureProvider<void>((ref) async {
       ref.read(themeModeProvider.notifier).state = parsed;
     }
   }
-  final savedBokeh = prefs.getBool('bokehThemeEnabled') ?? false;
-  if (ref.read(bokehThemeProvider) != savedBokeh) {
-    ref.read(bokehThemeProvider.notifier).state = savedBokeh;
-  }
   await restoreThemeModeFromAccount(ref);
 
   ref.listen<ThemeMode>(themeModeProvider, (prev, next) async {
@@ -63,10 +55,6 @@ final themeModeInitProvider = FutureProvider<void>((ref) async {
     await prefs.setString('themeMode', value);
     if (isApplyingFromServer) return;
     await _syncThemeModeToAccount(ref, value);
-  });
-
-  ref.listen<bool>(bokehThemeProvider, (prev, next) async {
-    await prefs.setBool('bokehThemeEnabled', next);
   });
 });
 

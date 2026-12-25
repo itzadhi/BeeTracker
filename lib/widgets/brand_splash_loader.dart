@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'brand_background.dart';
-
-/// First-frame in-app preloading screen matching the Android 12+ dark splash.
+/// First-frame in-app preloading screen matching the dark native launch splash.
 /// Respects reduced-motion preferences and shows a thin progress bar only if
 /// loading exceeds 400 ms.
 class BeeBrandSplashLoader extends StatefulWidget {
@@ -24,6 +22,8 @@ class _BeeBrandSplashLoaderState extends State<BeeBrandSplashLoader>
   AnimationController? _ctrl;
   Timer? _timer;
   bool _showProgress = false;
+
+  static const Color splashBg = Color(0xFF0B0705);
 
   @override
   void initState() {
@@ -53,46 +53,43 @@ class _BeeBrandSplashLoaderState extends State<BeeBrandSplashLoader>
         width: 108,
         height: 108,
         fit: BoxFit.cover,
-        semanticLabel: 'BeeTracker logo',
+        semanticLabel: 'Wave Tracker logo',
       ),
     );
 
     return Scaffold(
-      backgroundColor: BeeBrandBackground.bokehBase,
-      body: BeeBrandBackground(
-        useBokeh: true,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              reduceMotion || _ctrl == null
-                  ? logo
-                  : FadeTransition(
-                      opacity: Tween<double>(begin: 0.72, end: 1.0).animate(
-                        CurvedAnimation(
-                          parent: _ctrl!,
-                          curve: Curves.easeInOut,
-                        ),
+      backgroundColor: splashBg,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            reduceMotion || _ctrl == null
+                ? logo
+                : FadeTransition(
+                    opacity: Tween<double>(begin: 0.72, end: 1.0).animate(
+                      CurvedAnimation(
+                        parent: _ctrl!,
+                        curve: Curves.easeInOut,
                       ),
-                      child: logo,
                     ),
-              const SizedBox(height: 28),
-              SizedBox(
-                width: 120,
-                height: 3,
-                child: _showProgress
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: const LinearProgressIndicator(
-                          backgroundColor: Color(0x33FFFFFF),
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(Color(0xFFFFFFFF)),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
+                    child: logo,
+                  ),
+            const SizedBox(height: 28),
+            SizedBox(
+              width: 120,
+              height: 3,
+              child: _showProgress
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: const LinearProgressIndicator(
+                        backgroundColor: Color(0x33FFFFFF),
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(Color(0xFFFFFFFF)),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ],
         ),
       ),
     );

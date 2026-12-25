@@ -242,7 +242,6 @@ class _AppearanceSettingsPageState
     final t = BeeTheme.tokensOf(context);
     final scheme = Theme.of(context).colorScheme;
     final mode = ref.watch(themeModeProvider);
-    final bokehEnabled = ref.watch(bokehThemeProvider);
     final authUser = ref.watch(currentAuthUserProvider).valueOrNull;
     final avatarPath = ref.watch(avatarPathProvider).valueOrNull;
     final displayName = ref.watch(displayNameProvider);
@@ -404,65 +403,37 @@ class _AppearanceSettingsPageState
                               key: const ValueKey('theme-tile-system'),
                               label: 'System',
                               mode: ThemeMode.system,
-                              selected:
-                                  !bokehEnabled && mode == ThemeMode.system,
+                              selected: mode == ThemeMode.system,
                               tokens: t,
-                              onTap: () {
-                                ref.read(bokehThemeProvider.notifier).state =
-                                    false;
-                                ref.read(themeModeProvider.notifier).state =
-                                    ThemeMode.system;
-                              },
+                              onTap: () => ref
+                                  .read(themeModeProvider.notifier)
+                                  .state = ThemeMode.system,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: _AppearancePreviewTile(
                               key: const ValueKey('theme-tile-light'),
                               label: 'Light',
                               mode: ThemeMode.light,
-                              selected:
-                                  !bokehEnabled && mode == ThemeMode.light,
+                              selected: mode == ThemeMode.light,
                               tokens: t,
-                              onTap: () {
-                                ref.read(bokehThemeProvider.notifier).state =
-                                    false;
-                                ref.read(themeModeProvider.notifier).state =
-                                    ThemeMode.light;
-                              },
+                              onTap: () => ref
+                                  .read(themeModeProvider.notifier)
+                                  .state = ThemeMode.light,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: _AppearancePreviewTile(
                               key: const ValueKey('theme-tile-dark'),
                               label: 'Dark',
                               mode: ThemeMode.dark,
-                              selected: !bokehEnabled && mode == ThemeMode.dark,
+                              selected: mode == ThemeMode.dark,
                               tokens: t,
-                              onTap: () {
-                                ref.read(bokehThemeProvider.notifier).state =
-                                    false;
-                                ref.read(themeModeProvider.notifier).state =
-                                    ThemeMode.dark;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _AppearancePreviewTile(
-                              key: const ValueKey('theme-tile-premium'),
-                              label: 'Premium',
-                              mode: ThemeMode.dark,
-                              selected: bokehEnabled,
-                              isBokeh: true,
-                              tokens: t,
-                              onTap: () {
-                                ref.read(themeModeProvider.notifier).state =
-                                    ThemeMode.dark;
-                                ref.read(bokehThemeProvider.notifier).state =
-                                    true;
-                              },
+                              onTap: () => ref
+                                  .read(themeModeProvider.notifier)
+                                  .state = ThemeMode.dark,
                             ),
                           ),
                         ],
@@ -780,13 +751,11 @@ class _AppearancePreviewTile extends StatelessWidget {
     required this.selected,
     required this.tokens,
     required this.onTap,
-    this.isBokeh = false,
   });
 
   final String label;
   final ThemeMode mode;
   final bool selected;
-  final bool isBokeh;
   final BeeThemeTokens tokens;
   final VoidCallback onTap;
 
@@ -848,24 +817,6 @@ class _AppearancePreviewTile extends StatelessWidget {
   }
 
   Widget _buildPreviewBody() {
-    if (isBokeh) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/brand/app_bg_dark.webp',
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-          ),
-          const ColoredBox(color: Color(0x660B0705)),
-          const _MiniPhoneMockup(
-            bg: Colors.transparent,
-            card: Color(0x55161210),
-            pill: Color(0xFFFFFFFF),
-          ),
-        ],
-      );
-    }
     switch (mode) {
       case ThemeMode.light:
         return _MiniPhoneMockup(
