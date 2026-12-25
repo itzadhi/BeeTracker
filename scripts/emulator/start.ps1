@@ -1,5 +1,5 @@
 param(
-  [string]$AvdName = "bee_test",
+  [string]$AvdName = "bee_lite",
   [switch]$ColdBoot
 )
 
@@ -12,11 +12,12 @@ if (-not (Test-Path $emulator)) {
 
 $argsList = @(
   "-avd", $AvdName,
-  "-memory", "2048",
+  "-memory", "1536",
   "-cores", "4",
   "-gpu", "auto",
   "-no-audio",
-  "-no-boot-anim"
+  "-no-boot-anim",
+  "-no-snapshot"
 )
 if ($ColdBoot) {
   $argsList += "-no-snapshot-load"
