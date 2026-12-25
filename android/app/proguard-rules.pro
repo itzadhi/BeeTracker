@@ -126,3 +126,11 @@
 # OkHttp - required by uCrop 2.2.11 (image_cropper 10.0.0)
 -dontwarn okhttp3.**
 -keep class okhttp3.** { *; }
+
+# Keep OAuth deep-link, browser launch, and secure storage plugins for release builds
+-keep class com.llfbandit.app_links.** { *; }
+-keep class io.flutter.plugins.urllauncher.** { *; }
+-keep class com.it_nomads.fluttersecurestorage.** { *; }
+-keep class androidx.browser.** { *; }
+-dontwarn com.google.crypto.tink.**
+-keep class com.google.crypto.tink.** { *; }
