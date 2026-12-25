@@ -136,6 +136,9 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    - assets/brand/app_bg_dark.webp
+    - assets/brand/logo_mark.png
+    - assets/brand/logo_mono.png
     - assets/v4_gallery/
     - assets/logo.svg
     - assets/bee.svg
