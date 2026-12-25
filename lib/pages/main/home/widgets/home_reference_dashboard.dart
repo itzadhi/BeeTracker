@@ -8,6 +8,7 @@ import '../../../../providers.dart';
 import '../../../../providers/avatar_providers.dart';
 import '../../../../providers/budget_providers.dart';
 import '../../../../providers/cloud_heartbeat_provider.dart';
+import '../../../../services/update/app_update_controller.dart';
 import '../../../../theme.dart';
 import '../../../account/account_edit_page.dart';
 import '../../../account/accounts_page.dart';
@@ -48,6 +49,9 @@ class _HomeReferenceDashboardState
   void initState() {
     super.initState();
     _carouselCtrl.addListener(_onCarouselScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppUpdateController.checkAfterFirstFrame(context);
+    });
   }
 
   @override
