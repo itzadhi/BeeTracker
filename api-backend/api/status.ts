@@ -160,11 +160,12 @@ async function runChecks(): Promise<StatusPayload> {
       fetchLatestRelease({ origin: 'https://beetracker-api.vercel.app' }),
     ]);
     const releasesLatency = Date.now() - releasesStart;
-    const releasesStatus: ServiceState = releaseRes.ok
-      ? releasesLatency > 2000
-        ? 'degraded'
-        : 'operational'
-      : 'degraded';
+    const releasesStatus: ServiceState =
+      releaseRes.ok || releaseRes.code === 'NO_RELEASE_FOUND'
+        ? releasesLatency > 2000
+          ? 'degraded'
+          : 'operational'
+        : 'degraded';
 
     const avgLatency = Math.round(
       (db.latencyMs +
