@@ -16,7 +16,6 @@ import 'annual/bindings/annual_poster_projection.dart';
 import '../../data/db.dart';
 import '../../services/export/share_poster_types.dart';
 import '../../services/export/share_poster_service.dart';
-import '../shared/widgets/community_honor_widgets.dart';
 
 /// Annual report data
 class AnnualReportData {
@@ -436,16 +435,11 @@ class _AnnualReportPageState extends ConsumerState<AnnualReportPage> {
     ).whenComplete(() => loadingShown = false);
 
     try {
-      // Precache logo image
-      await precacheImage(const AssetImage('assets/logo2.png'), context);
+      // Precache Wave Tracker logo image
+      await precacheImage(const AssetImage('assets/brand/logo_mark.png'), context);
 
       // Create poster widget
-      final community = ref.read(githubCommunityProvider);
-      final Widget? communityMark = (community.isBound &&
-              community.prefs.showPosterStamp &&
-              community.profile!.hasPosterChopHonor)
-          ? CommunityPosterChop(profile: community.profile!)
-          : null;
+      const Widget? communityMark = null;
       final posterKey = GlobalKey();
       final poster = RepaintBoundary(
         key: posterKey,

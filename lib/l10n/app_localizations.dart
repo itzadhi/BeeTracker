@@ -538,7 +538,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiConsentBody.
   ///
   /// In en, this message translates to:
-  /// **'AI features need to send related data to the third-party AI provider you configure:\n\n• Who it goes to: by default Zhipu GLM (open.bigmodel.cn, operated by Zhipu); if you configure another third-party AI service, it goes to the provider you entered.\n• What is sent: the content you actively use for recognition/chat — receipt images, voice recordings, text you type, plus the category names, account names and relevant transaction records needed to complete recognition/analysis.\n• Purpose: only for bill recognition, bookkeeping and chats you initiate; BeeTracker itself does not collect or store this data.\n\nThe data is processed by that third-party provider under its own privacy policy. Enabling means you consent to the data sharing above.'**
+  /// **'AI features need to send related data to the third-party AI provider you configure:\n\n• Who it goes to: by default Zhipu GLM (open.bigmodel.cn, operated by Zhipu); if you configure another third-party AI service, it goes to the provider you entered.\n• What is sent: the content you actively use for recognition/chat — receipt images, voice recordings, text you type, plus the category names, account names and relevant transaction records needed to complete recognition/analysis.\n• Purpose: only for bill recognition, bookkeeping and chats you initiate; Wave Tracker itself does not collect or store this data.\n\nThe data is processed by that third-party provider under its own privacy policy. Enabling means you consent to the data sharing above.'**
   String get aiConsentBody;
 
   /// No description provided for @aiConsentAgree.
@@ -562,7 +562,7 @@ abstract class AppLocalizations {
   /// The application title
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker'**
+  /// **'Wave Tracker'**
   String get appTitle;
 
   /// No description provided for @tabHome.
@@ -784,7 +784,7 @@ abstract class AppLocalizations {
   /// No description provided for @voiceRecordingPermissionDeniedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Voice billing requires microphone permission. Please allow BeeTracker to access the microphone in System Settings.'**
+  /// **'Voice billing requires microphone permission. Please allow Wave Tracker to access the microphone in System Settings.'**
   String get voiceRecordingPermissionDeniedMessage;
 
   /// No description provided for @voiceRecordingStartFailed.
@@ -1054,7 +1054,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeAppTitle.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker'**
+  /// **'Wave Tracker'**
   String get homeAppTitle;
 
   /// No description provided for @homeSearch.
@@ -1594,7 +1594,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashAppName.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker'**
+  /// **'Wave Tracker'**
   String get splashAppName;
 
   /// No description provided for @splashSlogan.
@@ -1606,7 +1606,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashSecurityTitle.
   ///
   /// In en, this message translates to:
-  /// **'Open Source Data Security'**
+  /// **'Private Data Security'**
   String get splashSecurityTitle;
 
   /// No description provided for @splashSecurityFeature1.
@@ -1618,7 +1618,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashSecurityFeature2.
   ///
   /// In en, this message translates to:
-  /// **'• Open source code transparency, trustworthy security'**
+  /// **'• Local-first storage with encrypted cloud sync'**
   String get splashSecurityFeature2;
 
   /// No description provided for @splashSecurityFeature3.
@@ -1636,7 +1636,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashSecuritySummary.
   ///
   /// In en, this message translates to:
-  /// **'Local data · Open source'**
+  /// **'Local data · Encrypted sync'**
   String get splashSecuritySummary;
 
   /// No description provided for @splashSecurityCaption.
@@ -1654,7 +1654,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashSecurityOpenTitle.
   ///
   /// In en, this message translates to:
-  /// **'Open source'**
+  /// **'Private & Secure'**
   String get splashSecurityOpenTitle;
 
   /// No description provided for @splashSecuritySyncTitle.
@@ -2579,7 +2579,7 @@ abstract class AppLocalizations {
   /// No description provided for @mineSlogan.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker, Every Penny Counts'**
+  /// **'Wave Tracker, Every Penny Counts'**
   String get mineSlogan;
 
   /// No description provided for @mineDisplayNameEditTitle.
@@ -3101,7 +3101,7 @@ abstract class AppLocalizations {
   /// No description provided for @mineShareWithFriends.
   ///
   /// In en, this message translates to:
-  /// **'Share BeeTracker with friends'**
+  /// **'Share Wave Tracker with friends'**
   String get mineShareWithFriends;
 
   /// No description provided for @mineCopyPromoText.
@@ -3125,7 +3125,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharePosterAppName.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker'**
+  /// **'Wave Tracker'**
   String get sharePosterAppName;
 
   /// No description provided for @sharePosterSlogan.
@@ -3143,7 +3143,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharePosterFeature2.
   ///
   /// In en, this message translates to:
-  /// **'Open Source·Auditable'**
+  /// **'Fast · Reliable'**
   String get sharePosterFeature2;
 
   /// No description provided for @sharePosterFeature3.
@@ -3173,13 +3173,13 @@ abstract class AppLocalizations {
   /// No description provided for @sharePosterScanText.
   ///
   /// In en, this message translates to:
-  /// **'Scan to visit open source project'**
+  /// **'Scan to get Wave Tracker'**
   String get sharePosterScanText;
 
   /// No description provided for @appPromoTagOpenSource.
   ///
   /// In en, this message translates to:
-  /// **'Open Source'**
+  /// **'Private'**
   String get appPromoTagOpenSource;
 
   /// No description provided for @appPromoTagFree.
@@ -3191,7 +3191,7 @@ abstract class AppLocalizations {
   /// No description provided for @appPromoFooterText.
   ///
   /// In en, this message translates to:
-  /// **'Track every penny, trace every moment'**
+  /// **'Track every rupee, trace every moment'**
   String get appPromoFooterText;
 
   /// No description provided for @userProfileJourneyYears.
@@ -3275,7 +3275,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareGuidanceCopyText.
   ///
   /// In en, this message translates to:
-  /// **'Track my expenses with BeeTracker - open source, free & ad-free! 🐝 Download: https://github.com/itzadhi/BeeTracker'**
+  /// **'Track expenses with Wave Tracker — fast, clean, and ad-free.'**
   String get shareGuidanceCopyText;
 
   /// No description provided for @shareGuidanceCopied.
@@ -4020,25 +4020,25 @@ abstract class AppLocalizations {
   /// No description provided for @mineSupportAuthorSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Open source, {count} stars'**
+  /// **'Wave Tracker'**
   String mineSupportAuthorSubtitle(String count);
 
   /// No description provided for @githubStarGuideTitle.
   ///
   /// In en, this message translates to:
-  /// **'How to Star the Project'**
+  /// **'Wave Tracker'**
   String get githubStarGuideTitle;
 
   /// No description provided for @githubStarGuideContent.
   ///
   /// In en, this message translates to:
-  /// **'After tapping the button below to open GitHub, tap the area marked in the image to complete the Star'**
+  /// **'Thanks for using Wave Tracker.'**
   String get githubStarGuideContent;
 
   /// No description provided for @githubStarGuideButton.
   ///
   /// In en, this message translates to:
-  /// **'Go to GitHub'**
+  /// **'Close'**
   String get githubStarGuideButton;
 
   /// No description provided for @categoryEditTitle.
@@ -4362,7 +4362,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoryShareSubject.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Category Configuration'**
+  /// **'Wave Tracker Category Configuration'**
   String get categoryShareSubject;
 
   /// No description provided for @categoryShareFailed.
@@ -5472,13 +5472,13 @@ abstract class AppLocalizations {
   /// No description provided for @reminderIOSInstructions.
   ///
   /// In en, this message translates to:
-  /// **'🍎 iOS notification settings:\n• Settings > Notifications > BeeTracker\n• Enable \"Allow Notifications\"\n• Set notification style: Banner or Alert\n• Enable sound and vibration\n\n⚠️ Important Note:\n• iOS local notifications depend on app process\n• Do not force quit app from task manager\n• Notifications work when app is in background or foreground\n• Force quitting will disable notifications\n\n💡 Usage Tips:\n• Simply press Home button to exit app\n• iOS will manage background apps automatically\n• Keep app in background to receive reminders'**
+  /// **'🍎 iOS notification settings:\n• Settings > Notifications > Wave Tracker\n• Enable \"Allow Notifications\"\n• Set notification style: Banner or Alert\n• Enable sound and vibration\n\n⚠️ Important Note:\n• iOS local notifications depend on app process\n• Do not force quit app from task manager\n• Notifications work when app is in background or foreground\n• Force quitting will disable notifications\n\n💡 Usage Tips:\n• Simply press Home button to exit app\n• iOS will manage background apps automatically\n• Keep app in background to receive reminders'**
   String get reminderIOSInstructions;
 
   /// No description provided for @reminderAndroidInstructions.
   ///
   /// In en, this message translates to:
-  /// **'If notifications don\'t work properly, check:\n• App is allowed to send notifications\n• Disable battery optimization/power saving for app\n• Allow app to run in background and auto-start\n• Android 12+ needs exact alarm permission\n\n📱 Xiaomi phone special settings:\n• Settings > App Management > BeeTracker > Notification Management\n• Tap \"Recording Reminder\" channel\n• Set importance to \"Urgent\" or \"High\"\n• Enable \"Banner notifications\", \"Sound\", \"Vibration\"\n• Security Center > App Management > Permissions > Auto-start\n\n🔒 Lock background methods:\n• Find BeeTracker in recent tasks\n• Pull down app card to show lock icon\n• Tap lock icon to prevent cleanup'**
+  /// **'If notifications don\'t work properly, check:\n• App is allowed to send notifications\n• Disable battery optimization/power saving for app\n• Allow app to run in background and auto-start\n• Android 12+ needs exact alarm permission\n\n📱 Xiaomi phone special settings:\n• Settings > App Management > Wave Tracker > Notification Management\n• Tap \"Recording Reminder\" channel\n• Set importance to \"Urgent\" or \"High\"\n• Enable \"Banner notifications\", \"Sound\", \"Vibration\"\n• Security Center > App Management > Permissions > Auto-start\n\n🔒 Lock background methods:\n• Find Wave Tracker in recent tasks\n• Pull down app card to show lock icon\n• Tap lock icon to prevent cleanup'**
   String get reminderAndroidInstructions;
 
   /// No description provided for @categoryDetailLoadFailed.
@@ -5714,7 +5714,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudWebdavPathHint.
   ///
   /// In en, this message translates to:
-  /// **'/BeeTracker'**
+  /// **'/Wave Tracker'**
   String get cloudWebdavPathHint;
 
   /// No description provided for @cloudS3EndpointLabel.
@@ -5774,7 +5774,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudS3BucketHint.
   ///
   /// In en, this message translates to:
-  /// **'beecount-data'**
+  /// **'wave-tracker-data'**
   String get cloudS3BucketHint;
 
   /// No description provided for @cloudS3UseSSLLabel.
@@ -5804,7 +5804,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudSupabaseBucketHint.
   ///
   /// In en, this message translates to:
-  /// **'Leave blank for default: beecount-backups'**
+  /// **'Leave blank for default: wave-tracker-backups'**
   String get cloudSupabaseBucketHint;
 
   /// No description provided for @authRememberAccount.
@@ -6098,7 +6098,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportShareText.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Export File'**
+  /// **'Wave Tracker Export File'**
   String get exportShareText;
 
   /// No description provided for @exportSuccessTitle.
@@ -6518,7 +6518,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateGoToGitHub.
   ///
   /// In en, this message translates to:
-  /// **'Go to GitHub'**
+  /// **'Download Update'**
   String get updateGoToGitHub;
 
   /// No description provided for @updateCannotOpenLink.
@@ -6530,7 +6530,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateManualVisit.
   ///
   /// In en, this message translates to:
-  /// **'Please manually visit in browser:\\nhttps://github.com/itzadhi/BeeTracker/releases'**
+  /// **'Open https://beetracker-api.vercel.app/releases in your browser.'**
   String get updateManualVisit;
 
   /// No description provided for @updateNoLocalApkTitle.
@@ -6825,7 +6825,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateNotificationGuideStep2.
   ///
   /// In en, this message translates to:
-  /// **'Find \\\"BeeTracker\\\" app'**
+  /// **'Find \\\"Wave Tracker\\\" app'**
   String get updateNotificationGuideStep2;
 
   /// No description provided for @updateNotificationGuideStep3.
@@ -7359,7 +7359,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudBeeCountCloudTitle.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Cloud'**
+  /// **'Wave Tracker Cloud'**
   String get cloudBeeCountCloudTitle;
 
   /// No description provided for @cloudBeeCountCloudSubtitle.
@@ -7371,7 +7371,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudConfigureBeeCountCloudTitle.
   ///
   /// In en, this message translates to:
-  /// **'Configure BeeTracker Cloud'**
+  /// **'Configure Wave Tracker Cloud'**
   String get cloudConfigureBeeCountCloudTitle;
 
   /// No description provided for @cloudBeeCountCloudUrlLabel.
@@ -8463,7 +8463,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to BeeTracker'**
+  /// **'Welcome to Wave Tracker'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeDescription.
@@ -8523,7 +8523,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeCloudSyncDescription.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker supports multiple sync methods - your data, your control'**
+  /// **'Wave Tracker supports multiple sync methods - your data, your control'**
   String get welcomeCloudSyncDescription;
 
   /// No description provided for @welcomeCloudSyncFeature1.
@@ -8535,7 +8535,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeCloudSyncFeature2.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Cloud self-hosted (real-time multi-device + Web UI)'**
+  /// **'Wave Tracker Cloud self-hosted (real-time multi-device + Web UI)'**
   String get welcomeCloudSyncFeature2;
 
   /// No description provided for @welcomeCloudSyncFeature3.
@@ -8691,7 +8691,7 @@ abstract class AppLocalizations {
   /// No description provided for @iosWidgetStep3.
   ///
   /// In en, this message translates to:
-  /// **'Search and select \"BeeTracker\"'**
+  /// **'Search and select \"Wave Tracker\"'**
   String get iosWidgetStep3;
 
   /// No description provided for @iosWidgetStep4.
@@ -8715,7 +8715,7 @@ abstract class AppLocalizations {
   /// No description provided for @androidWidgetStep3.
   ///
   /// In en, this message translates to:
-  /// **'Find and long press \"BeeTracker\" widget'**
+  /// **'Find and long press \"Wave Tracker\" widget'**
   String get androidWidgetStep3;
 
   /// No description provided for @androidWidgetStep4.
@@ -8733,7 +8733,7 @@ abstract class AppLocalizations {
   /// No description provided for @widgetDescription.
   ///
   /// In en, this message translates to:
-  /// **'Widgets show your latest ledger snapshot. When BeeTracker follows the system, the widget can switch its language and appearance on the Home Screen.'**
+  /// **'Widgets show your latest ledger snapshot. When Wave Tracker follows the system, the widget can switch its language and appearance on the Home Screen.'**
   String get widgetDescription;
 
   /// No description provided for @widgetQuickEntryTitle.
@@ -8751,7 +8751,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker'**
+  /// **'Wave Tracker'**
   String get appName;
 
   /// No description provided for @monthSuffix.
@@ -8919,13 +8919,13 @@ abstract class AppLocalizations {
   /// No description provided for @iosAutoShortcutStep3.
   ///
   /// In en, this message translates to:
-  /// **'Search and add \"BeeTracker - Auto Billing\" action'**
+  /// **'Search and add \"Wave Tracker - Auto Billing\" action'**
   String get iosAutoShortcutStep3;
 
   /// No description provided for @iosAutoShortcutStep4.
   ///
   /// In en, this message translates to:
-  /// **'Set the screenshot parameter of \"BeeTracker\" to the previous \"Screenshot\"'**
+  /// **'Set the screenshot parameter of \"Wave Tracker\" to the previous \"Screenshot\"'**
   String get iosAutoShortcutStep4;
 
   /// No description provided for @iosAutoShortcutStep5.
@@ -9423,7 +9423,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudTutorialIntro.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Cloud is a self-hosted sync server that supports real-time multi-device collaboration. The flow is simple:'**
+  /// **'Wave Tracker Cloud is a self-hosted sync server that supports real-time multi-device collaboration. The flow is simple:'**
   String get cloudTutorialIntro;
 
   /// No description provided for @cloudTutorialStep1Title.
@@ -9435,7 +9435,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudTutorialStep1Desc.
   ///
   /// In en, this message translates to:
-  /// **'Self-host with one Docker command (see the Docker guide in GitHub README). Or join an existing BeeTracker Cloud server run by a friend / team.'**
+  /// **'Self-host with one Docker command (see the Docker guide in GitHub README). Or join an existing Wave Tracker Cloud server run by a friend / team.'**
   String get cloudTutorialStep1Desc;
 
   /// No description provided for @cloudTutorialStep2Title.
@@ -9447,7 +9447,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudTutorialStep2Desc.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Cloud does NOT offer self-registration (to prevent abuse on public servers). If you self-host: the first Docker boot prints a random admin email + password to the logs — use that. Joining someone else\'s server: ask the admin to create an account for you in Web → Users.'**
+  /// **'Wave Tracker Cloud does NOT offer self-registration (to prevent abuse on public servers). If you self-host: the first Docker boot prints a random admin email + password to the logs — use that. Joining someone else\'s server: ask the admin to create an account for you in Web → Users.'**
   String get cloudTutorialStep2Desc;
 
   /// No description provided for @cloudTutorialStep3Title.
@@ -9459,7 +9459,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudTutorialStep3Desc.
   ///
   /// In en, this message translates to:
-  /// **'In the app, pick BeeTracker Cloud, enter the server URL and the account you got in step 2. First login uploads your entire local ledger; every subsequent edit is pushed in real time.'**
+  /// **'In the app, pick Wave Tracker Cloud, enter the server URL and the account you got in step 2. First login uploads your entire local ledger; every subsequent edit is pushed in real time.'**
   String get cloudTutorialStep3Desc;
 
   /// No description provided for @cloudTutorialStep4Title.
@@ -9735,13 +9735,13 @@ abstract class AppLocalizations {
   /// No description provided for @shareBillingGuide.
   ///
   /// In en, this message translates to:
-  /// **'When you see a payment screenshot in your banking app, UPI app, or Photos, tap \"Share\" and choose \"BeeTracker\" to auto-recognize the amount, merchant, and time and create a transaction — no need to save the screenshot first.'**
+  /// **'When you see a payment screenshot in your banking app, UPI app, or Photos, tap \"Share\" and choose \"Wave Tracker\" to auto-recognize the amount, merchant, and time and create a transaction — no need to save the screenshot first.'**
   String get shareBillingGuide;
 
   /// No description provided for @shareBillingActionHint.
   ///
   /// In en, this message translates to:
-  /// **'Recognized automatically in the background after sharing — no need to open BeeTracker'**
+  /// **'Recognized automatically in the background after sharing — no need to open Wave Tracker'**
   String get shareBillingActionHint;
 
   /// No description provided for @automation.
@@ -9885,7 +9885,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDeveloperStory.
   ///
   /// In en, this message translates to:
-  /// **'I started tracking my expenses in 2015 as an intern, and I\'ve kept the habit for over a decade. Concerned about ads, paywalls, privacy risks, and apps shutting down, I decided to build my own — first as a small tool for myself and my family.\n\nIn September 2025, BeeTracker launched its first version. Honestly, I had no idea if anyone would use it. But gradually, feedback started coming in — someone said they finally found a clean budgeting app, others offered great suggestions, and some quietly left five-star reviews. Every single message reminded me this was worth continuing.\n\nBeeTracker is ad-free, subscription-free, and fully open source. All your data stays on your device and is never uploaded to any third-party server. But publishing and maintaining an app isn\'t free — developer accounts, servers, and other costs are currently covered by community donations, and every system update, bug fix, and new feature is built outside of my day job.\n\nIf BeeTracker has been helpful to you, a rating, a share, or a donation would help this little project go further. Thank you for your trust.'**
+  /// **'I started tracking my expenses in 2015 as an intern, and I\'ve kept the habit for over a decade. Concerned about ads, paywalls, privacy risks, and apps shutting down, I decided to build my own — first as a small tool for myself and my family.\n\nIn September 2025, Wave Tracker launched its first version. Honestly, I had no idea if anyone would use it. But gradually, feedback started coming in — someone said they finally found a clean budgeting app, others offered great suggestions, and some quietly left five-star reviews. Every single message reminded me this was worth continuing.\n\nWave Tracker is ad-free, subscription-free, and fully open source. All your data stays on your device and is never uploaded to any third-party server. But publishing and maintaining an app isn\'t free — developer accounts, servers, and other costs are currently covered by community donations, and every system update, bug fix, and new feature is built outside of my day job.\n\nIf Wave Tracker has been helpful to you, a rating, a share, or a donation would help this little project go further. Thank you for your trust.'**
   String get aboutDeveloperStory;
 
   /// No description provided for @aboutRelatedProducts.
@@ -9909,7 +9909,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBeeAssetsIntro.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker focuses on daily cash flow; BeeAssets is its sibling product, focused on asset portfolio visualization: net worth trends across accounts, property / investment / crypto classification, returns, holding period, and allocation breakdown.'**
+  /// **'Wave Tracker focuses on daily cash flow; BeeAssets is its sibling product, focused on asset portfolio visualization: net worth trends across accounts, property / investment / crypto classification, returns, holding period, and allocation breakdown.'**
   String get aboutBeeAssetsIntro;
 
   /// No description provided for @aboutBeeDNS.
@@ -10203,7 +10203,7 @@ abstract class AppLocalizations {
   /// No description provided for @logShareSubject.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker logs'**
+  /// **'Wave Tracker logs'**
   String get logShareSubject;
 
   /// No description provided for @configImportExportTitle.
@@ -10245,7 +10245,7 @@ abstract class AppLocalizations {
   /// No description provided for @configExportShareSubject.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Config File'**
+  /// **'Wave Tracker Config File'**
   String get configExportShareSubject;
 
   /// No description provided for @configExportSuccess.
@@ -11595,7 +11595,7 @@ abstract class AppLocalizations {
   /// No description provided for @donationDescriptionDetail.
   ///
   /// In en, this message translates to:
-  /// **'Thank you for using BeeTracker! If this app helps you, feel free to buy the developer a coffee as encouragement. Your support is my motivation to keep improving.'**
+  /// **'Thank you for using Wave Tracker! If this app helps you, feel free to buy the developer a coffee as encouragement. Your support is my motivation to keep improving.'**
   String get donationDescriptionDetail;
 
   /// No description provided for @donationNoFeatures.
@@ -11619,7 +11619,7 @@ abstract class AppLocalizations {
   /// No description provided for @donationThankYouMessage.
   ///
   /// In en, this message translates to:
-  /// **'Thank you for purchasing {productName}! Your support means a lot to me. I will continue to improve BeeTracker to make it even better!'**
+  /// **'Thank you for purchasing {productName}! Your support means a lot to me. I will continue to improve Wave Tracker to make it even better!'**
   String donationThankYouMessage(String productName);
 
   /// No description provided for @aiQuickCommandFinancialHealthTitle.
@@ -12315,7 +12315,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagShareSubject.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Tags Configuration'**
+  /// **'Wave Tracker Tags Configuration'**
   String get tagShareSubject;
 
   /// No description provided for @tagShareFailed.
@@ -13583,7 +13583,7 @@ abstract class AppLocalizations {
   /// No description provided for @appLockBiometricReason.
   ///
   /// In en, this message translates to:
-  /// **'Verify identity to unlock BeeTracker'**
+  /// **'Verify identity to unlock Wave Tracker'**
   String get appLockBiometricReason;
 
   /// No description provided for @appLockTimeout.
@@ -14423,13 +14423,13 @@ abstract class AppLocalizations {
   /// No description provided for @sharedInviteInstruction.
   ///
   /// In en, this message translates to:
-  /// **'Send the code or short link to the other person. After they install BeeTracker, they can tap the link or enter the code from \"Me → Join shared ledger\".'**
+  /// **'Send the code or short link to the other person. After they install Wave Tracker, they can tap the link or enter the code from \"Me → Join shared ledger\".'**
   String get sharedInviteInstruction;
 
   /// No description provided for @sharedInviteShareText.
   ///
   /// In en, this message translates to:
-  /// **'I\'m inviting you to BeeTracker shared ledger \"{ledger}\".\n\nCode: {code}\nLink: {url}\n\nTap the link, or open BeeTracker → Me → Join shared ledger and enter this code.'**
+  /// **'I\'m inviting you to Wave Tracker shared ledger \"{ledger}\".\n\nCode: {code}\nLink: {url}\n\nTap the link, or open Wave Tracker → Me → Join shared ledger and enter this code.'**
   String sharedInviteShareText(String ledger, String code, String url);
 
   /// No description provided for @sharedMembersPageTitle.
@@ -16085,7 +16085,7 @@ abstract class AppLocalizations {
   /// No description provided for @annualReportDownloadHint.
   ///
   /// In en, this message translates to:
-  /// **'Scan to download BeeTracker and start bookkeeping'**
+  /// **'Scan to download Wave Tracker and start bookkeeping'**
   String get annualReportDownloadHint;
 
   /// No description provided for @attachmentKeepOriginal.
@@ -16469,7 +16469,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharePosterAppText.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker - Simple Ledger'**
+  /// **'Wave Tracker - Simple Ledger'**
   String get sharePosterAppText;
 
   /// No description provided for @sharePosterDefaultLedgerName.
@@ -16685,7 +16685,7 @@ abstract class AppLocalizations {
   /// No description provided for @logExportTitle.
   ///
   /// In en, this message translates to:
-  /// **'=== BeeTracker log export ==='**
+  /// **'=== Wave Tracker log export ==='**
   String get logExportTitle;
 
   /// No description provided for @logExportTime.
@@ -17009,13 +17009,13 @@ abstract class AppLocalizations {
   /// No description provided for @v4HomeBrandShow.
   ///
   /// In en, this message translates to:
-  /// **'Show BeeTracker branding'**
+  /// **'Show Wave Tracker branding'**
   String get v4HomeBrandShow;
 
   /// No description provided for @v4HomeBrandHide.
   ///
   /// In en, this message translates to:
-  /// **'Hide BeeTracker branding'**
+  /// **'Hide Wave Tracker branding'**
   String get v4HomeBrandHide;
 
   /// No description provided for @v4HomeMonthExpense.
@@ -19133,25 +19133,25 @@ abstract class AppLocalizations {
   /// No description provided for @cloudVersionRecommendCloudTitle.
   ///
   /// In en, this message translates to:
-  /// **'Upgrade BeeTracker Cloud'**
+  /// **'Upgrade Wave Tracker Cloud'**
   String get cloudVersionRecommendCloudTitle;
 
   /// No description provided for @cloudVersionRequireCloudTitle.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker Cloud Upgrade Required'**
+  /// **'Wave Tracker Cloud Upgrade Required'**
   String get cloudVersionRequireCloudTitle;
 
   /// No description provided for @cloudVersionRecommendAppTitle.
   ///
   /// In en, this message translates to:
-  /// **'Update BeeTracker App'**
+  /// **'Update Wave Tracker App'**
   String get cloudVersionRecommendAppTitle;
 
   /// No description provided for @cloudVersionRequireAppTitle.
   ///
   /// In en, this message translates to:
-  /// **'BeeTracker App Update Required'**
+  /// **'Wave Tracker App Update Required'**
   String get cloudVersionRequireAppTitle;
 
   /// No description provided for @cloudVersionHomePauseCloudTitle.
@@ -19181,13 +19181,13 @@ abstract class AppLocalizations {
   /// No description provided for @cloudVersionRecommendAppDesc.
   ///
   /// In en, this message translates to:
-  /// **'Your Cloud server is running a newer version. Update BeeTracker App to v{target}+ for the best matched experience.'**
+  /// **'Your Cloud server is running a newer version. Update Wave Tracker App to v{target}+ for the best matched experience.'**
   String cloudVersionRecommendAppDesc(String target);
 
   /// No description provided for @cloudVersionRequireAppDesc.
   ///
   /// In en, this message translates to:
-  /// **'Cloud v{server} requires BeeTracker App v{target}+. Cloud sync is paused while local bookkeeping continues normally.'**
+  /// **'Cloud v{server} requires Wave Tracker App v{target}+. Cloud sync is paused while local bookkeeping continues normally.'**
   String cloudVersionRequireAppDesc(String server, String target);
 
   /// No description provided for @cloudVersionHomeRecommendCloudDesc.
@@ -19205,7 +19205,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudVersionHomeRecommendAppDesc.
   ///
   /// In en, this message translates to:
-  /// **'Cloud is now v{server}. Update BeeTracker App to v{target}+ to stay matched.'**
+  /// **'Cloud is now v{server}. Update Wave Tracker App to v{target}+ to stay matched.'**
   String cloudVersionHomeRecommendAppDesc(String server, String target);
 
   /// No description provided for @cloudVersionHomePauseAppDesc.
@@ -19331,31 +19331,31 @@ abstract class AppLocalizations {
   /// No description provided for @cloudTestSuccessVersionMatched.
   ///
   /// In en, this message translates to:
-  /// **'Connected · BeeTracker Cloud v{version} (matched with current App)'**
+  /// **'Connected · Wave Tracker Cloud v{version} (matched with current App)'**
   String cloudTestSuccessVersionMatched(String version);
 
   /// No description provided for @cloudTestVersionRecommendCloud.
   ///
   /// In en, this message translates to:
-  /// **'Connected to BeeTracker Cloud v{version}, below recommended v{target}. Upgrading the server is advised, though you can still save and use it.'**
+  /// **'Connected to Wave Tracker Cloud v{version}, below recommended v{target}. Upgrading the server is advised, though you can still save and use it.'**
   String cloudTestVersionRecommendCloud(String version, String target);
 
   /// No description provided for @cloudTestVersionRequireCloud.
   ///
   /// In en, this message translates to:
-  /// **'Reached BeeTracker Cloud v{version}, below minimum required v{target}. Please upgrade the server before syncing.'**
+  /// **'Reached Wave Tracker Cloud v{version}, below minimum required v{target}. Please upgrade the server before syncing.'**
   String cloudTestVersionRequireCloud(String version, String target);
 
   /// No description provided for @cloudTestVersionRecommendApp.
   ///
   /// In en, this message translates to:
-  /// **'Connected to BeeTracker Cloud v{version}. This server recommends BeeTracker App v{target}+.'**
+  /// **'Connected to Wave Tracker Cloud v{version}. This server recommends Wave Tracker App v{target}+.'**
   String cloudTestVersionRecommendApp(String version, String target);
 
   /// No description provided for @cloudTestVersionRequireApp.
   ///
   /// In en, this message translates to:
-  /// **'Reached BeeTracker Cloud v{version}, which requires BeeTracker App v{target}+. Please update the app before syncing.'**
+  /// **'Reached Wave Tracker Cloud v{version}, which requires Wave Tracker App v{target}+. Please update the app before syncing.'**
   String cloudTestVersionRequireApp(String version, String target);
 
   /// No description provided for @accountsEmptyTitle.
@@ -19469,13 +19469,13 @@ abstract class AppLocalizations {
   /// No description provided for @githubTokenSetupDescWithUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Enter a zero-scope (public read-only) GitHub token to avoid 403 update rate limits and verify your contributions & donations across all BeeTracker repos.'**
+  /// **'Enter a zero-scope (public read-only) GitHub token to avoid 403 update rate limits and verify your contributions & donations across all Wave Tracker repos.'**
   String get githubTokenSetupDescWithUpdate;
 
   /// No description provided for @githubTokenSetupDescCommunityOnly.
   ///
   /// In en, this message translates to:
-  /// **'Enter a zero-scope (public read-only) GitHub token to verify your contributions across BeeTracker repositories and unlock community honors.'**
+  /// **'Enter a zero-scope (public read-only) GitHub token to verify your contributions across Wave Tracker repositories and unlock community honors.'**
   String get githubTokenSetupDescCommunityOnly;
 
   /// No description provided for @githubTokenExpiredDesc.
@@ -19601,7 +19601,7 @@ abstract class AppLocalizations {
   /// No description provided for @githubStarredMain.
   ///
   /// In en, this message translates to:
-  /// **'Starred BeeTracker'**
+  /// **'Starred Wave Tracker'**
   String get githubStarredMain;
 
   /// No description provided for @githubNotStarredMain.
@@ -19649,7 +19649,7 @@ abstract class AppLocalizations {
   /// No description provided for @githubContributionsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No commits, PRs, or issues found yet across BeeTracker repositories.'**
+  /// **'No commits, PRs, or issues found yet across Wave Tracker repositories.'**
   String get githubContributionsEmpty;
 
   /// No description provided for @githubDonationTitle.
@@ -19667,7 +19667,7 @@ abstract class AppLocalizations {
   /// No description provided for @githubDonationThanks.
   ///
   /// In en, this message translates to:
-  /// **'Thank you for supporting BeeTracker — every contribution helps the project grow steadily.'**
+  /// **'Thank you for supporting Wave Tracker — every contribution helps the project grow steadily.'**
   String get githubDonationThanks;
 
   /// No description provided for @githubMaintainerHonorNote.
@@ -19835,13 +19835,13 @@ abstract class AppLocalizations {
   /// No description provided for @githubGreetingMaintainer.
   ///
   /// In en, this message translates to:
-  /// **'Creator of BeeTracker · @{login}'**
+  /// **'Wave Tracker'**
   String githubGreetingMaintainer(String login);
 
   /// No description provided for @githubGreetingCoCreator.
   ///
   /// In en, this message translates to:
-  /// **'Co-creating BeeTracker · {commits} commits · ¥{amount} supported'**
+  /// **'Co-creating Wave Tracker · {commits} commits · ¥{amount} supported'**
   String githubGreetingCoCreator(int commits, String amount);
 
   /// No description provided for @githubGreetingContributor.
@@ -19859,19 +19859,19 @@ abstract class AppLocalizations {
   /// No description provided for @githubGreetingStargazer.
   ///
   /// In en, this message translates to:
-  /// **'Thanks for starring BeeTracker'**
+  /// **'Thanks for using Wave Tracker'**
   String get githubGreetingStargazer;
 
   /// No description provided for @mineProfileBindGitHub.
   ///
   /// In en, this message translates to:
-  /// **'Link GitHub'**
+  /// **'Account'**
   String get mineProfileBindGitHub;
 
   /// No description provided for @mineProfileBindGitHubSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Unlock open-source badges, halos & skins'**
+  /// **'Manage your Wave Tracker profile'**
   String get mineProfileBindGitHubSubtitle;
 
   /// No description provided for @githubHonorTiersAction.
@@ -19913,7 +19913,7 @@ abstract class AppLocalizations {
   /// No description provided for @githubHonorRuleStargazer.
   ///
   /// In en, this message translates to:
-  /// **'Star the main repo itzadhi/BeeTracker'**
+  /// **'Star the main repo itzadhi/Wave Tracker'**
   String get githubHonorRuleStargazer;
 
   /// No description provided for @githubHonorRuleBuilder.

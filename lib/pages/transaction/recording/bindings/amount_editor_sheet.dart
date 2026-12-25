@@ -21,6 +21,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../services/data/note_history_service.dart';
 import '../../../../models/note_history.dart';
 import '../../../../services/attachment_service.dart';
+import '../../../../services/system/logger_service.dart';
 import '../../../../providers.dart';
 import '../../../../utils/ui_scale_extensions.dart';
 import '../../../../utils/currencies.dart';
@@ -803,7 +804,8 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
         currencyCode: txCurrency,
         nativeAmount: nativeAmount,
       ));
-    } catch (_) {
+    } catch (e, st) {
+      logger.error('Recording', 'Failed to save transaction', e, st);
       if (mounted) {
         showBeeToast(
             context, AppLocalizations.of(context).v4RecordingSaveFailed,

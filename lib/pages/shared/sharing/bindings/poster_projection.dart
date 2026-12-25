@@ -1,6 +1,5 @@
 import 'package:beecount_business_ui/share_posters.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../l10n/app_localizations.dart';
@@ -8,21 +7,22 @@ import '../../../../services/export/share_poster_types.dart';
 import '../../../../services/data/category_service.dart';
 import '../../../../utils/category_utils.dart';
 import '../../../../utils/currencies.dart';
+import '../../../../utils/format_money.dart';
 import '../../branding/bee_artwork.dart';
 
-/// Formatting and original project links live at the App boundary, not in UI.
+/// Formatting and Wave Tracker links live at the App boundary, not in UI.
 String posterMoney(double value, AppLocalizations l,
         {String currency = 'INR', bool hidden = false}) =>
     hidden
         ? '**'
-        : '${getCurrencySymbol(currency)}${NumberFormat('#,##0.00', l.localeName).format(value)}';
+        : '${getCurrencySymbol(currency)}${formatMoneyCompact(value, maxDecimals: 2, trimZeros: true)}';
 
 Widget posterQr({String? campaign}) => ColoredBox(
     color: Colors.white,
     child: QrImageView(
         data: campaign == null
-            ? 'https://github.com/itzadhi/BeeTracker'
-            : 'https://github.com/itzadhi/BeeTracker?utm_source=share_poster&utm_medium=qr_code&utm_campaign=$campaign',
+            ? 'https://beetracker-api.vercel.app'
+            : 'https://beetracker-api.vercel.app/releases?source=$campaign',
         backgroundColor: Colors.white,
         padding: const EdgeInsets.all(5)));
 
@@ -32,10 +32,7 @@ Widget posterBrand(AppLocalizations l, Color accent,
         double? nameSize,
         double? captionSize}) =>
     BeePosterBrand(
-        logo: Builder(
-            builder: (context) => Theme(
-                data: Theme.of(context).copyWith(brightness: Brightness.light),
-                child: BeeIcon(color: accent, size: size))),
+        logo: BeeIcon(color: accent, size: size),
         name: l.sharePosterAppName,
         size: size,
         centered: centered,
@@ -59,10 +56,11 @@ List<BeePosterCategory> posterCategories(
             name: CategoryUtils.getDisplayName(item.name, context, kind: kind),
             amount:
                 posterMoney(item.total, l, currency: currency, hidden: hidden),
-            percent: '${(item.percentage * 100).toStringAsFixed(1)}%',
+            percent:
+                '${(item.percentage * 100).toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '')}%',
             ratio: item.percentage,
             icon: Icon(CategoryService.getCategoryIcon(item.icon))))
         .toList();
 
 String posterUnit(int value, String unit, AppLocalizations l) =>
-    '$value${l.localeName.startsWith('zh') ? '' : ' '}$unit';
+    '$value $unit';

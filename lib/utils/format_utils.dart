@@ -41,18 +41,18 @@ String formatBalance(
     return '$sign${formattedThousand}k';
   }
 
-  final plain = formatMoneyCompact(balance, maxDecimals: 2, trimZeros: false);
+  final plain = formatMoneyCompact(balance, maxDecimals: 2, trimZeros: true);
   if (plain.startsWith('-')) {
     return '-$currencySymbol${plain.substring(1)}';
   }
   return '$currencySymbol$plain';
 }
 
-/// Formats a full balance with Indian digit grouping (e.g. `₹1,23,456.00`).
+/// Formats a full balance with Indian digit grouping (e.g. `₹1,23,456` or `₹9.5`).
 /// Rounding happens before the sign decision so zero never shows `-`.
 String formatBalanceFull(double balance, String currencyCode) {
   final currencySymbol = getCurrencySymbol(currencyCode);
-  final plain = formatMoneyCompact(balance, maxDecimals: 2, trimZeros: false);
+  final plain = formatMoneyCompact(balance, maxDecimals: 2, trimZeros: true);
   if (plain.startsWith('-')) {
     return '-$currencySymbol${plain.substring(1)}';
   }

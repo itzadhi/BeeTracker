@@ -196,7 +196,7 @@ class _TransactionDetailControlsState
             ? '−'
             : '+';
     final amount =
-        '$sign${formatMoneyCompact(signedValue.abs(), trimZeros: false)}';
+        '$sign${formatMoneyCompact(signedValue.abs(), trimZeros: true)}';
     final scopeAll =
         widget.allLedgers || ref.watch(currentLedgerIdProvider) != tx.ledgerId;
     VoidCallback? categoryAction =

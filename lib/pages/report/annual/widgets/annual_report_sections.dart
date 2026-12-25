@@ -104,7 +104,10 @@ List<Widget> annualReportSections(BuildContext context, AnnualReportData data,
               income: money(data.totalIncome),
               savingsLabel: l.annualReportNetSavings,
               savings: money(data.netSavings, sign: true),
-              brand: Image.asset('assets/logo2.png', width: 32, height: 32),
+              brand: ClipOval(
+                child: Image.asset('assets/brand/logo_mark.png',
+                    width: 32, height: 32, fit: BoxFit.cover),
+              ),
               facts: [
                 (
                   label: l.annualReportTotalDays,

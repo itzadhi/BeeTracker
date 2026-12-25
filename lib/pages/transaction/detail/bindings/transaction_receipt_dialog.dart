@@ -30,18 +30,25 @@ class TransactionReceiptDialog extends StatefulWidget {
       if (ledger == null) throw StateError('Ledger no longer exists');
       final day =
           DateTime(tx.happenedAt.year, tx.happenedAt.month, tx.happenedAt.day);
-      // Reuse the production hydration of shared category/account references.
+      // Reuse the production hydration of shared category/account references,
+      // widening the range by 1 day on each side so UTC/local boundaries never
+      // hide a valid record.
       final rows = await repo
           .watchTransactionsForCategoryInRange(
             ledgerId: tx.ledgerId,
-            start: day,
-            end: day.add(const Duration(days: 1)),
+            start: day.subtract(const Duration(days: 1)),
+            end: day.add(const Duration(days: 2)),
             categoryId: tx.categoryId,
             type: tx.type,
           )
           .first;
       final row = rows.where((r) => r.t.id == tx.id).firstOrNull;
-      if (row == null) throw StateError('Transaction no longer exists');
+      final category = row?.category ??
+          (tx.categoryId == null ? null : await repo.getCategoryById(tx.categoryId!));
+      final account = row?.account ??
+          (tx.accountId == null ? null : await repo.getAccount(tx.accountId!));
+      final toAccount = row?.toAccount ??
+          (tx.toAccountId == null ? null : await repo.getAccount(tx.toAccountId!));
       final tags = await repo.getTagsForTransaction(tx.id);
       if (!context.mounted) return;
       await showDialog<void>(
@@ -59,16 +66,16 @@ class TransactionReceiptDialog extends StatefulWidget {
                     height: MediaQuery.sizeOf(context).height * .88,
                     child: TransactionReceiptDialog(
                       data: TransactionReceiptData(
-                          transaction: row.t,
+                          transaction: row?.t ?? tx,
                           ledger: ledger,
-                          category: row.category,
-                          account: row.account,
-                          toAccount: row.toAccount,
+                          category: category,
+                          account: account,
+                          toAccount: toAccount,
                           tags: tags),
                     )),
               ));
     } catch (error, stack) {
-      logger.error('TransactionReceipt', '加载小票失败', error, stack);
+      logger.error('TransactionReceipt', 'Failed to load receipt', error, stack);
       if (context.mounted) {
         showBeeToast(
             context, AppLocalizations.of(context).transactionReceiptUnavailable,
@@ -92,7 +99,7 @@ class _TransactionReceiptDialogState extends State<TransactionReceiptDialog> {
   bool _sharing = false;
 
   Future<Uint8List> _capture() async {
-    logger.debug('TransactionReceipt', '开始渲染小票');
+    logger.debug('TransactionReceipt', 'Rendering receipt image');
     await WidgetsBinding.instance.endOfFrame;
     final boundary =
         _receiptKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -105,7 +112,7 @@ class _TransactionReceiptDialogState extends State<TransactionReceiptDialog> {
                 20000000 / (boundary.size.width * boundary.size.height))));
     final image = await boundary.toImage(pixelRatio: ratio);
     logger.debug(
-        'TransactionReceipt', '小票渲染完成: ${image.width}×${image.height}');
+        'TransactionReceipt', 'Receipt rendered: ${image.width}x${image.height}');
     try {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) throw StateError('PNG encoding failed');
@@ -124,18 +131,19 @@ class _TransactionReceiptDialogState extends State<TransactionReceiptDialog> {
     final l10n = AppLocalizations.of(context);
     try {
       final bytes = await _capture();
+      if (bytes.isEmpty) throw StateError('Generated receipt image is empty');
       if (!mounted) return;
       if (share) {
         await SharePlus.instance.share(ShareParams(files: [
           XFile.fromData(bytes,
-              mimeType: 'image/png', name: 'beecount-receipt.png'),
+              mimeType: 'image/png', name: 'wave-tracker-receipt.png'),
         ], fileNameOverrides: [
-          'beecount-receipt.png'
+          'wave-tracker-receipt.png'
         ], sharePositionOrigin: anchor));
       } else {
-        logger.debug('TransactionReceipt', '开始保存小票');
+        logger.debug('TransactionReceipt', 'Saving receipt to gallery');
         final result = await SharePosterService.savePosterToGallery(bytes);
-        logger.debug('TransactionReceipt', '保存小票结果: ${result.name}');
+        logger.debug('TransactionReceipt', 'Receipt save result: ${result.name}');
         if (!mounted) return;
         showBeeToast(
             context,
@@ -149,7 +157,7 @@ class _TransactionReceiptDialogState extends State<TransactionReceiptDialog> {
                 : BeeTone.error);
       }
     } catch (error, stack) {
-      logger.error('TransactionReceipt', '导出小票失败', error, stack);
+      logger.error('TransactionReceipt', 'Failed to export receipt', error, stack);
       if (mounted) {
         showBeeToast(
             context,

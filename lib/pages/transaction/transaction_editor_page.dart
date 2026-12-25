@@ -25,6 +25,7 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
   // Retained for existing callers; recording now opens the full editor.
   final bool quickAdd;
 
+  final int? initialLedgerId;
   final int? initialCategoryId;
   final String? initialNote; // 用于金额输入弹窗回填备注
   final double? initialAmount;
@@ -44,6 +45,7 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
     this.isCopy = false,
     required this.initialKind,
     this.quickAdd = false,
+    this.initialLedgerId,
     this.initialCategoryId,
     this.initialNote,
     this.initialAmount,
@@ -125,7 +127,7 @@ class _TransactionEditorPageState extends ConsumerState<TransactionEditorPage> {
         : widget.initialKind == 'transfer'
             ? 2
             : 0;
-    _cardLedgerId = ref.read(currentLedgerIdProvider);
+    _cardLedgerId = widget.initialLedgerId ?? ref.read(currentLedgerIdProvider);
     _initializeCardEditor();
   }
 
