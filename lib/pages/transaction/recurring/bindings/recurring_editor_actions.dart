@@ -188,17 +188,17 @@ mixin _RecurringEditorActions on ConsumerState<RecurringEditorControls> {
 
     if (isFromAccount) {
       if (_type == 'transfer' && _selectedAccountId == null) {
-        return '请选择转出账户';
+        return 'Please select a source account';
       }
     } else {
       if (_type == 'transfer' && _selectedToAccountId == null) {
-        return '请选择转入账户';
+        return 'Please select a destination account';
       }
       if (_type == 'transfer' &&
           _selectedAccountId != null &&
           _selectedToAccountId != null &&
           _selectedAccountId == _selectedToAccountId) {
-        return '转出账户和转入账户不能相同';
+        return 'Source and destination accounts cannot be the same';
       }
     }
 
@@ -208,7 +208,7 @@ mixin _RecurringEditorActions on ConsumerState<RecurringEditorControls> {
   String? _getLedgerErrorText() {
     if (!_hasAttemptedSave) return null;
     if (_selectedLedgerId == null) {
-      return '请选择账本';
+      return 'Please select a ledger';
     }
     return null;
   }
@@ -216,7 +216,7 @@ mixin _RecurringEditorActions on ConsumerState<RecurringEditorControls> {
   String? _getCategoryErrorText() {
     if (!_hasAttemptedSave) return null;
     if (_type != 'transfer' && _selectedCategory == null) {
-      return '请选择分类';
+      return 'Please select a category';
     }
     return null;
   }

@@ -133,8 +133,7 @@ class _StoreActionBodyState extends ConsumerState<_StoreActionBody> {
   String _message(BuildContext context, PremiumSkins runtime) {
     final l = AppLocalizations.of(context);
     final requested = widget.pack.nameOf(context);
-    final separator =
-        Localizations.localeOf(context).languageCode == 'zh' ? '、' : ', ';
+    const separator = ', ';
     final owned = runtime.collections
         .where((pack) => runtime.ownsPack(pack.id))
         .map((pack) => pack.nameOf(context))

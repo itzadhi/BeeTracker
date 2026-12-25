@@ -19,7 +19,7 @@ class AppPromoPoster extends StatelessWidget {
                   posterHeader(l10n, primaryColor, 'WAVE TRACKER'),
               footer: posterFooter(l10n, qr: false),
               communityMark: communityMark,
-              title: l10n.sharePosterSlogan.replaceFirst('，', '，\n'),
+              title: l10n.sharePosterSlogan,
               accent: primaryColor,
               invitation: l10n.v4SharePosterPromoInvite,
               qr: posterQr(campaign: 'app_share'),

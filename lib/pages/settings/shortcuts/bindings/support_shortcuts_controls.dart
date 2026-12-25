@@ -112,7 +112,7 @@ class SupportShortcutsControls extends ConsumerWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 const SelectableText(
-                    'beetracker://add?amount=100&type=expense&category=餐饮&note=午餐',
+                    'beetracker://add?amount=100&type=expense&category=Food&note=Lunch',
                     style: TextStyle(fontFamily: 'monospace', fontSize: 12)),
                 const SizedBox(height: 14),
                 Text(l.shortcutAutoAddParams,
