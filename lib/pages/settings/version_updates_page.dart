@@ -258,7 +258,7 @@ class _VersionUpdatesPageState extends State<VersionUpdatesPage> {
                     _InfoRow(label: 'Install source', value: _installerLabel()),
                     const _InfoRow(
                       label: 'Signing key',
-                      value: '9b11519d…36f699',
+                      value: 'a78889ba…79ff659',
                     ),
                   ],
                 ),

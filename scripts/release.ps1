@@ -90,7 +90,7 @@ $apkNamed = "build/WaveTracker-$newVer.apk"
 Copy-Item -Force $apkSrc $apkNamed
 
 # 4b. Verify APK is signed with the permanent Wave Tracker certificate (never ci-debug.keystore)
-$expectedCertSha256 = "9b11519dc094fb767859e8319539a5b6a536e4f50d86cd710a9a91f90036f699"
+$expectedCertSha256 = "a78889ba3b862df0df12a574cadd2dc805639ebe86cce9817ff07b5a479ff659"
 $bt = Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\build-tools" -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
 if (-not $bt) { Fail "Android build-tools not found; cannot verify APK signing certificate." }
 $apksigner = Join-Path $bt.FullName "apksigner.bat"
