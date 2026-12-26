@@ -74,6 +74,33 @@ class SupabaseDataSyncService {
     return future;
   }
 
+  /// Translates low-level Supabase/network errors into safe plain-English copy
+  /// without leaking raw PostgrestException payloads to end users.
+  static String friendlyError(Object error) {
+    if (error is PostgrestException) {
+      if (error.code == '42501') {
+        return 'Your session could not be verified for cloud sync. Please sign in again and retry.';
+      }
+      if (error.code == 'PGRST301' || error.code == '401') {
+        return 'Your session expired. Please sign in again to sync.';
+      }
+      return 'Cloud sync failed (code ${error.code ?? 'unknown'}). Please try again.';
+    }
+    final msg = error.toString().toLowerCase();
+    if (msg.contains('not signed in') || msg.contains('session')) {
+      return 'Please sign in again to sync your data.';
+    }
+    if (msg.contains('socketexception') ||
+        msg.contains('failed host lookup') ||
+        msg.contains('network')) {
+      return 'No internet connection. Your changes are saved on this device and will sync later.';
+    }
+    if (msg.contains('timeout')) {
+      return 'Cloud sync timed out. Please try again.';
+    }
+    return 'Cloud sync failed. Please try again.';
+  }
+
   Future<SupabaseSyncResult> _syncAllInternal({
     bool Function()? isCancelled,
   }) async {
@@ -436,7 +463,7 @@ class SupabaseDataSyncService {
       throw StateError('Sync aborted: session changed before push');
     }
     final pushedTransactions = await _pushMissingLocalRecords(
-      userId: user.id,
+      userId: expectedUserId,
       remoteLedgers: remoteLedgers,
       remoteCategories: remoteCategories,
       remoteAccounts: remoteAccounts,
@@ -483,18 +510,54 @@ class SupabaseDataSyncService {
       final existingUuid = remoteLedgerKeys[syncId];
       if (existingUuid != null) {
         localToRemoteLedgerUuid[l.id] = existingUuid;
+      } else if ((l.ownerUserId ?? '').isNotEmpty && l.ownerUserId != userId) {
+        // Never attempt to upsert a ledger owned by another user (triggers RLS 42501).
+        logger.warning(
+          'SupabaseSync',
+          'Skipping ledger push owned by a different account (localId=${l.id})',
+        );
       } else {
-        final inserted = await client
-            .from('ledgers')
-            .upsert({
-              'owner_id': userId,
-              'name': l.name.trim().isEmpty ? 'Default Ledger' : l.name.trim(),
-              'currency': l.currency.trim().isEmpty ? 'INR' : l.currency.trim(),
-              'sync_id': syncId,
-            }, onConflict: 'owner_id,sync_id')
-            .select('id')
-            .single();
-        localToRemoteLedgerUuid[l.id] = inserted['id'].toString();
+        try {
+          final inserted = await client
+              .from('ledgers')
+              .upsert({
+                'owner_id': userId,
+                'name':
+                    l.name.trim().isEmpty ? 'Default Ledger' : l.name.trim(),
+                'currency':
+                    l.currency.trim().isEmpty ? 'INR' : l.currency.trim(),
+                'sync_id': syncId,
+              }, onConflict: 'owner_id,sync_id')
+              .select('id')
+              .single();
+          localToRemoteLedgerUuid[l.id] = inserted['id'].toString();
+        } on PostgrestException catch (e, st) {
+          if (e.code == '42501' || e.code == 'PGRST301') {
+            logger.warning(
+              'SupabaseSync',
+              'Ledger upsert denied (code=${e.code}); refreshing session and retrying once',
+              st,
+            );
+            await client.auth.refreshSession();
+            final refreshedUid = client.auth.currentUser?.id;
+            if (refreshedUid == null) rethrow;
+            final inserted = await client
+                .from('ledgers')
+                .upsert({
+                  'owner_id': refreshedUid,
+                  'name':
+                      l.name.trim().isEmpty ? 'Default Ledger' : l.name.trim(),
+                  'currency':
+                      l.currency.trim().isEmpty ? 'INR' : l.currency.trim(),
+                  'sync_id': syncId,
+                }, onConflict: 'owner_id,sync_id')
+                .select('id')
+                .single();
+            localToRemoteLedgerUuid[l.id] = inserted['id'].toString();
+          } else {
+            rethrow;
+          }
+        }
       }
     }
 
