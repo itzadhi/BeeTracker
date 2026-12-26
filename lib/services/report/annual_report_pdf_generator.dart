@@ -61,12 +61,13 @@ class AnnualReportPdfGenerator {
   AnnualReportPdfGenerator._();
 
   static const String brandName = 'Wave Tracker';
-  static const _headerBg = PdfColor.fromInt(0xFF2B2B2B);
-  static const _zebra = PdfColor.fromInt(0xFFF6F6F6);
-  static const _rule = PdfColor.fromInt(0xFFD2D2D2);
-  static const _muted = PdfColor.fromInt(0xFF5A5A5A);
-  static const _expenseInk = PdfColor.fromInt(0xFF9E142B);
-  static const _incomeInk = PdfColor.fromInt(0xFF146C32);
+  static const _headerBg = PdfColor.fromInt(0xFF1F2937);
+  static const _zebra = PdfColor.fromInt(0xFFF3F4F6);
+  static const _rule = PdfColor.fromInt(0xFFCBD5E1);
+  static const _ink = PdfColor.fromInt(0xFF111827);
+  static const _muted = PdfColor.fromInt(0xFF4B5563);
+  static const _expenseInk = PdfColor.fromInt(0xFF991B1B);
+  static const _incomeInk = PdfColor.fromInt(0xFF166534);
 
   static const _monthNames = [
     'Jan',
@@ -219,24 +220,24 @@ class AnnualReportPdfGenerator {
     pw.Widget metricBox(String label, String value, {PdfColor? valueColor}) =>
         pw.Expanded(
           child: pw.Container(
-            padding: const pw.EdgeInsets.all(10),
+            padding: const pw.EdgeInsets.all(12),
             decoration: pw.BoxDecoration(
               color: _zebra,
               borderRadius: pw.BorderRadius.circular(6),
-              border: pw.Border.all(color: _rule, width: 0.5),
+              border: pw.Border.all(color: _rule, width: 0.7),
             ),
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(label,
-                    style: const pw.TextStyle(fontSize: 8, color: _muted)),
-                pw.SizedBox(height: 4),
+                    style: const pw.TextStyle(fontSize: 9, color: _muted)),
+                pw.SizedBox(height: 5),
                 pw.Text(
                   value,
                   style: pw.TextStyle(
-                    fontSize: 12,
+                    fontSize: 13.5,
                     fontWeight: pw.FontWeight.bold,
-                    color: valueColor ?? PdfColors.black,
+                    color: valueColor ?? _ink,
                   ),
                 ),
               ],
@@ -428,12 +429,12 @@ class AnnualReportPdfGenerator {
                   ],
             ],
             headerStyle: pw.TextStyle(
-              fontSize: 8.5,
+              fontSize: 9.5,
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.white,
             ),
             headerDecoration: const pw.BoxDecoration(color: _headerBg),
-            cellStyle: const pw.TextStyle(fontSize: 8),
+            cellStyle: const pw.TextStyle(fontSize: 9, color: _ink),
             oddRowDecoration: const pw.BoxDecoration(color: _zebra),
             cellAlignments: input.hideIncome
                 ? {
@@ -447,7 +448,7 @@ class AnnualReportPdfGenerator {
                     3: pw.Alignment.centerRight,
                   },
             cellPadding:
-                const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
           ),
           pw.SizedBox(height: 16),
 
@@ -475,12 +476,12 @@ class AnnualReportPdfGenerator {
                   ],
               ],
               headerStyle: pw.TextStyle(
-                fontSize: 8.5,
+                fontSize: 9.5,
                 fontWeight: pw.FontWeight.bold,
                 color: PdfColors.white,
               ),
               headerDecoration: const pw.BoxDecoration(color: _headerBg),
-              cellStyle: const pw.TextStyle(fontSize: 8),
+              cellStyle: const pw.TextStyle(fontSize: 9, color: _ink),
               oddRowDecoration: const pw.BoxDecoration(color: _zebra),
               cellAlignments: {
                 0: pw.Alignment.centerLeft,
@@ -488,7 +489,7 @@ class AnnualReportPdfGenerator {
                 2: pw.Alignment.centerRight,
               },
               cellPadding:
-                  const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
             ),
           pw.SizedBox(height: 16),
 
