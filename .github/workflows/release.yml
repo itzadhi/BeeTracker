@@ -1,4 +1,4 @@
-name: BeeTracker Release (Side-Load APK)
+name: Wave Tracker Release (Side-Load APK)
 
 on:
   push:
@@ -75,6 +75,7 @@ jobs:
           PUBSPEC_VER=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           VER_NAME="${PUBSPEC_VER%%+*}"
           VER_CODE="${PUBSPEC_VER##*+}"
+          cp "$APK_PATH" "build/WaveTracker-${VER_NAME}.apk"
           cat <<EOF > build/update.json
           {
             "version": "$VER_NAME",
@@ -91,6 +92,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            build/WaveTracker-*.apk
             build/app/outputs/flutter-apk/app-prod-release.apk
             build/update.json
           generate_release_notes: true

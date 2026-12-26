@@ -158,7 +158,7 @@ class StatementBuilder {
     final accPart = safeAcc.isEmpty ? 'Account' : safeAcc;
     String isoDate(DateTime d) =>
         '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    return 'BeeTracker_Statement_${accPart}_${isoDate(startIst)}_to_${isoDate(endIst)}.pdf';
+    return 'WaveTracker_Statement_${accPart}_${isoDate(startIst)}_to_${isoDate(endIst)}.pdf';
   }
 
   /// Deterministic ordering: IST occurred timestamp -> createdAt -> id.

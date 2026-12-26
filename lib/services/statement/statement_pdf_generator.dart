@@ -24,7 +24,7 @@ class StatementPdfGenerator {
   static const _incomeInk = PdfColor.fromInt(0xFF146C32);
   static const _expenseInk = PdfColor.fromInt(0xFF9E142B);
 
-  static const String appBrandName = 'BeeTracker';
+  static const String appBrandName = 'Wave Tracker';
 
   static Future<Uint8List> generate({
     required StatementDocumentData data,

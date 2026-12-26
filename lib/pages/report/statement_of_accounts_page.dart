@@ -331,7 +331,7 @@ class _StatementOfAccountsPageState
     final t = BeeTheme.tokensOf(context);
 
     if (_pdfBytes != null) {
-      final name = _fileName ?? 'BeeTracker_Statement.pdf';
+      final name = _fileName ?? 'WaveTracker_Statement.pdf';
       return Scaffold(
         backgroundColor: t.bg,
         appBar: AppBar(
