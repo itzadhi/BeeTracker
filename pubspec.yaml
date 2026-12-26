@@ -99,6 +99,8 @@ dependencies:
   jovial_svg: ^1.1.29
   material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
+  pdf: ^3.12.0
+  printing: ^5.14.3
 
 dev_dependencies:
   flutter_test:
@@ -137,6 +139,8 @@ flutter:
   generate: true
   assets:
     - assets/brand/logo_mark.png
+    - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf
     - assets/brand/logo_mono.png
     - assets/v4_gallery/
     - assets/logo.svg

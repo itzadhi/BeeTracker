@@ -20,6 +20,7 @@ import '../../../budget/budget_page.dart';
 import '../../../calendar/calendar_page.dart';
 import '../../../cloud/cloud_sync_page.dart';
 import '../../../report/annual_report_page.dart';
+import '../../../report/statement_of_accounts_page.dart';
 import '../../../settings/appearance_settings_page.dart';
 import '../../../settings/automation_page.dart';
 import '../../../settings/data_management_page.dart';
@@ -703,6 +704,11 @@ class _HomeReferenceDashboardState
         icon: Icons.bar_chart_rounded,
         title: 'Annual Report',
         page: const AnnualReportPage()
+      ),
+      (
+        icon: Icons.picture_as_pdf_outlined,
+        title: 'Statement of Accounts',
+        page: const StatementOfAccountsPage()
       ),
       (
         icon: Icons.book_outlined,
