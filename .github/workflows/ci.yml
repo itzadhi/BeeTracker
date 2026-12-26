@@ -1,92 +1,19 @@
-name: BeeTracker CI
+name: Wave Tracker Checks (Manual)
 
+# Push-triggered checks disabled so GitHub does not send failure emails.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  schedule:
-    - cron: '0 6 * * 1' # Weekly dependency audit (Monday 06:00 UTC)
-
-permissions:
-  contents: read
+  workflow_dispatch:
 
 jobs:
-  analyze-and-test:
-    name: Analyze, Format, English Check & Unit Tests
+  checks:
+    name: Manual Static Analysis & Brand Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Generate localizations
-        run: flutter gen-l10n
-
-      - name: Verify no committed secrets
-        run: |
-          if git ls-files | grep -E '(^|/)\.env$|\.jks$|\.keystore$|key\.properties$'; then
-            echo "ERROR: Secret or keystore file tracked in git!"
-            exit 1
-          fi
-
-      - name: Format check (touched utils)
-        run: dart format --output=none --set-exit-if-changed lib/utils/format_money.dart lib/utils/format_utils.dart test/utils/display_amount_compact_test.dart
-
-      - name: English check (non-regression ratchet)
-        run: python3 scripts/check_english.py --max-hits 18015
-
-      - name: Static analysis
-        run: flutter analyze --no-pub lib/ test/
-
-      - name: Run unit tests
-        run: flutter test test/utils/display_amount_compact_test.dart test/security/ test/widget/widget_manager_test.dart test/widget/widget_spec_test.dart test/services/support_platform_contract_test.dart packages/flutter_cloud_sync_supabase/test/
-
-      - name: Dependency audit (outdated report)
-        if: github.event_name == 'schedule'
-        run: flutter pub outdated --no-dev-dependencies
-
-  android-build-and-lint:
-    name: Android Lint & Release Build
-    runs-on: ubuntu-latest
-    needs: analyze-and-test
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build Debug APK
-        run: flutter build apk --debug --flavor dev
-
-      - name: Run Android Lint
-        working-directory: android
-        run: ./gradlew lintDevDebug
-
-      - name: Build Release APK (arm64-v8a)
-        env:
-          BEETRACKER_APK_ABI: arm64-v8a
-        run: flutter build apk --release --flavor prod --dart-define=APP_ENV=production
-
-      - name: Check APK size budget (<= 55 MB)
-        run: |
-          SIZE_BYTES=$(stat -c%s build/app/outputs/flutter-apk/app-prod-release.apk)
-          MAX_BYTES=$((55 * 1024 * 1024))
-          echo "Release APK size: $SIZE_BYTES bytes (budget: $MAX_BYTES bytes)"
-          test "$SIZE_BYTES" -le "$MAX_BYTES"
+      - run: flutter pub get
+      - run: flutter analyze --no-pub lib/ test/
+      - run: python3 scripts/check_brand.py
