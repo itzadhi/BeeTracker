@@ -1,0 +1,136 @@
+﻿param(
+  [Parameter(Position = 0)]
+  [string]$Bump = "patch",
+  [switch]$DryRun,
+  [switch]$SkipInstall
+)
+
+$ErrorActionPreference = "Stop"
+
+function Fail([string]$Message) {
+  Write-Host "ERROR: $Message" -ForegroundColor Red
+  exit 1
+}
+
+Write-Host "=== Wave Tracker Local Release ($Bump, DryRun=$DryRun) ===" -ForegroundColor Cyan
+
+# 1. Verify clean git tree & required tools
+$dirty = git status --porcelain
+if ($dirty -and -not $DryRun) {
+  Fail "Working tree is dirty. Commit or stash changes first."
+}
+if (-not (Test-Path ".env")) {
+  Fail "Missing .env file in repo root."
+}
+if (-not (Get-Command gh -ErrorAction SilentlyContinue) -and -not $DryRun) {
+  Fail "GitHub CLI (gh) is not installed or not in PATH."
+}
+
+# 2. Run checks (analyze, brand guard, key unit tests)
+Write-Host "[1/6] Running brand guard and unit tests..."
+python scripts/check_brand.py
+if ($LASTEXITCODE -ne 0) { Fail "check_brand.py failed." }
+
+flutter test --no-pub test/sync_mode_snapshot_test.dart test/statement_of_accounts_test.dart test/annual_report_pdf_test.dart test/sync_bisect_and_tombstone_test.dart
+if ($LASTEXITCODE -ne 0) { Fail "Unit tests failed." }
+
+# 3. Compute next version
+$pubspecPath = "pubspec.yaml"
+$pubspec = Get-Content $pubspecPath -Raw
+if ($pubspec -notmatch '(?m)^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)\s*$') {
+  Fail "Could not parse version in pubspec.yaml."
+}
+$maj = [int]$Matches[1]
+$min = [int]$Matches[2]
+$pat = [int]$Matches[3]
+$code = [int]$Matches[4] + 1
+
+switch -Regex ($Bump) {
+  '^patch$' { $pat++ }
+  '^minor$' { $min++; $pat = 0 }
+  '^major$' { $maj++; $min = 0; $pat = 0 }
+  '^(\d+)\.(\d+)\.(\d+)$' {
+    $parts = $Bump.Split('.')
+    $maj = [int]$parts[0]; $min = [int]$parts[1]; $pat = [int]$parts[2]
+  }
+  default { Fail "Invalid bump argument '$Bump'. Use patch, minor, major, or x.y.z." }
+}
+
+$newVer = "$maj.$min.$pat"
+$newFull = "$newVer+$code"
+Write-Host "[2/6] Next version: $newFull"
+
+if (-not $DryRun) {
+  $updated = [regex]::Replace($pubspec, '(?m)^version:\s*[^\r\n]+', "version: $newFull")
+  Set-Content -Path $pubspecPath -Value $updated -NoNewline
+}
+
+# 4. Build signed release APK locally using .env defines
+Write-Host "[3/6] Building signed arm64-v8a release APK..."
+$envMap = @{}
+Get-Content .env | ForEach-Object {
+  $line = $_.Trim()
+  if ($line -and -not $line.StartsWith('#') -and $line -match '^([A-Z_]+)=(.*)$') {
+    $envMap[$Matches[1]] = $Matches[2].Trim()
+  }
+}
+$env:BEETRACKER_APK_ABI = "arm64-v8a"
+flutter build apk --release --flavor prod --obfuscate --split-debug-info=build/debug-info `
+  --dart-define=APP_ENV=production `
+  --dart-define="API_BASE_URL=$($envMap['API_BASE_URL'])" `
+  --dart-define="SUPABASE_URL=$($envMap['SUPABASE_URL'])" `
+  --dart-define="SUPABASE_ANON_KEY=$($envMap['SUPABASE_ANON_KEY'])" `
+  --dart-define="SUPABASE_STORAGE_BUCKET=$($envMap['SUPABASE_STORAGE_BUCKET'])" `
+  --dart-define="DEFAULT_CURRENCY=$($envMap['DEFAULT_CURRENCY'])"
+if ($LASTEXITCODE -ne 0) { Fail "flutter build apk failed." }
+
+$apkSrc = "build/app/outputs/flutter-apk/app-prod-release.apk"
+if (-not (Test-Path $apkSrc)) { Fail "Expected APK not found: $apkSrc" }
+$apkNamed = "build/WaveTracker-$newVer.apk"
+Copy-Item -Force $apkSrc $apkNamed
+
+# 5. Compute SHA-256 & write update.json
+Write-Host "[4/6] Computing SHA-256 and writing build/update.json..."
+$sha256 = (Get-FileHash -Algorithm SHA256 $apkNamed).Hash.ToLower()
+$apkSize = (Get-Item $apkNamed).Length
+$manifest = @{
+  version = $newVer
+  version_code = $code
+  min_supported_version_code = 0
+  mandatory = $false
+  release_notes = "Bug fixes and performance improvements."
+  sha256 = $sha256
+} | ConvertTo-Json -Depth 3
+Set-Content -Path "build/update.json" -Value $manifest -Encoding utf8
+Write-Host "APK: $apkNamed ($apkSize bytes) sha256=$sha256"
+
+# Optional adb smoke install
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+if (-not $SkipInstall -and (Test-Path $adb)) {
+  $devices = & $adb devices | Select-String "device$"
+  if ($devices) {
+    Write-Host "[5/6] Installing smoke build on connected ADB device..."
+    & $adb install -r $apkNamed
+    & $adb shell am start -W -n com.beetracker.app/.MainActivity
+  }
+}
+
+if ($DryRun) {
+  Write-Host "DryRun complete — skipped git commit, tag, push, and GitHub release publish." -ForegroundColor Yellow
+  exit 0
+}
+
+# 6. Commit, tag, push, and publish GitHub release with gh CLI
+Write-Host "[6/6] Committing, tagging v$newVer, pushing, and publishing release..."
+git add pubspec.yaml
+git commit -m "chore(release): Wave Tracker v$newVer ($code)"
+git tag "v$newVer"
+git push origin HEAD
+git push origin "v$newVer"
+
+gh release create "v$newVer" $apkNamed $apkSrc "build/update.json" `
+  --title "Wave Tracker v$newVer" `
+  --notes "Release v$newVer (build $code). Built and verified locally."
+if ($LASTEXITCODE -ne 0) { Fail "gh release create failed." }
+
+Write-Host "Release v$newVer published successfully!" -ForegroundColor Green
