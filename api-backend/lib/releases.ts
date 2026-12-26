@@ -167,6 +167,10 @@ function deriveVersionCode(version: string): number {
 function selectApkAsset(assets: z.infer<typeof githubAssetSchema>[]) {
   const apks = assets.filter((a) => a.name.toLowerCase().endsWith('.apk'));
   if (apks.length === 0) return null;
+  const waveTracker = apks.find((a) =>
+    a.name.toLowerCase().startsWith('wavetracker-'),
+  );
+  if (waveTracker) return waveTracker;
   const arm64 = apks.find((a) => a.name.toLowerCase().includes('arm64'));
   return arm64 ?? apks[0];
 }
@@ -462,7 +466,7 @@ export async function streamReleaseAsset(options: {
 
   const outHeaders = new Headers({
     'Content-Type': 'application/vnd.android.package-archive',
-    'Content-Disposition': `attachment; filename="${assetName ?? 'beetracker.apk'}"`,
+    'Content-Disposition': `attachment; filename="${assetName ?? 'WaveTracker.apk'}"`,
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'private, no-store',
   });

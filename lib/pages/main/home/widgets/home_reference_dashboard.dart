@@ -20,9 +20,11 @@ import '../../../budget/budget_page.dart';
 import '../../../calendar/calendar_page.dart';
 import '../../../cloud/cloud_sync_page.dart';
 import '../../../report/annual_report_page.dart';
+import '../../../report/statement_of_accounts_page.dart';
 import '../../../settings/appearance_settings_page.dart';
 import '../../../settings/automation_page.dart';
 import '../../../settings/data_management_page.dart';
+import '../../../settings/sync_choice_page.dart';
 import '../../../transaction/search_page.dart';
 import '../../../transaction/transaction_detail_page.dart';
 import '../../../transaction/transaction_editor_page.dart';
@@ -705,6 +707,11 @@ class _HomeReferenceDashboardState
         page: const AnnualReportPage()
       ),
       (
+        icon: Icons.picture_as_pdf_outlined,
+        title: 'Statement of Accounts',
+        page: const StatementOfAccountsPage()
+      ),
+      (
         icon: Icons.book_outlined,
         title: 'Ledgers',
         page: const LedgersPageNew()
@@ -713,6 +720,11 @@ class _HomeReferenceDashboardState
         icon: Icons.cloud_done_outlined,
         title: 'Cloud Sync',
         page: const CloudSyncPage()
+      ),
+      (
+        icon: Icons.tune_rounded,
+        title: 'Sync Preferences',
+        page: const SyncChoicePage()
       ),
       (
         icon: Icons.notifications_none_rounded,

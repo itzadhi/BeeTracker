@@ -190,7 +190,7 @@ class BeeAppSharePoster extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 24, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 12),
-                    const Text('github.com/itzadhi/BeeTracker',
+                    const Text('Wave Tracker',
                         style: TextStyle(fontSize: 17, color: BeePaper.muted)),
                     const SizedBox(height: 15),
                     Wrap(spacing: 9, runSpacing: 9, children: [
