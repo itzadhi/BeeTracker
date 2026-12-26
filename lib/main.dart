@@ -442,13 +442,15 @@ class MainApp extends ConsumerWidget {
       return const SplashPage();
     }
     final authUser = ref.watch(currentAuthUserProvider);
-    if (authUser.isLoading) return const SplashPage();
+    if (authUser.isLoading && !authUser.hasValue) return const SplashPage();
     if (authUser.valueOrNull == null) {
       return const LoginPage();
     }
 
     final profileAsync = ref.watch(authProfileBootstrapProvider);
-    if (profileAsync.isLoading) return const SplashPage();
+    if (profileAsync.isLoading && !profileAsync.hasValue) {
+      return const SplashPage();
+    }
     final profile = profileAsync.valueOrNull;
     if (profile != null && profile.needsOnboarding) {
       return SignupOnboardingPage(
@@ -500,7 +502,7 @@ class MainApp extends ConsumerWidget {
           machine.completeSignedOut();
         }
       }
-      if (wasAuthed != isAuthed && !next.isLoading) {
+      if (prev != null && !prev.isLoading && wasAuthed != isAuthed && !next.isLoading) {
         if (!isAuthed) {
           ref.read(lastSyncedUserIdProvider.notifier).state = null;
         }

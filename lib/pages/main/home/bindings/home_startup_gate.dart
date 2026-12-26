@@ -46,6 +46,7 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
     final needsInitialSync =
         currentUserId != null && lastSynced != currentUserId;
     _ready = !needsInitialSync && handoff.peek(repository, ledger) != null;
+    _syncing = needsInitialSync;
     final generation = ++_generation;
     if (!_ready) {
       _prepare(repository, ledger, generation, runCloudSync: needsInitialSync);
@@ -94,6 +95,7 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
               return;
             }
             activeLedgerId = await _ensureValidActiveLedger(db, activeLedgerId);
+            _ledger = activeLedgerId;
             ref.read(lastSyncedUserIdProvider.notifier).state = uid;
             ref.read(lastSyncErrorProvider.notifier).state = null;
             machine.setReady(sid);
@@ -111,29 +113,33 @@ class _HomeStartupGateState extends ConsumerState<HomeStartupGate> {
             machine.setReady(sid);
           }
         }
-        if (mounted) setState(() => _syncing = false);
       } else {
         activeLedgerId = await _ensureValidActiveLedger(
           ref.read(databaseProvider),
           activeLedgerId,
         );
+        _ledger = activeLedgerId;
       }
 
       final handoff = ref.read(homeStartupPreviewHandoffProvider);
-      while (mounted && generation == _generation) {
+      var attempts = 0;
+      while (mounted && generation == _generation && attempts < 3) {
+        attempts++;
         await handoff.prepare(
           repository,
           activeLedgerId,
           ref.read(databaseProvider),
         );
         if (!mounted || generation != _generation) return;
-        if (handoff.peek(repository, activeLedgerId) == null) continue;
-        setState(() {
-          _ledger = activeLedgerId;
-          _ready = true;
-        });
-        return;
+        if (handoff.peek(repository, activeLedgerId) != null) break;
       }
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _syncing = false;
+        _ledger = activeLedgerId;
+        _ready = true;
+      });
+      return;
     } catch (error) {
       if (!mounted || generation != _generation) return;
       setState(() {
