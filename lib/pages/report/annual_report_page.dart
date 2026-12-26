@@ -1,11 +1,6 @@
-import 'package:beecount_business_ui/annual_report.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'annual/widgets/annual_report_sections.dart';
-import 'dart:math' as math;
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -13,10 +8,11 @@ import '../../data/category_rollup.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../utils/month_range.dart';
-import 'annual/bindings/annual_poster_projection.dart';
 import '../../data/db.dart';
 import '../../services/export/share_poster_types.dart';
-import '../../services/export/share_poster_service.dart';
+import '../../services/report/annual_report_pdf_generator.dart';
+import '../../services/statement/statement_builder.dart';
+import 'annual_report_pdf_preview_page.dart';
 
 /// Annual report data
 class AnnualReportData {
@@ -216,7 +212,7 @@ class _AnnualReportPageState extends ConsumerState<AnnualReportPage> {
   final _pageController = PageController();
   int _currentPage = 0;
   late int _selectedYear;
-  bool _generatingPoster = false;
+  final bool _generatingPoster = false;
   @override
   void initState() {
     super.initState();
@@ -382,326 +378,54 @@ class _AnnualReportPageState extends ConsumerState<AnnualReportPage> {
     final data = dataAsync.valueOrNull;
     if (data == null) return;
 
-    final l10n = AppLocalizations.of(context);
-    final primaryColor = ref.read(primaryColorProvider);
-    final monthStartDay = ref.read(currentMonthStartDayProvider);
-
-    setState(() => _generatingPoster = true);
-
-    // Track cancellation so a late render never pops the underlying page.
-    bool loadingShown = true;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
-        return Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    valueColor: AlwaysStoppedAnimation(primaryColor),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.annualReportGenerating,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+    // Open the full-screen paged A4 PDF preview (replaces the old single-strip
+    // PNG overlay that clipped text on the right and rendered as a thin strip).
+    final input = AnnualReportPdfInput(
+      year: data.year,
+      currencyCode: data.currencyCode,
+      totalDays: data.totalDays,
+      totalRecords: data.totalRecords,
+      expenseRecordCount: data.totalRecords,
+      totalIncome: data.totalIncome,
+      totalExpense: data.totalExpense,
+      monthlyExpenses: {
+        for (final m in data.monthlyData) m.month: m.expense,
       },
-    ).whenComplete(() => loadingShown = false);
-
-    try {
-      // Precache Wave Tracker logo image
-      await precacheImage(const AssetImage('assets/brand/logo_mark.png'), context);
-
-      // Create poster widget
-      const Widget? communityMark = null;
-      final posterKey = GlobalKey();
-      final poster = RepaintBoundary(
-        key: posterKey,
-        child: AnnualReportPoster(
-          data: data,
-          primaryColor: primaryColor,
-          monthStartDay: monthStartDay,
-          communityMark: communityMark,
-        ),
-      );
-
-      // Render to image using offscreen rendering
-      final pngBytes = await _renderPosterToImage(poster, posterKey);
-
-      if (!mounted || !loadingShown) return;
-      loadingShown = false;
-      Navigator.of(context, rootNavigator: true).pop(); // Close loading dialog
-
-      // Show preview dialog
-      if (!mounted) return;
-      await showDialog(
-        context: context,
-        builder: (dialogContext) => _AnnualReportPosterPreview(
-          initialImageBytes: pngBytes,
-          data: data,
-          primaryColor: primaryColor,
-          monthStartDay: monthStartDay,
-          communityMark: communityMark,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      if (loadingShown) {
-        loadingShown = false;
-        Navigator.of(context, rootNavigator: true).pop();
-      }
-      showBeeToast(context, '${l10n.commonError}: $e', tone: BeeTone.error);
-    } finally {
-      if (mounted) setState(() => _generatingPoster = false);
-    }
-  }
-
-  Future<Uint8List> _renderPosterToImage(Widget poster, GlobalKey key) async {
-    // Use a temporary overlay to render the widget
-    final overlayEntry = OverlayEntry(
-      builder: (context) => Positioned(
-        left: -10000, // Off-screen
-        child: Material(
-          color: Colors.transparent,
-          child: poster,
-        ),
+      monthlyIncomes: {
+        for (final m in data.monthlyData) m.month: m.income,
+      },
+      topExpenseCategories: [
+        for (final c in data.topExpenseCategories)
+          (name: c.name, total: c.total),
+      ],
+      generatedAtIst: StatementBuilder.toIstWallClock(DateTime.now().toUtc()),
+      largestExpense: data.largestExpense != null
+          ? (
+              label: data.largestExpense!.note?.trim().isNotEmpty == true
+                  ? data.largestExpense!.note!.trim()
+                  : (data.largestExpenseCategory?.name ?? 'Expense'),
+              amount: data.largestExpense!.amount,
+              date: StatementBuilder.toIstWallClock(
+                  data.largestExpense!.happenedAt),
+            )
+          : null,
+      largestIncome: data.largestIncome != null
+          ? (
+              label: data.largestIncome!.note?.trim().isNotEmpty == true
+                  ? data.largestIncome!.note!.trim()
+                  : (data.largestIncomeCategory?.name ?? 'Income'),
+              amount: data.largestIncome!.amount,
+              date: StatementBuilder.toIstWallClock(
+                  data.largestIncome!.happenedAt),
+            )
+          : null,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AnnualReportPdfPreviewPage(baseInput: input),
       ),
     );
-
-    Overlay.of(context).insert(overlayEntry);
-
-    // Wait for the widget to be laid out and images to load
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    try {
-      final boundary =
-          key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) {
-        throw Exception('Failed to find render boundary');
-      }
-
-      // Clamp raster dimensions so tall annual posters stay crisp instead of
-      // exceeding GPU texture limits or getting heavily downscaled on share.
-      final size = boundary.size;
-      final pixelRatio = math.min(
-        2.0,
-        math.min(
-          4096 / math.max(1.0, size.height),
-          math.sqrt(12000000 / math.max(1.0, size.width * size.height)),
-        ),
-      );
-      final image = await boundary.toImage(pixelRatio: pixelRatio);
-      try {
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        return byteData!.buffer.asUint8List();
-      } finally {
-        image.dispose();
-      }
-    } finally {
-      overlayEntry.remove();
-    }
-  }
-}
-
-/// Annual report poster preview dialog
-class _AnnualReportPosterPreview extends StatefulWidget {
-  final Uint8List initialImageBytes;
-  final AnnualReportData data;
-  final Color primaryColor;
-  final int monthStartDay;
-  final Widget? communityMark;
-
-  const _AnnualReportPosterPreview({
-    required this.initialImageBytes,
-    required this.data,
-    required this.primaryColor,
-    required this.monthStartDay,
-    this.communityMark,
-  });
-
-  @override
-  State<_AnnualReportPosterPreview> createState() =>
-      _AnnualReportPosterPreviewState();
-}
-
-class _AnnualReportPosterPreviewState
-    extends State<_AnnualReportPosterPreview> {
-  late Uint8List _imageBytes;
-  bool _hideIncome = false;
-  bool _isGenerating = false;
-  bool _isExporting = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _imageBytes = widget.initialImageBytes;
+    return;
   }
 
-  Future<void> _toggleHideIncome() async {
-    if (_isGenerating || _isExporting) return;
-    final previousHideIncome = _hideIncome;
-    setState(() {
-      _hideIncome = !_hideIncome;
-      _isGenerating = true;
-    });
-
-    try {
-      // Regenerate poster
-      final posterKey = GlobalKey();
-      final poster = RepaintBoundary(
-        key: posterKey,
-        child: AnnualReportPoster(
-          data: widget.data,
-          primaryColor: widget.primaryColor,
-          hideIncome: _hideIncome,
-          monthStartDay: widget.monthStartDay,
-          communityMark: widget.communityMark,
-        ),
-      );
-
-      final pngBytes = await _renderPosterToImage(poster, posterKey);
-
-      if (mounted) {
-        setState(() {
-          _imageBytes = pngBytes;
-          _isGenerating = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isGenerating = false;
-          _hideIncome = previousHideIncome;
-        });
-        showBeeToast(context, AppLocalizations.of(context).commonError,
-            tone: BeeTone.error);
-      }
-    }
-  }
-
-  Future<Uint8List> _renderPosterToImage(Widget poster, GlobalKey key) async {
-    final overlayEntry = OverlayEntry(
-      builder: (context) => Positioned(
-        left: -10000,
-        child: Material(
-          color: Colors.transparent,
-          child: poster,
-        ),
-      ),
-    );
-
-    Overlay.of(context).insert(overlayEntry);
-
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    try {
-      final boundary =
-          key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) {
-        throw Exception('Failed to find render boundary');
-      }
-
-      // Clamp raster dimensions so tall annual posters stay crisp instead of
-      // exceeding GPU texture limits or getting heavily downscaled on share.
-      final size = boundary.size;
-      final pixelRatio = math.min(
-        2.0,
-        math.min(
-          4096 / math.max(1.0, size.height),
-          math.sqrt(12000000 / math.max(1.0, size.width * size.height)),
-        ),
-      );
-      final image = await boundary.toImage(pixelRatio: pixelRatio);
-      try {
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        return byteData!.buffer.asUint8List();
-      } finally {
-        image.dispose();
-      }
-    } finally {
-      overlayEntry.remove();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return BeeAnnualPosterPreview(
-        title: l.annualReportTitle,
-        closeLabel: l.commonClose,
-        privacyLabel:
-            _hideIncome ? l.sharePosterShowIncome : l.sharePosterHideIncome,
-        saveLabel: l.sharePosterSave,
-        shareLabel: l.sharePosterShare,
-        preview: Image.memory(_imageBytes, fit: BoxFit.contain),
-        busy: _isGenerating || _isExporting,
-        hideIncome: _hideIncome,
-        onPrivacy: _toggleHideIncome,
-        onSave: () => _savePoster(context),
-        onShare: () => _sharePoster(context),
-        onClose: () => Navigator.pop(context));
-  }
-
-  Future<void> _savePoster(BuildContext context) async {
-    if (_isGenerating || _isExporting) return;
-    setState(() => _isExporting = true);
-    final l = AppLocalizations.of(context);
-    try {
-      final result = await SharePosterService.savePosterToGallery(_imageBytes);
-      if (!context.mounted) return;
-      switch (result) {
-        case SavePosterResult.success:
-          showBeeToast(context, l.annualReportSaveSuccess,
-              tone: BeeTone.success);
-          Navigator.pop(context);
-          break;
-        case SavePosterResult.accessDenied:
-          showBeeToast(context, l.sharePosterPermissionDenied,
-              tone: BeeTone.warning);
-          break;
-        case SavePosterResult.failed:
-          showBeeToast(context, l.sharePosterSaveFailed, tone: BeeTone.error);
-          break;
-      }
-    } finally {
-      if (mounted) setState(() => _isExporting = false);
-    }
-  }
-
-  Future<void> _sharePoster(BuildContext context) async {
-    if (_isGenerating || _isExporting) return;
-    setState(() => _isExporting = true);
-    try {
-      await SharePosterService.sharePoster(_imageBytes);
-    } finally {
-      if (mounted) setState(() => _isExporting = false);
-    }
-  }
 }
