@@ -27,7 +27,7 @@ function isAbortOrTimeoutError(error: unknown): boolean {
 
 const GITHUB_API_HOST = 'https://api.github.com';
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const RELEASE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const RELEASE_CACHE_TTL_MS = 60 * 1000; // 1 minute
 const RELEASE_TIMEOUT_MS = 5_000;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQ = 60;
@@ -357,7 +357,7 @@ export async function fetchLatestRelease(options: {
   const isPrivate = env.GITHUB_REPO_PRIVATE;
   const downloadUrl = apkAsset
     ? isPrivate
-      ? `${options.origin.replace(/\/$/, '')}/v1/app/download`
+      ? `${options.origin.replace(/\/$/, '')}/v1/app/download?tag=${encodeURIComponent(latest.tag_name)}`
       : apkAsset.browser_download_url
     : null;
 
@@ -389,6 +389,7 @@ export async function fetchLatestRelease(options: {
 export async function streamReleaseAsset(options: {
   origin: string;
   rangeHeader: string | null;
+  tag?: string | null;
   env?: ReleaseEnv;
   fetchImpl?: typeof fetch;
 }): Promise<Response> {
@@ -404,20 +405,65 @@ export async function streamReleaseAsset(options: {
     );
   }
   const env = envResult.env;
-  const release = await fetchLatestRelease({
-    origin: options.origin,
-    env,
-    fetchImpl: options.fetchImpl,
-  });
-  if (!release.ok) {
-    return new Response(
-      JSON.stringify({
-        error: { code: release.code, message: release.message },
-      }),
-      { status: release.status, headers: { 'Content-Type': 'application/json' } },
+  const doFetch = options.fetchImpl ?? fetchWithTimeout;
+
+  let assetId: number | null = null;
+  let assetName: string | null = null;
+  let assetPublicUrl: string | null = null;
+  const isPrivate = env.GITHUB_REPO_PRIVATE;
+
+  const requestedTag = options.tag?.trim() ?? '';
+  if (requestedTag && /^[A-Za-z0-9._-]+$/.test(requestedTag)) {
+    const tagRes = await doFetch(
+      `${GITHUB_API_HOST}/repos/${env.GITHUB_REPO}/releases/tags/${encodeURIComponent(requestedTag)}`,
+      { method: 'GET', headers: githubHeaders(env.GITHUB_TOKEN) },
+      RELEASE_TIMEOUT_MS,
     );
+    if (!tagRes.ok) {
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: tagRes.status === 404 ? 'NO_RELEASE_FOUND' : 'UPSTREAM_ERROR',
+            message: 'Requested release could not be found.',
+          },
+        }),
+        { status: tagRes.status === 404 ? 404 : 502, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    const parsedTag = githubReleaseSchema.safeParse(await tagRes.json());
+    if (!parsedTag.success) {
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: 'MALFORMED_RELEASE',
+            message: 'Release metadata does not match the expected schema.',
+          },
+        }),
+        { status: 502, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    const apkAsset = selectApkAsset(parsedTag.data.assets);
+    assetId = apkAsset?.id ?? null;
+    assetName = apkAsset?.name ?? null;
+    assetPublicUrl = apkAsset?.browser_download_url ?? null;
+  } else {
+    const release = await fetchLatestRelease({
+      origin: options.origin,
+      env,
+      fetchImpl: options.fetchImpl,
+    });
+    if (!release.ok) {
+      return new Response(
+        JSON.stringify({
+          error: { code: release.code, message: release.message },
+        }),
+        { status: release.status, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    assetId = release.state.assetId;
+    assetName = release.state.assetName;
+    assetPublicUrl = release.state.assetPublicUrl;
   }
-  const { assetId, assetName, isPrivate, assetPublicUrl } = release.state;
   if (!assetId) {
     return new Response(
       JSON.stringify({
@@ -444,7 +490,6 @@ export async function streamReleaseAsset(options: {
     headers.Range = options.rangeHeader;
   }
 
-  const doFetch = options.fetchImpl ?? fetchWithTimeout;
   const assetUrl = `${GITHUB_API_HOST}/repos/${env.GITHUB_REPO}/releases/assets/${assetId}`;
   const upstream = await doFetch(
     assetUrl,

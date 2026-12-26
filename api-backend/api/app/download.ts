@@ -37,6 +37,7 @@ export default async function handler(req: Request): Promise<Response> {
   const response = await streamReleaseAsset({
     origin: url.origin,
     rangeHeader: req.headers.get('range'),
+    tag: url.searchParams.get('tag'),
   });
 
   const headers = new Headers(response.headers);

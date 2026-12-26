@@ -87,7 +87,7 @@ test('fetchLatestRelease succeeds for private repo and hides GitHub asset URL', 
     assert.equal(res.state.payload.sha256, 'a'.repeat(64));
     assert.equal(
       res.state.payload.download_url,
-      'https://beetracker-api.vercel.app/v1/app/download',
+      'https://beetracker-api.vercel.app/v1/app/download?tag=v1.2.0',
     );
   }
 });

@@ -9,6 +9,7 @@ import 'package:beecount_ui/beecount_ui.dart';
 import 'package:beecount_business_ui/cloud_backup.dart';
 import '../../../../providers.dart';
 import '../../../../services/cloud/account_isolation_service.dart';
+import '../../../../services/cloud/supabase_data_sync_service.dart';
 import '../../../shared/dialogs/app_dialogs.dart' show AppDialog;
 import '../../../../l10n/app_localizations.dart';
 import '../../../../services/billing/post_processor.dart';
@@ -423,8 +424,11 @@ class _CloudBackupControlsState extends ConsumerState<CloudBackupControls> {
       });
     } catch (e) {
       if (!mounted) return;
-      await AppDialog.info(context,
-          title: AppLocalizations.of(context).commonFailed, message: '$e');
+      await AppDialog.info(
+        context,
+        title: AppLocalizations.of(context).commonFailed,
+        message: SupabaseDataSyncService.friendlyError(e),
+      );
     } finally {
       if (mounted) setState(() => uploadBusy = false);
       // Remove uploading flag

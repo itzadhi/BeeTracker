@@ -23,7 +23,7 @@ test('GET /status.json returns detailed dependency telemetry', async () => {
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.ok(['operational', 'degraded', 'outage'].includes(body.overall));
-  assert.equal(body.dependencies.length, 5);
+  assert.equal(body.dependencies.length, 6);
   assert.ok(Array.isArray(body.incidents));
   assert.ok(Array.isArray(body.sparklineMs));
 });

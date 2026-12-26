@@ -492,9 +492,15 @@ class SupabaseDataSyncService {
     required List<Map<String, dynamic>> remoteTransactions,
   }) async {
     final remoteLedgerKeys = <String, String>{};
+    final remoteLedgerByName = <String, String>{};
     for (final r in remoteLedgers) {
-      remoteLedgerKeys[_syncKey(r)] = r['id'].toString();
-      remoteLedgerKeys[r['id'].toString()] = r['id'].toString();
+      final uuid = r['id'].toString();
+      remoteLedgerKeys[_syncKey(r)] = uuid;
+      remoteLedgerKeys[uuid] = uuid;
+      final rName = (r['name'] as String?)?.trim().toLowerCase() ?? '';
+      if (rName.isNotEmpty) {
+        remoteLedgerByName[rName] = uuid;
+      }
     }
 
     final localLedgers = await db.select(db.ledgers).get();
@@ -507,7 +513,8 @@ class SupabaseDataSyncService {
         await (db.update(db.ledgers)..where((t) => t.id.equals(l.id)))
             .write(LedgersCompanion(syncId: drift.Value(syncId)));
       }
-      final existingUuid = remoteLedgerKeys[syncId];
+      final existingUuid = remoteLedgerKeys[syncId] ??
+          remoteLedgerByName[l.name.trim().toLowerCase()];
       if (existingUuid != null) {
         localToRemoteLedgerUuid[l.id] = existingUuid;
       } else if ((l.ownerUserId ?? '').isNotEmpty && l.ownerUserId != userId) {

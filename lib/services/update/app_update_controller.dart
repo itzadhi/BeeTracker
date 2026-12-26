@@ -113,6 +113,20 @@ class AppUpdateController {
           expectedSha256: info.sha256,
         );
         if (!ok) {
+          logger.warning(
+            'AppUpdate',
+            'Integrity check failed for v${info.latestVersion}; refreshing metadata and retrying once.',
+          );
+          final fresh = await _fetchLatest(bustCache: true);
+          if (fresh != null &&
+              fresh.downloadUrl != null &&
+              (fresh.versionCode != info.versionCode ||
+                  fresh.sha256 != info.sha256)) {
+            await sink?.close();
+            sink = null;
+            client.close();
+            return await _downloadVerifyAndInstall(fresh, onProgress, onStatus);
+          }
           return 'Downloaded file failed integrity check. Please retry.';
         }
       }
@@ -132,12 +146,19 @@ class AppUpdateController {
     }
   }
 
-  static Future<AppVersionInfo?> _fetchLatest() async {
+  static Future<AppVersionInfo?> _fetchLatest({bool bustCache = false}) async {
     final prefs = await SharedPreferences.getInstance();
     try {
+      final baseUri = Uri.parse(AppVersionInfo.endpointUrl);
+      final uri = bustCache
+          ? baseUri.replace(queryParameters: {
+              ...baseUri.queryParameters,
+              'ts': DateTime.now().millisecondsSinceEpoch.toString(),
+            })
+          : baseUri;
       final res = await http
           .get(
-            Uri.parse(AppVersionInfo.endpointUrl),
+            uri,
             headers: const {'Accept': 'application/json'},
           )
           .timeout(const Duration(seconds: 6));
