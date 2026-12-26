@@ -21,6 +21,7 @@ import 'automation_page.dart';
 import 'data_management_page.dart';
 import 'font_settings_page.dart';
 import 'widget_management_page.dart';
+import 'version_updates_page.dart';
 
 class AppearanceSettingsPage extends ConsumerStatefulWidget {
   const AppearanceSettingsPage({super.key});
@@ -531,6 +532,13 @@ class _AppearanceSettingsPageState
                         value: 'Configure',
                         tokens: t,
                         onTap: () => _open(const WidgetManagementPage()),
+                      ),
+                      _SettingsValueRow(
+                        icon: Icons.system_update_rounded,
+                        label: 'Version and updates',
+                        value: 'Check',
+                        tokens: t,
+                        onTap: () => _open(const VersionUpdatesPage()),
                       ),
                     ],
                   ),
