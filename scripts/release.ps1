@@ -15,9 +15,9 @@ function Fail([string]$Message) {
 Write-Host "=== Wave Tracker Local Release ($Bump, DryRun=$DryRun) ===" -ForegroundColor Cyan
 
 # 1. Verify clean git tree & required tools
-$dirty = git status --porcelain
+$dirty = git status --porcelain --untracked-files=no
 if ($dirty -and -not $DryRun) {
-  Fail "Working tree is dirty. Commit or stash changes first."
+  Fail "Working tree has uncommitted tracked changes. Commit or stash them first."
 }
 if (-not (Test-Path ".env")) {
   Fail "Missing .env file in repo root."
@@ -101,7 +101,11 @@ $manifest = @{
   release_notes = "Bug fixes and performance improvements."
   sha256 = $sha256
 } | ConvertTo-Json -Depth 3
-Set-Content -Path "build/update.json" -Value $manifest -Encoding utf8
+[System.IO.File]::WriteAllText(
+  (Join-Path (Get-Location) "build/update.json"),
+  $manifest,
+  (New-Object System.Text.UTF8Encoding($false))
+)
 Write-Host "APK: $apkNamed ($apkSize bytes) sha256=$sha256"
 
 # Optional adb smoke install
@@ -111,7 +115,11 @@ if (-not $SkipInstall -and (Test-Path $adb)) {
   if ($devices) {
     Write-Host "[5/6] Installing smoke build on connected ADB device..."
     & $adb install -r $apkNamed
-    & $adb shell am start -W -n com.beetracker.app/.MainActivity
+    if ($LASTEXITCODE -eq 0) {
+      & $adb shell am start -W -n com.beetracker.app/.MainActivity
+    } else {
+      Write-Host "WARNING: ADB install skipped/failed (device ABI may differ from arm64-v8a)." -ForegroundColor Yellow
+    }
   }
 }
 
