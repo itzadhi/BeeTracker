@@ -85,6 +85,9 @@ Future<void> runBeeCount({PremiumSkins? premiumSkins}) async {
 
   listenForAppWidgetUpdates(container);
   await _initializeAppMode(container);
+  // Activate compiled-in Supabase cloud config BEFORE runApp so fresh installs
+  // never land on LoginPage with NoopAuthService or an uninitialized Supabase client.
+  await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
 
   BeeCountCloudProvider.globalTwoFactorHandler = (request) async {
     final ctx = globalNavigatorKey.currentContext;
@@ -135,10 +138,6 @@ Future<void> _initPostFrameServices(ProviderContainer container) async {
   } catch (e) {
     logger.warning('App', 'Reminder monitoring startup failed: $e');
   }
-
-  await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
-  container.invalidate(activeCloudConfigProvider);
-  container.invalidate(authServiceProvider);
 
   try {
     final repo = container.read(repositoryProvider);

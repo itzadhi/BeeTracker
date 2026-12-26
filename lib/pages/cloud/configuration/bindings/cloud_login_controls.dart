@@ -210,6 +210,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
       );
       await DefaultCloudBootstrap.ensureDefaultCloudConfigured();
       ref.invalidate(activeCloudConfigProvider);
+      ref.invalidate(activeCloudRuntimeProvider);
       ref.invalidate(authServiceProvider);
       return await ref.read(authServiceProvider.future);
     }
