@@ -21,6 +21,7 @@ import 'automation_page.dart';
 import 'data_management_page.dart';
 import 'font_settings_page.dart';
 import 'widget_management_page.dart';
+import 'version_updates_page.dart';
 
 class AppearanceSettingsPage extends ConsumerStatefulWidget {
   const AppearanceSettingsPage({super.key});
@@ -65,7 +66,7 @@ class _AppearanceSettingsPageState
         backgroundColor: t.card,
         title: const Text('Log out'),
         content: const Text(
-          'Are you sure you want to log out of your BeeTracker account?',
+          'Are you sure you want to log out of your Wave Tracker account?',
         ),
         actions: [
           TextButton(
@@ -255,7 +256,7 @@ class _AppearanceSettingsPageState
     final email = authUser?.email;
     final name = displayName.trim().isNotEmpty
         ? displayName.trim()
-        : (email?.split('@').first ?? 'BeeTracker User');
+        : (email?.split('@').first ?? 'Wave Tracker User');
     final hasAvatarFile = avatarPath != null &&
         avatarPath.isNotEmpty &&
         File(avatarPath).existsSync();
@@ -507,7 +508,7 @@ class _AppearanceSettingsPageState
                       _SettingsValueRow(
                         icon: Icons.cloud_done_outlined,
                         label: 'Cloud sync',
-                        value: 'BeeTracker',
+                        value: 'Wave Tracker',
                         tokens: t,
                         onTap: () => _open(const CloudSyncPage()),
                       ),
@@ -531,6 +532,13 @@ class _AppearanceSettingsPageState
                         value: 'Configure',
                         tokens: t,
                         onTap: () => _open(const WidgetManagementPage()),
+                      ),
+                      _SettingsValueRow(
+                        icon: Icons.system_update_rounded,
+                        label: 'Version and updates',
+                        value: 'Check',
+                        tokens: t,
+                        onTap: () => _open(const VersionUpdatesPage()),
                       ),
                     ],
                   ),
