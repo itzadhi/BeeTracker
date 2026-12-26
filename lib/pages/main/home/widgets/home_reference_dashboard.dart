@@ -24,6 +24,7 @@ import '../../../report/statement_of_accounts_page.dart';
 import '../../../settings/appearance_settings_page.dart';
 import '../../../settings/automation_page.dart';
 import '../../../settings/data_management_page.dart';
+import '../../../settings/sync_choice_page.dart';
 import '../../../transaction/search_page.dart';
 import '../../../transaction/transaction_detail_page.dart';
 import '../../../transaction/transaction_editor_page.dart';
@@ -719,6 +720,11 @@ class _HomeReferenceDashboardState
         icon: Icons.cloud_done_outlined,
         title: 'Cloud Sync',
         page: const CloudSyncPage()
+      ),
+      (
+        icon: Icons.tune_rounded,
+        title: 'Sync Preferences',
+        page: const SyncChoicePage()
       ),
       (
         icon: Icons.notifications_none_rounded,
