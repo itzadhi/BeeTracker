@@ -95,7 +95,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
   }
 
   bool _validateEmail({bool setErrorState = true}) {
-    final email = _emailCtrl.text.trim();
+    final email = _emailCtrl.text.trim().toLowerCase();
     String? err;
     if (email.isEmpty) {
       err = 'Please enter your email.';
@@ -143,7 +143,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
     if (e is s.AuthApiException) {
       switch (e.code) {
         case 'invalid_credentials':
-          return 'Invalid email or password.';
+          return 'Invalid email or password. If you signed up with Google, tap Continue with Google or use Forgot Password to set a password.';
         case 'email_address_not_confirmed':
         case 'email_not_confirmed':
           return 'Please verify your email address before logging in.';
@@ -177,7 +177,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
         (msg.contains('login') ||
             msg.contains('credential') ||
             msg.contains('password'))) {
-      return 'Invalid email or password.';
+      return 'Invalid email or password. If you signed up with Google, tap Continue with Google or use Forgot Password to set a password.';
     }
     if (msg.contains('session') && msg.contains('expired')) {
       return 'Your session expired. Please sign in again.';
@@ -227,23 +227,16 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
       _formError = null;
     });
 
+    final normalizedEmail = _emailCtrl.text.trim().toLowerCase();
+    var signedIn = false;
     try {
       final auth = await _ensureAuthReady();
       await auth.signInWithEmail(
-        email: _emailCtrl.text.trim(),
+        email: normalizedEmail,
         password: _pwdCtrl.text,
       );
+      signedIn = true;
       TextInput.finishAutofillContext();
-      if (!mounted) return;
-
-      ref.read(syncStatusRefreshProvider.notifier).state++;
-      ref.invalidate(themeModeInitProvider);
-      await ref.read(themeModeInitProvider.future);
-
-      if (!mounted) return;
-      if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop(true);
-      }
     } catch (e, st) {
       if (!mounted) return;
       final msg = _friendlyAuthError(e);
@@ -251,6 +244,19 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
       setState(() => _formError = msg);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+
+    if (!signedIn || !mounted) return;
+    try {
+      ref.read(syncStatusRefreshProvider.notifier).state++;
+      ref.invalidate(themeModeInitProvider);
+      await ref.read(themeModeInitProvider.future);
+    } catch (e, st) {
+      logger.warning('auth', 'Post-login theme/sync refresh failed: $e', st);
+    }
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(true);
     }
   }
 
@@ -308,7 +314,7 @@ class _CloudLoginControlsState extends ConsumerState<CloudLoginControls>
     if (_busy) return;
     if (!_validateEmail(setErrorState: true)) return;
 
-    final email = _emailCtrl.text.trim();
+    final email = _emailCtrl.text.trim().toLowerCase();
     setState(() {
       _busy = true;
       _formError = null;

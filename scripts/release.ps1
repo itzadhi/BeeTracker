@@ -89,6 +89,21 @@ if (-not (Test-Path $apkSrc)) { Fail "Expected APK not found: $apkSrc" }
 $apkNamed = "build/WaveTracker-$newVer.apk"
 Copy-Item -Force $apkSrc $apkNamed
 
+# 4b. Verify APK is signed with the permanent Wave Tracker certificate (never ci-debug.keystore)
+$expectedCertSha256 = "9b11519dc094fb767859e8319539a5b6a536e4f50d86cd710a9a91f90036f699"
+$bt = Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\build-tools" -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+if (-not $bt) { Fail "Android build-tools not found; cannot verify APK signing certificate." }
+$apksigner = Join-Path $bt.FullName "apksigner.bat"
+$certOut = & $apksigner verify --print-certs $apkNamed 2>&1 | Out-String
+if ($certOut -notmatch "SHA-256 digest:\s*([a-fA-F0-9]{64})") {
+  Fail "Could not read APK signing certificate SHA-256."
+}
+$actualCertSha256 = $Matches[1].ToLower()
+if ($actualCertSha256 -ne $expectedCertSha256) {
+  Fail "APK signing certificate mismatch! Got $actualCertSha256, expected $expectedCertSha256. Configure android/key.properties with the permanent Wave Tracker keystore."
+}
+Write-Host "Verified APK signing certificate SHA-256: $actualCertSha256" -ForegroundColor Green
+
 # 5. Compute SHA-256 & write update.json
 Write-Host "[4/6] Computing SHA-256 and writing build/update.json..."
 $sha256 = (Get-FileHash -Algorithm SHA256 $apkNamed).Hash.ToLower()
