@@ -59,6 +59,7 @@ class AccountIsolationService {
       await db.delete(db.tags).go();
       await db.delete(db.ledgers).go();
       await db.delete(db.localChanges).go();
+      await db.delete(db.syncTombstones).go();
     });
 
     try {

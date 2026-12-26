@@ -505,6 +505,16 @@ class SharedLedgerTags extends Table {
   Set<Column> get primaryKey => {ledgerSyncId, syncId};
 }
 
+class SyncTombstones extends Table {
+  TextColumn get entityType => text()(); // transaction | account | category | ledger
+  TextColumn get entitySyncId => text()();
+  TextColumn get ledgerSyncId => text().nullable()();
+  DateTimeColumn get deletedAt => dateTime()(); // UTC
+
+  @override
+  Set<Column> get primaryKey => {entityType, entitySyncId};
+}
+
 @DriftDatabase(tables: [
   Ledgers,
   Accounts,
@@ -532,6 +542,7 @@ class SharedLedgerTags extends Table {
   PendingTransactionMoves,
   ExchangeRates,
   ExchangeRateOverrides,
+  SyncTombstones,
 ])
 class BeeDatabase extends _$BeeDatabase {
   BeeDatabase() : super(_openConnection());
@@ -542,7 +553,7 @@ class BeeDatabase extends _$BeeDatabase {
   BeeDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 38;
+  int get schemaVersion => 39;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1323,6 +1334,10 @@ class BeeDatabase extends _$BeeDatabase {
               'ALTER TABLE recurring_transactions ADD COLUMN tag_sync_ids_json TEXT',
             );
           }
+          if (from < 39) {
+            await _createTableIfMissing(
+                migrator, 'sync_tombstones', syncTombstones);
+          }
         },
         onCreate: (m) async {
           await m.createAll();
@@ -1386,6 +1401,8 @@ class BeeDatabase extends _$BeeDatabase {
           'ON recurring_transactions(ledger_id)',
       'CREATE INDEX IF NOT EXISTS idx_tx_tag_overrides_tag_sync_id '
           'ON transaction_tag_overrides(tag_sync_id)',
+      'CREATE INDEX IF NOT EXISTS idx_sync_tombstones_type_deleted '
+          'ON sync_tombstones(entity_type, deleted_at)',
     ]) {
       await customStatement(ddl);
     }

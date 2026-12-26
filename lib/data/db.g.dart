@@ -13252,6 +13252,7 @@ abstract class _$BeeDatabase extends GeneratedDatabase {
   late final $ExchangeRatesTable exchangeRates = $ExchangeRatesTable(this);
   late final $ExchangeRateOverridesTable exchangeRateOverrides =
       $ExchangeRateOverridesTable(this);
+  late final $SyncTombstonesTable syncTombstones = $SyncTombstonesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -13282,8 +13283,269 @@ abstract class _$BeeDatabase extends GeneratedDatabase {
         syncPullErrors,
         pendingTransactionMoves,
         exchangeRates,
-        exchangeRateOverrides
+        exchangeRateOverrides,
+        syncTombstones
       ];
+}
+
+class $SyncTombstonesTable extends SyncTombstones
+    with TableInfo<$SyncTombstonesTable, SyncTombstone> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncTombstonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entityTypeMeta =
+      const VerificationMeta('entityType');
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+      'entity_type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _entitySyncIdMeta =
+      const VerificationMeta('entitySyncId');
+  @override
+  late final GeneratedColumn<String> entitySyncId = GeneratedColumn<String>(
+      'entity_sync_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _ledgerSyncIdMeta =
+      const VerificationMeta('ledgerSyncId');
+  @override
+  late final GeneratedColumn<String> ledgerSyncId = GeneratedColumn<String>(
+      'ledger_sync_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [entityType, entitySyncId, ledgerSyncId, deletedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_tombstones';
+  @override
+  VerificationContext validateIntegrity(Insertable<SyncTombstone> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entity_type')) {
+      context.handle(
+          _entityTypeMeta,
+          entityType.isAcceptableOrUnknown(
+              data['entity_type']!, _entityTypeMeta));
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_sync_id')) {
+      context.handle(
+          _entitySyncIdMeta,
+          entitySyncId.isAcceptableOrUnknown(
+              data['entity_sync_id']!, _entitySyncIdMeta));
+    } else if (isInserting) {
+      context.missing(_entitySyncIdMeta);
+    }
+    if (data.containsKey('ledger_sync_id')) {
+      context.handle(
+          _ledgerSyncIdMeta,
+          ledgerSyncId.isAcceptableOrUnknown(
+              data['ledger_sync_id']!, _ledgerSyncIdMeta));
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+          _deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(
+              data['deleted_at']!, _deletedAtMeta));
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entityType, entitySyncId};
+  @override
+  SyncTombstone map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncTombstone(
+      entityType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}entity_type'])!,
+      entitySyncId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}entity_sync_id'])!,
+      ledgerSyncId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}ledger_sync_id']),
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at'])!,
+    );
+  }
+
+  @override
+  $SyncTombstonesTable createAlias(String alias) {
+    return $SyncTombstonesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncTombstone extends DataClass implements Insertable<SyncTombstone> {
+  final String entityType;
+  final String entitySyncId;
+  final String? ledgerSyncId;
+  final DateTime deletedAt;
+  const SyncTombstone(
+      {required this.entityType,
+      required this.entitySyncId,
+      this.ledgerSyncId,
+      required this.deletedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entity_type'] = Variable<String>(entityType);
+    map['entity_sync_id'] = Variable<String>(entitySyncId);
+    if (!nullToAbsent || ledgerSyncId != null) {
+      map['ledger_sync_id'] = Variable<String>(ledgerSyncId);
+    }
+    map['deleted_at'] = Variable<DateTime>(deletedAt);
+    return map;
+  }
+
+  SyncTombstonesCompanion toCompanion(bool nullToAbsent) {
+    return SyncTombstonesCompanion(
+      entityType: Value(entityType),
+      entitySyncId: Value(entitySyncId),
+      ledgerSyncId: ledgerSyncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ledgerSyncId),
+      deletedAt: Value(deletedAt),
+    );
+  }
+
+  factory SyncTombstone.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncTombstone(
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entitySyncId: serializer.fromJson<String>(json['entitySyncId']),
+      ledgerSyncId: serializer.fromJson<String?>(json['ledgerSyncId']),
+      deletedAt: serializer.fromJson<DateTime>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entityType': serializer.toJson<String>(entityType),
+      'entitySyncId': serializer.toJson<String>(entitySyncId),
+      'ledgerSyncId': serializer.toJson<String?>(ledgerSyncId),
+      'deletedAt': serializer.toJson<DateTime>(deletedAt),
+    };
+  }
+
+  SyncTombstone copyWith(
+          {String? entityType,
+          String? entitySyncId,
+          Value<String?> ledgerSyncId = const Value.absent(),
+          DateTime? deletedAt}) =>
+      SyncTombstone(
+        entityType: entityType ?? this.entityType,
+        entitySyncId: entitySyncId ?? this.entitySyncId,
+        ledgerSyncId:
+            ledgerSyncId.present ? ledgerSyncId.value : this.ledgerSyncId,
+        deletedAt: deletedAt ?? this.deletedAt,
+      );
+  @override
+  String toString() => (StringBuffer('SyncTombstone(')
+        ..write('entityType: $entityType, ')
+        ..write('entitySyncId: $entitySyncId, ')
+        ..write('ledgerSyncId: $ledgerSyncId, ')
+        ..write('deletedAt: $deletedAt')
+        ..write(')'))
+      .toString();
+  @override
+  int get hashCode =>
+      Object.hash(entityType, entitySyncId, ledgerSyncId, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncTombstone &&
+          other.entityType == entityType &&
+          other.entitySyncId == entitySyncId &&
+          other.ledgerSyncId == ledgerSyncId &&
+          other.deletedAt == deletedAt);
+}
+
+class SyncTombstonesCompanion extends UpdateCompanion<SyncTombstone> {
+  final Value<String> entityType;
+  final Value<String> entitySyncId;
+  final Value<String?> ledgerSyncId;
+  final Value<DateTime> deletedAt;
+  const SyncTombstonesCompanion({
+    this.entityType = const Value.absent(),
+    this.entitySyncId = const Value.absent(),
+    this.ledgerSyncId = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+  });
+  SyncTombstonesCompanion.insert({
+    required String entityType,
+    required String entitySyncId,
+    this.ledgerSyncId = const Value.absent(),
+    required DateTime deletedAt,
+  })  : entityType = Value(entityType),
+        entitySyncId = Value(entitySyncId),
+        deletedAt = Value(deletedAt);
+  static Insertable<SyncTombstone> custom({
+    Expression<String>? entityType,
+    Expression<String>? entitySyncId,
+    Expression<String>? ledgerSyncId,
+    Expression<DateTime>? deletedAt,
+  }) {
+    return RawValuesInsertable({
+      if (entityType != null) 'entity_type': entityType,
+      if (entitySyncId != null) 'entity_sync_id': entitySyncId,
+      if (ledgerSyncId != null) 'ledger_sync_id': ledgerSyncId,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+    });
+  }
+
+  SyncTombstonesCompanion copyWith(
+      {Value<String>? entityType,
+      Value<String>? entitySyncId,
+      Value<String?>? ledgerSyncId,
+      Value<DateTime>? deletedAt}) {
+    return SyncTombstonesCompanion(
+      entityType: entityType ?? this.entityType,
+      entitySyncId: entitySyncId ?? this.entitySyncId,
+      ledgerSyncId: ledgerSyncId ?? this.ledgerSyncId,
+      deletedAt: deletedAt ?? this.deletedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entitySyncId.present) {
+      map['entity_sync_id'] = Variable<String>(entitySyncId.value);
+    }
+    if (ledgerSyncId.present) {
+      map['ledger_sync_id'] = Variable<String>(ledgerSyncId.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() => (StringBuffer('SyncTombstonesCompanion(')
+        ..write('entityType: $entityType, ')
+        ..write('entitySyncId: $entitySyncId, ')
+        ..write('ledgerSyncId: $ledgerSyncId, ')
+        ..write('deletedAt: $deletedAt')
+        ..write(')'))
+      .toString();
 }
 
 typedef $$LedgersTableCreateCompanionBuilder = LedgersCompanion Function({

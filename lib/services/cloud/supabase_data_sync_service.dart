@@ -90,6 +90,56 @@ class SupabaseDataSyncService {
     }
     final expectedUserId = client.auth.currentUser?.id ?? user.id;
 
+    // 0. Flush pending local delete tombstones to Supabase BEFORE pulling, so
+    // deleted rows are marked is_deleted=true remotely and never resurrected.
+    final pendingTombstones = await db.select(db.syncTombstones).get();
+    final remainingTombstoneKeys = <String>{};
+    if (pendingTombstones.isNotEmpty) {
+      for (final tomb in pendingTombstones) {
+        final key = tomb.entitySyncId.trim();
+        if (key.isEmpty) continue;
+        final (table, ownerCol) = switch (tomb.entityType) {
+          'ledger' => ('ledgers', 'owner_id'),
+          'category' => ('categories', 'user_id'),
+          'account' => ('accounts', 'user_id'),
+          'transaction' => ('transactions', 'user_id'),
+          _ => ('', ''),
+        };
+        if (table.isEmpty) continue;
+        try {
+          final updated = await client
+              .from(table)
+              .update({'is_deleted': true})
+              .eq(ownerCol, expectedUserId)
+              .eq('sync_id', key)
+              .select('id');
+          if ((updated as List).isEmpty &&
+              RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+                  .hasMatch(key)) {
+            await client
+                .from(table)
+                .update({'is_deleted': true})
+                .eq(ownerCol, expectedUserId)
+                .eq('id', key);
+          }
+          await (db.delete(db.syncTombstones)
+                ..where((t) =>
+                    t.entityType.equals(tomb.entityType) &
+                    t.entitySyncId.equals(tomb.entitySyncId)))
+              .go();
+        } catch (e, st) {
+          // Keep tombstone so the pull step refuses to resurrect this row and
+          // the next sync retries the remote delete.
+          remainingTombstoneKeys.add('${tomb.entityType}::$key');
+          logger.warning(
+            'SupabaseSync',
+            'Failed to push delete tombstone (${tomb.entityType}) — will retry',
+            st,
+          );
+        }
+      }
+    }
+
     // 1. Pull remote state (paginated, no 1000-row truncation).
     final remoteLedgers = await _fetchAllPaged('ledgers');
     final remoteCategories = await _fetchAllPaged('categories');
@@ -143,7 +193,9 @@ class SupabaseDataSyncService {
           }
         }
 
-        if (isDeleted) {
+        if (isDeleted ||
+            remainingTombstoneKeys.contains('ledger::$sKey') ||
+            remainingTombstoneKeys.contains('ledger::$remoteUuid')) {
           if (existing != null) {
             await (db.delete(db.ledgers)
                   ..where((t) => t.id.equals(existing!.id)))
@@ -197,7 +249,9 @@ class SupabaseDataSyncService {
             localCatBySync[remoteUuid] ??
             localCatByNameKind['${kind.toLowerCase()}::${name.toLowerCase()}'];
 
-        if (isDeleted) {
+        if (isDeleted ||
+            remainingTombstoneKeys.contains('category::$sKey') ||
+            remainingTombstoneKeys.contains('category::$remoteUuid')) {
           if (existing != null) {
             await (db.delete(db.categories)
                   ..where((t) => t.id.equals(existing.id)))
@@ -263,7 +317,9 @@ class SupabaseDataSyncService {
           }
         }
 
-        if (isDeleted) {
+        if (isDeleted ||
+            remainingTombstoneKeys.contains('account::$sKey') ||
+            remainingTombstoneKeys.contains('account::$remoteUuid')) {
           if (existing != null) {
             await (db.delete(db.accounts)
                   ..where((t) => t.id.equals(existing!.id)))
@@ -327,7 +383,9 @@ class SupabaseDataSyncService {
 
         final existing = localTxBySync[sKey] ?? localTxBySync[remoteUuid];
 
-        if (isDeleted) {
+        if (isDeleted ||
+            remainingTombstoneKeys.contains('transaction::$sKey') ||
+            remainingTombstoneKeys.contains('transaction::$remoteUuid')) {
           if (existing != null) {
             await (db.delete(db.transactions)
                   ..where((t) => t.id.equals(existing.id)))

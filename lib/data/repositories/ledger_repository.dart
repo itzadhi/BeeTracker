@@ -57,7 +57,7 @@ abstract class LedgerRepository {
   Stream<Ledger?> watchLedger(int id);
 
   /// Delete ledger (and all associated transactions simultaneously)
-  Future<void> deleteLedger(int id);
+  Future<void> deleteLedger(int id, {bool recordCloudDeletion = true});
 
   /// Get the current maximum ledger ID
   Future<int> getMaxLedgerId();

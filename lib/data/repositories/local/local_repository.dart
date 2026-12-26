@@ -54,6 +54,9 @@ class LocalRepository extends BaseRepository {
   /// 可选的变更追踪器，用于云同步
   ChangeTracker? changeTracker;
 
+  /// 是否在删除时写入本地持久 tombstone（用于 Supabase 等无 ChangeTracker 的云后端）
+  final bool recordDeleteTombstones;
+
   /// UUID 生成器,批量方法需要预填 syncId 才能查回插入的行登记变更。
   static const _uuid = Uuid();
 
@@ -76,6 +79,7 @@ class LocalRepository extends BaseRepository {
   LocalRepository(
     this.db, {
     this.changeTracker,
+    this.recordDeleteTombstones = false,
     Future<bool> Function()? cloudExecutesRecurring,
     Future<bool> Function()? recheckCloudExecutesRecurring,
   })  : cloudExecutesRecurring =
@@ -86,7 +90,11 @@ class LocalRepository extends BaseRepository {
                 .usesCloudRecurringRules(allowNetworkProbe: false)) {
     _ledgerRepo = LocalLedgerRepository(db);
     _transactionRepo = LocalTransactionRepository(db);
-    _categoryRepo = LocalCategoryRepository(db, trackerGetter: () => changeTracker);
+    _categoryRepo = LocalCategoryRepository(
+      db,
+      trackerGetter: () => changeTracker,
+      recordDeleteTombstonesGetter: () => recordDeleteTombstones,
+    );
     _accountRepo = LocalAccountRepository(db);
     _statisticsRepo = LocalStatisticsRepository(db);
     _recurringTransactionRepo =
@@ -97,6 +105,91 @@ class LocalRepository extends BaseRepository {
     _attachmentRepo = LocalAttachmentRepository(db);
     _exchangeRateRepo =
         LocalExchangeRateRepository(db, trackerGetter: () => changeTracker);
+  }
+
+  Future<void> _recordTombstone(
+    String entityType,
+    String? entitySyncId, {
+    String? ledgerSyncId,
+  }) async {
+    if (!recordDeleteTombstones) return;
+    final key = entitySyncId?.trim();
+    if (key == null || key.isEmpty) return;
+    final normalizedLedgerSyncId = ledgerSyncId?.trim();
+    await db.into(db.syncTombstones).insertOnConflictUpdate(
+          SyncTombstonesCompanion.insert(
+            entityType: entityType,
+            entitySyncId: key,
+            ledgerSyncId: d.Value(
+              normalizedLedgerSyncId == null || normalizedLedgerSyncId.isEmpty
+                  ? null
+                  : normalizedLedgerSyncId,
+            ),
+            deletedAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<void> _recordTombstones(
+    String entityType,
+    Iterable<({String? syncId, String? ledgerSyncId})> items,
+  ) async {
+    if (!recordDeleteTombstones) return;
+    final now = DateTime.now().toUtc();
+    final rows = <SyncTombstonesCompanion>[];
+    final seen = <String>{};
+    for (final item in items) {
+      final key = item.syncId?.trim();
+      if (key == null || key.isEmpty || !seen.add(key)) continue;
+      final normalizedLedgerSyncId = item.ledgerSyncId?.trim();
+      rows.add(
+        SyncTombstonesCompanion.insert(
+          entityType: entityType,
+          entitySyncId: key,
+          ledgerSyncId: d.Value(
+            normalizedLedgerSyncId == null || normalizedLedgerSyncId.isEmpty
+                ? null
+                : normalizedLedgerSyncId,
+          ),
+          deletedAt: now,
+        ),
+      );
+    }
+    if (rows.isEmpty) return;
+    await db.batch((b) {
+      b.insertAllOnConflictUpdate(db.syncTombstones, rows);
+    });
+  }
+
+  Future<void> _clearTombstone(String entityType, String? entitySyncId) async {
+    if (!recordDeleteTombstones) return;
+    final key = entitySyncId?.trim();
+    if (key == null || key.isEmpty) return;
+    await (db.delete(db.syncTombstones)
+          ..where((t) =>
+              t.entityType.equals(entityType) & t.entitySyncId.equals(key)))
+        .go();
+  }
+
+  Future<void> _clearTombstones(
+    String entityType,
+    Iterable<String?> entitySyncIds,
+  ) async {
+    if (!recordDeleteTombstones) return;
+    final keys = entitySyncIds
+        .map((s) => s?.trim())
+        .where((s) => s != null && s.isNotEmpty)
+        .cast<String>()
+        .toSet()
+        .toList();
+    if (keys.isEmpty) return;
+    for (var i = 0; i < keys.length; i += 500) {
+      final chunk = keys.sublist(i, (i + 500).clamp(0, keys.length));
+      await (db.delete(db.syncTombstones)
+            ..where((t) =>
+                t.entityType.equals(entityType) & t.entitySyncId.isIn(chunk)))
+          .go();
+    }
   }
 
   // ============================================
@@ -143,8 +236,17 @@ class LocalRepository extends BaseRepository {
       );
 
   @override
-  Future<int> createLedger({required String name, String currency = 'INR'}) =>
-      _ledgerRepo.createLedger(name: name, currency: currency);
+  Future<int> createLedger({required String name, String currency = 'INR'}) async {
+    if (!recordDeleteTombstones) {
+      return _ledgerRepo.createLedger(name: name, currency: currency);
+    }
+    return db.transaction(() async {
+      final id = await _ledgerRepo.createLedger(name: name, currency: currency);
+      final ledger = await getLedgerById(id);
+      await _clearTombstone('ledger', ledger?.syncId);
+      return id;
+    });
+  }
 
   @override
   Future<void> updateLedgerName({required int id, required String name}) =>
@@ -194,29 +296,19 @@ class LocalRepository extends BaseRepository {
       });
 
   @override
-  Future<void> deleteLedger(int id) async {
-    if (changeTracker == null) {
-      await _ledgerRepo.deleteLedger(id);
+  Future<void> deleteLedger(int id, {bool recordCloudDeletion = true}) async {
+    if (!recordCloudDeletion ||
+        (changeTracker == null && !recordDeleteTombstones)) {
+      await _ledgerRepo.deleteLedger(id,
+          recordCloudDeletion: recordCloudDeletion);
       return;
     }
     // 删除前预查级联会消失的 transactions 和 budgets,删完后逐条登记 delete
-    // change。之前只记 ledger_snapshot:delete 一条,server 端如果不做级联
-    // (或对端 mobile 各按自己的契约 apply),本地删干净的 tx 在云端可能继续
-    // 残留。多记不会错,server 重复 delete 是幂等的。
-    //
-    // 顺便清掉 budgets:子仓库 deleteLedger 当前只 cascade tx,budgets 留着
-    // 会成 ledgerId 悬空的孤儿行(pre-existing 小 bug)。在同一个 db.transaction
-    // 里清掉,登记 budget:delete 推到 server。
-    //
-    // 关键修复:必须先把 ledger.syncId 拿出来,否则 _ledgerRepo.deleteLedger
-    // 之后 ledger 行就没了,后续 _push 拿不到 syncId 推不掉云端账本。
+    // change / tombstone。
     await db.transaction(() async {
       final ledgerRow = await (db.select(db.ledgers)
             ..where((l) => l.id.equals(id)))
           .getSingleOrNull();
-      // ledger.syncId 是 server 端的 external_id(v21 migration 把老数据回填
-      // 成 id.toString(),新建账本是 UUID)。删本地行之后这个值就丢了,所以
-      // 必须现在捕获。fallback id.toString() 只为兼容缺 syncId 的极老数据。
       final ledgerSyncId = ledgerRow?.syncId ?? id.toString();
 
       final txs = await (db.select(db.transactions)
@@ -226,49 +318,58 @@ class LocalRepository extends BaseRepository {
             ..where((b) => b.ledgerId.equals(id)))
           .get();
 
-      await _ledgerRepo.deleteLedger(id);
-      // 顺便把残留的 budgets 一起清,见上面注释。
+      if (recordDeleteTombstones) {
+        await _recordTombstones(
+          'transaction',
+          txs.map((tx) => (syncId: tx.syncId, ledgerSyncId: ledgerRow?.syncId)),
+        );
+        await _recordTombstone(
+          'ledger',
+          ledgerRow?.syncId,
+          ledgerSyncId: ledgerRow?.syncId,
+        );
+      }
+
+      await _ledgerRepo.deleteLedger(id,
+          recordCloudDeletion: recordCloudDeletion);
       if (budgets.isNotEmpty) {
         await (db.delete(db.budgets)..where((b) => b.ledgerId.equals(id))).go();
       }
 
-      for (final tx in txs) {
-        if (tx.syncId == null) continue;
+      if (changeTracker != null) {
+        for (final tx in txs) {
+          if (tx.syncId == null) continue;
+          await changeTracker!.recordLedgerChange(
+            entityType: 'transaction',
+            entityId: tx.id,
+            entitySyncId: tx.syncId!,
+            ledgerId: id,
+            action: 'delete',
+          );
+        }
+        for (final b in budgets) {
+          if (b.syncId == null) continue;
+          await changeTracker!.recordLedgerChange(
+            entityType: 'budget',
+            entityId: b.id,
+            entitySyncId: b.syncId!,
+            ledgerId: id,
+            action: 'delete',
+          );
+        }
         await changeTracker!.recordLedgerChange(
-          entityType: 'transaction',
-          entityId: tx.id,
-          entitySyncId: tx.syncId!,
+          entityType: 'ledger_snapshot',
+          entityId: id,
+          entitySyncId: ledgerSyncId,
           ledgerId: id,
           action: 'delete',
         );
+        logger.info(
+            'LocalRepository',
+            'deleteLedger($id) 已登记 ${txs.length} 条 transaction:delete + '
+                '${budgets.length} 条 budget:delete + 1 条 ledger_snapshot:delete '
+                '(ledgerSyncId=$ledgerSyncId)');
       }
-      for (final b in budgets) {
-        if (b.syncId == null) continue;
-        await changeTracker!.recordLedgerChange(
-          entityType: 'budget',
-          entityId: b.id,
-          entitySyncId: b.syncId!,
-          ledgerId: id,
-          action: 'delete',
-        );
-      }
-      // ledger_snapshot:delete 用 ledger.syncId 作为 entity_sync_id,server
-      // 才能按 external_id 找到对应的 ledger 删掉(server 用 syncId/UUID 做
-      // external_id,不是本地 int id)。这点跟 sync_engine._pushAllEntities
-      // line 2116 `final ledgerId = ledger.syncId ?? ledger.id.toString()`
-      // 完全一致。
-      await changeTracker!.recordLedgerChange(
-        entityType: 'ledger_snapshot',
-        entityId: id,
-        entitySyncId: ledgerSyncId,
-        ledgerId: id,
-        action: 'delete',
-      );
-      logger.info(
-          'LocalRepository',
-          'deleteLedger($id) 已登记 ${txs.length} 条 transaction:delete + '
-              '${budgets.length} 条 budget:delete + 1 条 ledger_snapshot:delete '
-              '(ledgerSyncId=$ledgerSyncId)');
     });
   }
 
@@ -284,26 +385,36 @@ class LocalRepository extends BaseRepository {
 
   @override
   Future<int> clearLedgerTransactions(int ledgerId) async {
-    if (changeTracker == null) {
+    if (changeTracker == null && !recordDeleteTombstones) {
       return _ledgerRepo.clearLedgerTransactions(ledgerId);
     }
-    // 删除前预查 (id, syncId),删完才能登记 N 条 transaction:delete 变更。
-    // 之前清空账本走裸 SQL bulk delete 不登记变更,UI 调了 sync 但
-    // ChangeTracker 是空,云端永远删不掉。
+    // 删除前预查 (id, syncId),删完才能登记 N 条 transaction:delete 变更 / tombstones。
     return db.transaction(() async {
+      final ledgerRow = recordDeleteTombstones
+          ? await (db.select(db.ledgers)..where((l) => l.id.equals(ledgerId)))
+              .getSingleOrNull()
+          : null;
       final txs = await (db.select(db.transactions)
             ..where((t) => t.ledgerId.equals(ledgerId)))
           .get();
-      final n = await _ledgerRepo.clearLedgerTransactions(ledgerId);
-      for (final tx in txs) {
-        if (tx.syncId == null) continue;
-        await changeTracker!.recordLedgerChange(
-          entityType: 'transaction',
-          entityId: tx.id,
-          entitySyncId: tx.syncId!,
-          ledgerId: ledgerId,
-          action: 'delete',
+      if (recordDeleteTombstones && txs.isNotEmpty) {
+        await _recordTombstones(
+          'transaction',
+          txs.map((tx) => (syncId: tx.syncId, ledgerSyncId: ledgerRow?.syncId)),
         );
+      }
+      final n = await _ledgerRepo.clearLedgerTransactions(ledgerId);
+      if (changeTracker != null) {
+        for (final tx in txs) {
+          if (tx.syncId == null) continue;
+          await changeTracker!.recordLedgerChange(
+            entityType: 'transaction',
+            entityId: tx.id,
+            entitySyncId: tx.syncId!,
+            ledgerId: ledgerId,
+            action: 'delete',
+          );
+        }
       }
       return n;
     });
@@ -443,22 +554,29 @@ class LocalRepository extends BaseRepository {
         currencyCode: cc,
         nativeAmount: na,
       );
-      if (changeTracker != null || tagIds.isNotEmpty) {
+      if (changeTracker != null ||
+          tagIds.isNotEmpty ||
+          recordDeleteTombstones) {
         final tx = await _transactionRepo.getTransactionById(id);
         if (tx != null) {
+          if (recordDeleteTombstones) {
+            await _clearTombstone('transaction', tx.syncId);
+          }
           if (tagIds.isNotEmpty) {
             final ledger = tagIds.any((id) => id < 0)
                 ? await getLedgerById(ledgerId)
                 : null;
             await _replaceTransactionTags(tx, ledger?.syncId, tagIds);
           }
-          await changeTracker?.recordLedgerChange(
-            entityType: 'transaction',
-            entityId: id,
-            entitySyncId: tx.syncId!,
-            ledgerId: ledgerId,
-            action: 'create',
-          );
+          if (changeTracker != null && tx.syncId != null) {
+            await changeTracker!.recordLedgerChange(
+              entityType: 'transaction',
+              entityId: id,
+              entitySyncId: tx.syncId!,
+              ledgerId: ledgerId,
+              action: 'create',
+            );
+          }
         }
       }
       return id;
@@ -470,26 +588,30 @@ class LocalRepository extends BaseRepository {
     List<TransactionsCompanion> items, {
     bool recordChanges = true,
   }) async {
-    // recordChanges=false:FullPull 走静默写入路径,云端拉下来的数据**不**再
-    // 反向 push 回去(否则 10k 条 fullPull 会产生 10k 行 local_changes,触发
-    // SyncCoordinator 反向同步,白白多一轮)。
-    if (!recordChanges || changeTracker == null || items.isEmpty) {
+    if (items.isEmpty) return 0;
+    final shouldRecordChanges = recordChanges && changeTracker != null;
+    if (!shouldRecordChanges && !recordDeleteTombstones) {
       return _transactionRepo.insertTransactionsBatch(items);
     }
-    // 预填充 syncId,这样插入完能根据 syncId 查回行,逐条登记 create change。
-    // 子仓库虽然也会自动补 syncId,但补完是局部变量,wrapper 这里看不到,所
-    // 以不能依赖。
-    final effective = items.map((item) {
-      if (item.syncId == const d.Value.absent() || item.syncId.value == null) {
-        return item.copyWith(syncId: d.Value(_uuid.v4()));
-      }
-      return item;
-    }).toList();
+    final effective = shouldRecordChanges
+        ? items.map((item) {
+            if (item.syncId == const d.Value.absent() ||
+                item.syncId.value == null) {
+              return item.copyWith(syncId: d.Value(_uuid.v4()));
+            }
+            return item;
+          }).toList()
+        : items;
     return db.transaction(() async {
       final n = await _transactionRepo.insertTransactionsBatch(effective);
-      final syncIds =
-          effective.map((c) => c.syncId.value).whereType<String>().toList();
-      if (syncIds.isEmpty) return n;
+      final syncIds = effective
+          .map((c) => c.syncId == const d.Value.absent() ? null : c.syncId.value)
+          .whereType<String>()
+          .toList();
+      if (recordDeleteTombstones) {
+        await _clearTombstones('transaction', syncIds);
+      }
+      if (!shouldRecordChanges || syncIds.isEmpty) return n;
       final inserted = await (db.select(db.transactions)
             ..where((t) => t.syncId.isIn(syncIds)))
           .get();
@@ -582,16 +704,25 @@ class LocalRepository extends BaseRepository {
   @override
   Future<void> deleteTransaction(int id) async {
     return db.transaction(() async {
-      if (changeTracker != null) {
+      if (changeTracker != null || recordDeleteTombstones) {
         final tx = await _transactionRepo.getTransactionById(id);
-        if (tx?.syncId != null) {
-          await changeTracker!.recordLedgerChange(
+        final txSyncId = tx?.syncId?.trim();
+        if (tx != null && txSyncId != null && txSyncId.isNotEmpty) {
+          await changeTracker?.recordLedgerChange(
             entityType: 'transaction',
             entityId: id,
-            entitySyncId: tx!.syncId!,
+            entitySyncId: txSyncId,
             ledgerId: tx.ledgerId,
             action: 'delete',
           );
+          if (recordDeleteTombstones) {
+            final ledger = await getLedgerById(tx.ledgerId);
+            await _recordTombstone(
+              'transaction',
+              txSyncId,
+              ledgerSyncId: ledger?.syncId,
+            );
+          }
         }
       }
       await _transactionRepo.deleteTransaction(id);
@@ -812,33 +943,37 @@ class LocalRepository extends BaseRepository {
     bool recordChanges = true,
   }) async {
     if (transactions.isEmpty) return const [];
-    // recordChanges=false / 没挂 changeTracker → 直接走子仓库,不补 change log。
-    if (!recordChanges || changeTracker == null) {
+    final shouldRecordChanges = recordChanges && changeTracker != null;
+    if (!shouldRecordChanges && !recordDeleteTombstones) {
       return _transactionRepo.insertTransactionsBatchWithRelations(
         transactions: transactions,
         tagIdsByIndex: tagIdsByIndex,
         attachmentsByIndex: attachmentsByIndex,
       );
     }
-    // 预填充 syncId 让 wrapper 也能根据 syncId 查回行后登记 change(子仓库会
-    // 看到这些已填的 syncId,不会重复生成)。
-    final effective = transactions.map((tx) {
-      if (tx.syncId == const d.Value.absent() || tx.syncId.value == null) {
-        return tx.copyWith(syncId: d.Value(_uuid.v4()));
-      }
-      return tx;
-    }).toList();
+    final effective = shouldRecordChanges
+        ? transactions.map((tx) {
+            if (tx.syncId == const d.Value.absent() ||
+                tx.syncId.value == null) {
+              return tx.copyWith(syncId: d.Value(_uuid.v4()));
+            }
+            return tx;
+          }).toList()
+        : transactions;
     return db.transaction(() async {
       final ids = await _transactionRepo.insertTransactionsBatchWithRelations(
         transactions: effective,
         tagIdsByIndex: tagIdsByIndex,
         attachmentsByIndex: attachmentsByIndex,
       );
-      // 一次性 batch insert N 条 transaction:create change,代替逐条
-      // recordLedgerChange,把 N 次跨 isolate boundary 摊成 1 次。
-      final syncIds =
-          effective.map((c) => c.syncId.value).whereType<String>().toList();
-      if (syncIds.isEmpty) return ids;
+      final syncIds = effective
+          .map((c) => c.syncId == const d.Value.absent() ? null : c.syncId.value)
+          .whereType<String>()
+          .toList();
+      if (recordDeleteTombstones) {
+        await _clearTombstones('transaction', syncIds);
+      }
+      if (!shouldRecordChanges || syncIds.isEmpty) return ids;
       final inserted = await (db.select(db.transactions)
             ..where((t) => t.syncId.isIn(syncIds)))
           .get();
@@ -866,23 +1001,26 @@ class LocalRepository extends BaseRepository {
     TransactionsCompanion item, {
     bool recordChanges = true,
   }) async {
-    if (!recordChanges || changeTracker == null) {
+    final shouldRecordChanges = recordChanges && changeTracker != null;
+    if (!shouldRecordChanges && !recordDeleteTombstones) {
       return _transactionRepo.insertTransactionCompanion(item);
     }
-    // 带标签/附件的交易走这条单条插入路径(见 data_import_service.dart:510)。
-    // 之前此处只 delegate,导入完没登记 transaction:create 变更,云端拿不到
-    // 这部分交易。现在跟 insertTransactionsBatch 一样补登记。
     return db.transaction(() async {
       final id = await _transactionRepo.insertTransactionCompanion(item);
       final tx = await _transactionRepo.getTransactionById(id);
       if (tx != null && tx.syncId != null) {
-        await changeTracker!.recordLedgerChange(
-          entityType: 'transaction',
-          entityId: id,
-          entitySyncId: tx.syncId!,
-          ledgerId: tx.ledgerId,
-          action: 'create',
-        );
+        if (recordDeleteTombstones) {
+          await _clearTombstone('transaction', tx.syncId);
+        }
+        if (shouldRecordChanges) {
+          await changeTracker!.recordLedgerChange(
+            entityType: 'transaction',
+            entityId: id,
+            entitySyncId: tx.syncId!,
+            ledgerId: tx.ledgerId,
+            action: 'create',
+          );
+        }
       }
       return id;
     });
@@ -1292,8 +1430,35 @@ class LocalRepository extends BaseRepository {
       );
 
   @override
-  Future<void> deleteTransactionBySyncId(String syncId) =>
-      _transactionRepo.deleteTransactionBySyncId(syncId);
+  Future<void> deleteTransactionBySyncId(String syncId) async {
+    if (changeTracker == null && !recordDeleteTombstones) {
+      await _transactionRepo.deleteTransactionBySyncId(syncId);
+      return;
+    }
+    await db.transaction(() async {
+      final tx = await _transactionRepo.getTransactionBySyncId(syncId);
+      if (tx == null) return;
+      final txSyncId = tx.syncId?.trim();
+      if (txSyncId != null && txSyncId.isNotEmpty) {
+        await changeTracker?.recordLedgerChange(
+          entityType: 'transaction',
+          entityId: tx.id,
+          entitySyncId: txSyncId,
+          ledgerId: tx.ledgerId,
+          action: 'delete',
+        );
+        if (recordDeleteTombstones) {
+          final ledger = await getLedgerById(tx.ledgerId);
+          await _recordTombstone(
+            'transaction',
+            txSyncId,
+            ledgerSyncId: ledger?.syncId,
+          );
+        }
+      }
+      await _transactionRepo.deleteTransaction(tx.id);
+    });
+  }
 
   @override
   Future<Map<String, int>> updateTransactionsBatchBySyncId(
@@ -1337,35 +1502,53 @@ class LocalRepository extends BaseRepository {
     bool recordChanges = true,
   }) async {
     if (syncIds.isEmpty) return 0;
-    // recordChanges=false / 无 changeTracker → 直接走子仓库,不写 change log
-    if (!recordChanges || changeTracker == null) {
+    // recordChanges=false / 无 changeTracker 且不记 tombstone → 直接走子仓库
+    if (!recordChanges || (changeTracker == null && !recordDeleteTombstones)) {
       return _transactionRepo.deleteTransactionsBatchBySyncIds(syncIds);
     }
     return db.transaction(() async {
-      // 先 SELECT 出待删的 tx(留下 ledgerId / syncId 用于 change log)
+      // 先 SELECT 出待删的 tx(留下 ledgerId / syncId 用于 change log / tombstones)
       final rows = await (db.select(db.transactions)
             ..where((t) => t.syncId.isIn(syncIds)))
           .get();
       if (rows.isEmpty) return 0;
+      if (recordDeleteTombstones) {
+        final ledgerIds = rows.map((r) => r.ledgerId).toSet().toList();
+        final ledgers = ledgerIds.isEmpty
+            ? const <Ledger>[]
+            : await (db.select(db.ledgers)
+                  ..where((l) => l.id.isIn(ledgerIds)))
+                .get();
+        final ledgerSyncById = {
+          for (final l in ledgers) l.id: l.syncId,
+        };
+        await _recordTombstones(
+          'transaction',
+          rows.map((tx) => (
+                syncId: tx.syncId,
+                ledgerSyncId: ledgerSyncById[tx.ledgerId],
+              )),
+        );
+      }
       final deleted =
           await _transactionRepo.deleteTransactionsBatchBySyncIds(syncIds);
-      // 一次性 batch insert N 条 transaction:delete change,代替逐条
-      // recordLedgerChange,跨 isolate boundary 从 N 次降到 1 次。
-      await db.batch((b) {
-        for (final tx in rows) {
-          if (tx.syncId == null) continue;
-          b.insert(
-            db.localChanges,
-            LocalChangesCompanion.insert(
-              entityType: 'transaction',
-              entityId: tx.id,
-              entitySyncId: tx.syncId!,
-              ledgerId: tx.ledgerId,
-              action: 'delete',
-            ),
-          );
-        }
-      });
+      if (changeTracker != null) {
+        await db.batch((b) {
+          for (final tx in rows) {
+            if (tx.syncId == null) continue;
+            b.insert(
+              db.localChanges,
+              LocalChangesCompanion.insert(
+                entityType: 'transaction',
+                entityId: tx.id,
+                entitySyncId: tx.syncId!,
+                ledgerId: tx.ledgerId,
+                action: 'delete',
+              ),
+            );
+          }
+        });
+      }
       return deleted;
     });
   }
@@ -1384,27 +1567,39 @@ class LocalRepository extends BaseRepository {
     int? parentId,
     String? syncId,
   }) async {
-    final id = await _categoryRepo.createCategory(
-      name: name,
-      kind: kind,
-      icon: icon,
-      sortOrder: sortOrder,
-      level: level,
-      parentId: parentId,
-      syncId: syncId,
-    );
-    if (changeTracker != null) {
+    if (changeTracker == null && !recordDeleteTombstones) {
+      return _categoryRepo.createCategory(
+        name: name,
+        kind: kind,
+        icon: icon,
+        sortOrder: sortOrder,
+        level: level,
+        parentId: parentId,
+        syncId: syncId,
+      );
+    }
+    return db.transaction(() async {
+      final id = await _categoryRepo.createCategory(
+        name: name,
+        kind: kind,
+        icon: icon,
+        sortOrder: sortOrder,
+        level: level,
+        parentId: parentId,
+        syncId: syncId,
+      );
       final cat = await _categoryRepo.getCategoryById(id);
       if (cat?.syncId != null) {
-        await changeTracker!.recordUserGlobalChange(
+        await _clearTombstone('category', cat!.syncId);
+        await changeTracker?.recordUserGlobalChange(
           entityType: 'category',
           entityId: id,
-          entitySyncId: cat!.syncId!,
+          entitySyncId: cat.syncId!,
           action: 'create',
         );
       }
-    }
-    return id;
+      return id;
+    });
   }
 
   @override
@@ -1416,26 +1611,37 @@ class LocalRepository extends BaseRepository {
     int? sortOrder,
     String? syncId,
   }) async {
-    final id = await _categoryRepo.createSubCategory(
-      parentId: parentId,
-      name: name,
-      kind: kind,
-      icon: icon,
-      sortOrder: sortOrder,
-      syncId: syncId,
-    );
-    if (changeTracker != null) {
+    if (changeTracker == null && !recordDeleteTombstones) {
+      return _categoryRepo.createSubCategory(
+        parentId: parentId,
+        name: name,
+        kind: kind,
+        icon: icon,
+        sortOrder: sortOrder,
+        syncId: syncId,
+      );
+    }
+    return db.transaction(() async {
+      final id = await _categoryRepo.createSubCategory(
+        parentId: parentId,
+        name: name,
+        kind: kind,
+        icon: icon,
+        sortOrder: sortOrder,
+        syncId: syncId,
+      );
       final cat = await _categoryRepo.getCategoryById(id);
       if (cat?.syncId != null) {
-        await changeTracker!.recordUserGlobalChange(
+        await _clearTombstone('category', cat!.syncId);
+        await changeTracker?.recordUserGlobalChange(
           entityType: 'category',
           entityId: id,
-          entitySyncId: cat!.syncId!,
+          entitySyncId: cat.syncId!,
           action: 'create',
         );
       }
-    }
-    return id;
+      return id;
+    });
   }
 
   @override
@@ -1456,7 +1662,7 @@ class LocalRepository extends BaseRepository {
   }
 
   @override
-  Future<void> deleteCategory(int id) => _categoryRepo.deleteCategory(id);
+  Future<void> deleteCategory(int id) => deleteCategoriesByIds([id]);
 
   @override
   Future<void> deleteCategoriesByIds(List<int> ids) =>
@@ -1468,9 +1674,19 @@ class LocalRepository extends BaseRepository {
     required String kind,
     String? icon,
     int? sortOrder,
-  }) =>
-      _categoryRepo.upsertCategory(
+  }) async {
+    if (!recordDeleteTombstones) {
+      return _categoryRepo.upsertCategory(
           name: name, kind: kind, icon: icon, sortOrder: sortOrder);
+    }
+    return db.transaction(() async {
+      final id = await _categoryRepo.upsertCategory(
+          name: name, kind: kind, icon: icon, sortOrder: sortOrder);
+      final cat = await _categoryRepo.getCategoryById(id);
+      await _clearTombstone('category', cat?.syncId);
+      return id;
+    });
+  }
 
   @override
   Future<Category?> getCategoryById(int categoryId) =>
@@ -1569,18 +1785,13 @@ class LocalRepository extends BaseRepository {
     required int fromCategoryId,
     required int toCategoryId,
   }) async {
-    if (changeTracker == null) {
+    if (changeTracker == null && !recordDeleteTombstones) {
       return _categoryRepo.migrateCategoryTransactions(
         fromCategoryId: fromCategoryId,
         toCategoryId: toCategoryId,
       );
     }
     return db.transaction(() async {
-      // 预查 fromCategory + 子分类(level=1 时),以及所有可能受影响的交易。
-      // 子分类有两种命运:
-      //   - 目标父类下已有同名 → 子分类被合并(删除)
-      //   - 没有同名 → 子分类被移动(parentId 改变)
-      // 用"迁移前 vs 迁移后"对比来区分这两种情况,避免提前 hardcode 决策。
       final fromCategory = await _categoryRepo.getCategoryById(fromCategoryId);
       final subCategories = fromCategory?.level == 1
           ? await _categoryRepo.getSubCategories(fromCategoryId)
@@ -1589,9 +1800,11 @@ class LocalRepository extends BaseRepository {
         fromCategoryId,
         ...subCategories.map((s) => s.id),
       ];
-      final affectedTxs = await (db.select(db.transactions)
-            ..where((t) => t.categoryId.isIn(affectedCategoryIds)))
-          .get();
+      final affectedTxs = changeTracker == null
+          ? const <Transaction>[]
+          : await (db.select(db.transactions)
+                ..where((t) => t.categoryId.isIn(affectedCategoryIds)))
+              .get();
 
       final result = await _categoryRepo.migrateCategoryTransactions(
         fromCategoryId: fromCategoryId,
@@ -1614,14 +1827,15 @@ class LocalRepository extends BaseRepository {
         if (sub.syncId == null) continue;
         final after = await _categoryRepo.getCategoryById(sub.id);
         if (after == null) {
-          await changeTracker!.recordUserGlobalChange(
+          await changeTracker?.recordUserGlobalChange(
             entityType: 'category',
             entityId: sub.id,
             entitySyncId: sub.syncId!,
             action: 'delete',
           );
+          await _recordTombstone('category', sub.syncId);
         } else if (after.parentId != sub.parentId) {
-          await changeTracker!.recordUserGlobalChange(
+          await changeTracker?.recordUserGlobalChange(
             entityType: 'category',
             entityId: sub.id,
             entitySyncId: sub.syncId!,
@@ -1705,22 +1919,28 @@ class LocalRepository extends BaseRepository {
   @override
   Future<void> batchInsertCategories(
       List<CategoriesCompanion> categories) async {
-    if (changeTracker == null || categories.isEmpty) {
+    if ((changeTracker == null && !recordDeleteTombstones) ||
+        categories.isEmpty) {
       return _categoryRepo.batchInsertCategories(categories);
     }
-    // 预填充 syncId 以便插入后查回登记 create change。子仓库 batchInsert
-    // 不会自动补 syncId,companion 里没有的会被插成 NULL,跨设备同步对不上。
-    final effective = categories.map((c) {
-      if (c.syncId == const d.Value.absent() || c.syncId.value == null) {
-        return c.copyWith(syncId: d.Value(_uuid.v4()));
-      }
-      return c;
-    }).toList();
+    final effective = changeTracker != null
+        ? categories.map((c) {
+            if (c.syncId == const d.Value.absent() || c.syncId.value == null) {
+              return c.copyWith(syncId: d.Value(_uuid.v4()));
+            }
+            return c;
+          }).toList()
+        : categories;
     await db.transaction(() async {
       await _categoryRepo.batchInsertCategories(effective);
-      final syncIds =
-          effective.map((c) => c.syncId.value).whereType<String>().toList();
-      if (syncIds.isEmpty) return;
+      final syncIds = effective
+          .map((c) => c.syncId == const d.Value.absent() ? null : c.syncId.value)
+          .whereType<String>()
+          .toList();
+      if (recordDeleteTombstones) {
+        await _clearTombstones('category', syncIds);
+      }
+      if (changeTracker == null || syncIds.isEmpty) return;
       final inserted = await (db.select(db.categories)
             ..where((c) => c.syncId.isIn(syncIds)))
           .get();
@@ -1833,7 +2053,15 @@ class LocalRepository extends BaseRepository {
           .write(
               RecurringTransactionsCompanion(categoryId: d.Value(keeper.id)));
 
-      // 3) 删 dupe categories
+      // 3) Record tombstones for merged duplicate transfer categories atomically
+      if (recordDeleteTombstones) {
+        await _recordTombstones(
+          'category',
+          dupes.map((d) => (syncId: d.syncId, ledgerSyncId: null)),
+        );
+      }
+
+      // 4) 删 dupe categories
       await (db.delete(db.categories)..where((c) => c.id.isIn(dupeIds))).go();
     });
 
@@ -1908,32 +2136,49 @@ class LocalRepository extends BaseRepository {
     String? note,
     String? syncId,
   }) async {
-    final id = await _accountRepo.createAccount(
-      ledgerId: ledgerId,
-      name: name,
-      type: type,
-      currency: currency,
-      initialBalance: initialBalance,
-      creditLimit: creditLimit,
-      billingDay: billingDay,
-      paymentDueDay: paymentDueDay,
-      bankName: bankName,
-      cardLastFour: cardLastFour,
-      note: note,
-      syncId: syncId,
-    );
-    if (changeTracker != null) {
+    if (changeTracker == null && !recordDeleteTombstones) {
+      return _accountRepo.createAccount(
+        ledgerId: ledgerId,
+        name: name,
+        type: type,
+        currency: currency,
+        initialBalance: initialBalance,
+        creditLimit: creditLimit,
+        billingDay: billingDay,
+        paymentDueDay: paymentDueDay,
+        bankName: bankName,
+        cardLastFour: cardLastFour,
+        note: note,
+        syncId: syncId,
+      );
+    }
+    return db.transaction(() async {
+      final id = await _accountRepo.createAccount(
+        ledgerId: ledgerId,
+        name: name,
+        type: type,
+        currency: currency,
+        initialBalance: initialBalance,
+        creditLimit: creditLimit,
+        billingDay: billingDay,
+        paymentDueDay: paymentDueDay,
+        bankName: bankName,
+        cardLastFour: cardLastFour,
+        note: note,
+        syncId: syncId,
+      );
       final account = await _accountRepo.getAccount(id);
       if (account?.syncId != null) {
-        await changeTracker!.recordUserGlobalChange(
+        await _clearTombstone('account', account!.syncId);
+        await changeTracker?.recordUserGlobalChange(
           entityType: 'account',
           entityId: id,
-          entitySyncId: account!.syncId!,
+          entitySyncId: account.syncId!,
           action: 'create',
         );
       }
-    }
-    return id;
+      return id;
+    });
   }
 
   @override
@@ -2124,18 +2369,22 @@ class LocalRepository extends BaseRepository {
 
   @override
   Future<void> deleteAccount(int id) async {
-    if (changeTracker != null) {
-      final account = await _accountRepo.getAccount(id);
-      if (account?.syncId != null) {
-        await changeTracker!.recordUserGlobalChange(
-          entityType: 'account',
-          entityId: id,
-          entitySyncId: account!.syncId!,
-          action: 'delete',
-        );
+    await db.transaction(() async {
+      if (changeTracker != null || recordDeleteTombstones) {
+        final account = await _accountRepo.getAccount(id);
+        final accSyncId = account?.syncId?.trim();
+        if (accSyncId != null && accSyncId.isNotEmpty) {
+          await changeTracker?.recordUserGlobalChange(
+            entityType: 'account',
+            entityId: id,
+            entitySyncId: accSyncId,
+            action: 'delete',
+          );
+          await _recordTombstone('account', accSyncId);
+        }
       }
-    }
-    await _accountRepo.deleteAccount(id);
+      await _accountRepo.deleteAccount(id);
+    });
   }
 
   @override
@@ -2231,20 +2480,28 @@ class LocalRepository extends BaseRepository {
 
   @override
   Future<void> batchInsertAccounts(List<AccountsCompanion> accounts) async {
-    if (changeTracker == null || accounts.isEmpty) {
+    if ((changeTracker == null && !recordDeleteTombstones) ||
+        accounts.isEmpty) {
       return _accountRepo.batchInsertAccounts(accounts);
     }
-    final effective = accounts.map((a) {
-      if (a.syncId == const d.Value.absent() || a.syncId.value == null) {
-        return a.copyWith(syncId: d.Value(_uuid.v4()));
-      }
-      return a;
-    }).toList();
+    final effective = changeTracker != null
+        ? accounts.map((a) {
+            if (a.syncId == const d.Value.absent() || a.syncId.value == null) {
+              return a.copyWith(syncId: d.Value(_uuid.v4()));
+            }
+            return a;
+          }).toList()
+        : accounts;
     await db.transaction(() async {
       await _accountRepo.batchInsertAccounts(effective);
-      final syncIds =
-          effective.map((c) => c.syncId.value).whereType<String>().toList();
-      if (syncIds.isEmpty) return;
+      final syncIds = effective
+          .map((c) => c.syncId == const d.Value.absent() ? null : c.syncId.value)
+          .whereType<String>()
+          .toList();
+      if (recordDeleteTombstones) {
+        await _clearTombstones('account', syncIds);
+      }
+      if (changeTracker == null || syncIds.isEmpty) return;
       final inserted = await (db.select(db.accounts)
             ..where((a) => a.syncId.isIn(syncIds)))
           .get();

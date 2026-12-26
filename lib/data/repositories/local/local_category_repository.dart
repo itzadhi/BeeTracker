@@ -21,8 +21,13 @@ class LocalCategoryRepository implements CategoryRepository {
   static const _uuid = Uuid();
   final BeeDatabase db;
   final ChangeTracker? Function()? trackerGetter;
+  final bool Function()? recordDeleteTombstonesGetter;
 
-  LocalCategoryRepository(this.db, {this.trackerGetter});
+  LocalCategoryRepository(
+    this.db, {
+    this.trackerGetter,
+    this.recordDeleteTombstonesGetter,
+  });
 
   @override
   Future<int> createCategory({
@@ -121,22 +126,33 @@ class LocalCategoryRepository implements CategoryRepository {
   Future<void> deleteCategoriesByIds(List<int> ids) async {
     if (ids.isEmpty) return;
     final tracker = trackerGetter?.call();
+    final recordTombstones = recordDeleteTombstonesGetter?.call() ?? false;
     final iconPaths = await db.transaction(() async {
       final categories = await (db.select(db.categories)
             ..where((c) => c.id.isIn(ids) | c.parentId.isIn(ids))
             ..orderBy([(c) => d.OrderingTerm.desc(c.level)]))
           .get();
 
+      final now = DateTime.now().toUtc();
       // 分类及其直接子分类各有独立的云端身份。删除与事件一起提交，避免漏同步。
       for (final category in categories) {
-        final syncId = category.syncId;
-        if (syncId == null) continue;
+        final syncId = category.syncId?.trim();
+        if (syncId == null || syncId.isEmpty) continue;
         await tracker?.recordUserGlobalChange(
           entityType: 'category',
           entityId: category.id,
           entitySyncId: syncId,
           action: 'delete',
         );
+        if (recordTombstones) {
+          await db.into(db.syncTombstones).insertOnConflictUpdate(
+                SyncTombstonesCompanion.insert(
+                  entityType: 'category',
+                  entitySyncId: syncId,
+                  deletedAt: now,
+                ),
+              );
+        }
       }
       await (db.delete(db.categories)
             ..where((c) => c.id.isIn(categories.map((row) => row.id))))

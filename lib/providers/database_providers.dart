@@ -1,3 +1,5 @@
+import 'package:flutter_cloud_sync/flutter_cloud_sync.dart'
+    show CloudBackendType;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/db.dart';
@@ -26,13 +28,17 @@ final repositoryProvider = Provider<BaseRepository>((ref) {
   final trackChanges = ref.watch(activeCloudConfigProvider.select(
     (value) => value.valueOrNull?.tracksBeeCountChanges ?? false,
   ));
+  final trackSupabaseDeletes = ref.watch(activeCloudConfigProvider.select(
+    (value) => value.valueOrNull?.type == CloudBackendType.supabase,
+  ));
   final tracker = trackChanges ? ChangeTracker(db) : null;
   logger.info('RepositoryProvider',
-      '✅ LocalRepository (changeTracker=${tracker != null})');
+      '✅ LocalRepository (changeTracker=${tracker != null}, recordDeleteTombstones=$trackSupabaseDeletes)');
   final cloudStore = ref.watch(cloudServiceStoreProvider);
   return LocalRepository(
     db,
     changeTracker: tracker,
+    recordDeleteTombstones: trackSupabaseDeletes,
     cloudExecutesRecurring: cloudStore.usesCloudRecurringRules,
     recheckCloudExecutesRecurring: () =>
         cloudStore.usesCloudRecurringRules(allowNetworkProbe: false),

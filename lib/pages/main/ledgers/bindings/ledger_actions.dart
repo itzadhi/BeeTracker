@@ -437,7 +437,7 @@ mixin _LedgerActions on ConsumerState<LedgersPageNew> {
       final attachmentFiles =
           await repo.getAttachmentFileNamesByLedger(ledger.id);
       // Delete local ledger only, do not delete cloud backup
-      await repo.deleteLedger(ledger.id);
+      await repo.deleteLedger(ledger.id, recordCloudDeletion: false);
       await _cleanupLedgerAttachmentFiles(attachmentFiles);
 
       if (!mounted) return;
